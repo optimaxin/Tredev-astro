@@ -26,7 +26,12 @@ check('Sun is near 90° tropical longitude at the June solstice', Math.abs(sunTr
 // 3) All 9 grahas present, each a finite longitude in [0, 360).
 const all = getPlanetaryPositions({ utcDate: new Date('2026-08-13T00:00:00Z') });
 const ids = all.map(p => p.id).sort().join(',');
-check('all 9 grahas present', ids === 'jupiter,ketu,mars,mercury,moon,rahu,saturn,sun,venus', ids);
+const idSet = new Set(all.map(p => p.id));
+// The engine also returns Uranus, Neptune and Pluto (PlanetId in ephemeris.ts; the calculators use them), so the
+// promise is "the nine grahas are all there", not "exactly nine bodies".
+const NINE_GRAHAS = ['jupiter', 'ketu', 'mars', 'mercury', 'moon', 'rahu', 'saturn', 'sun', 'venus'];
+check('all 9 grahas present', NINE_GRAHAS.every(id => idSet.has(id)), ids);
+check('the outer planets are the only extra bodies', ids === [...NINE_GRAHAS, 'neptune', 'pluto', 'uranus'].sort().join(','), ids);
 check('every longitude is a finite value in [0,360)', all.every(p => Number.isFinite(p.longitude) && p.longitude >= 0 && p.longitude < 360));
 
 // 4) Rahu/Ketu are always exactly 180° apart.
