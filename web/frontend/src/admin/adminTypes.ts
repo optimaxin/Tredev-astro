@@ -15,6 +15,7 @@ export type AdminSection =
   | 'users'
   | 'staff'
   | 'featured-astrologer'
+  | 'raghav'
   | 'consultations'
   | 'reports'
   | 'orders'

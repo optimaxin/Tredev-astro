@@ -66,6 +66,7 @@ import {
   listAllPoojaSessions, listPoojaBooks, listPoojaVideos,
 } from '../repositories/poojaRepository.ts';
 import { deleteUnbookedSlot, insertSlot, listAllSlotsForAstrologer } from '../repositories/consultationSlotRepository.ts';
+import { deleteAstrologerPhoto, insertAstrologerPhoto, listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { listAstrologyReports, findAstrologyReportById, createAstrologyReport, updateAstrologyReport, deleteAstrologyReport } from '../repositories/astrologyReportRepository.ts';
 import type { AstrologyReportInput } from '../repositories/astrologyReportRepository.ts';
 import { createReportChangeRequest, listPendingReportChangeRequests, findReportChangeRequestById, decideReportChangeRequest } from '../repositories/reportChangeRequestRepository.ts';
@@ -673,6 +674,81 @@ adminRouter.delete('/astrologers/:astroId/slots/:id', requireSection('astrologer
   const deleted = await deleteUnbookedSlot(String(req.params.id));
   if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
   await audit(req, 'Deleted 1:1 slot', String(req.params.id));
+  res.json({ success: true, data: { ok: true } });
+});
+
+// ── "Raghav" — the Featured/Celebrity Astrologer's own content ──────────
+// A separate 'raghav' section (not 'astrologers') so a staff account can be
+// scoped to JUST managing this one persona's profile/photos/meetings,
+// without the broader power to edit or create any astrologer. Always acts
+// on whichever astrologer is currently set as Featured (see Admin's
+// ADMIN-only Featured Astrologer panel) — that assignment itself stays
+// admin-only; this is only for content on top of it once it's set.
+async function requireFeaturedAstrologerRow(res: import('express').Response) {
+  const id = await getFeaturedAstrologerId();
+  if (!id) { fail(res, 404, 'NOT_FOUND', 'No Featured Astrologer is set yet — an admin needs to pick one first.'); return null; }
+  const row = await findAstrologerByIdRaw(id);
+  if (!row) { fail(res, 404, 'NOT_FOUND', 'The Featured Astrologer no longer exists.'); return null; }
+  return row;
+}
+
+adminRouter.get('/raghav', requireSection('raghav'), async (_req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const [photos, slots] = await Promise.all([listAstrologerPhotos(row.id), listAllSlotsForAstrologer(row.id)]);
+  res.json({ success: true, data: { profile: toPublicAstrologerProfile(row), photos, slots } });
+});
+
+adminRouter.patch('/raghav/profile', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const parsed = editAstrologerSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const updated = await updateAstrologerProfile(row.id, parsed.data);
+  await audit(req, 'raghav.profile.update', row.name);
+  res.json({ success: true, data: toPublicAstrologerProfile(updated!) });
+});
+
+const photoSchema = z.object({
+  url: z.string().trim().min(1).max(2_000_000), // base64 data URL or a plain link — same convention as banners
+  caption: z.string().trim().max(200).nullable().default(null),
+});
+
+adminRouter.post('/raghav/photos', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const parsed = photoSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const photo = await insertAstrologerPhoto({ id: randomUUID(), astrologerId: row.id, url: parsed.data.url, caption: parsed.data.caption, createdAt: Date.now() });
+  await audit(req, 'raghav.photo.add', row.name);
+  res.status(201).json({ success: true, data: photo });
+});
+
+adminRouter.delete('/raghav/photos/:photoId', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const deleted = await deleteAstrologerPhoto(String(req.params.photoId), row.id);
+  if (!deleted) return fail(res, 404, 'NOT_FOUND', 'Photo not found');
+  await audit(req, 'raghav.photo.delete', row.name);
+  res.json({ success: true, data: { ok: true } });
+});
+
+adminRouter.post('/raghav/slots', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const parsed = createSlotSchema.omit({ astrologerId: true }).safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const slot = await insertSlot({ id: randomUUID(), astrologerId: row.id, createdAt: Date.now(), ...parsed.data });
+  await audit(req, 'raghav.slot.add', slot.id);
+  res.status(201).json({ success: true, data: slot });
+});
+
+adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const deleted = await deleteUnbookedSlot(String(req.params.slotId));
+  if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
+  await audit(req, 'raghav.slot.delete', String(req.params.slotId));
   res.json({ success: true, data: { ok: true } });
 });
 

@@ -14,6 +14,7 @@ const AstrologersPage = lazy(() => import('./pages/AstrologersPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
 const StaffPage = lazy(() => import('./pages/StaffPage'));
 const FeaturedAstrologerPage = lazy(() => import('./pages/FeaturedAstrologerPage'));
+const RaghavPage = lazy(() => import('./pages/RaghavPage'));
 const ConsultationsPage = lazy(() => import('./pages/ConsultationsPage'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -75,6 +76,7 @@ export default function AdminConsole() {
       case 'users': return <UsersPage />;
       case 'staff': return <StaffPage />;
       case 'featured-astrologer': return <FeaturedAstrologerPage />;
+      case 'raghav': return <RaghavPage />;
       case 'consultations': return <ConsultationsPage />;
       case 'reports': return <ReportsPage />;
       case 'orders': return <OrdersPage />;

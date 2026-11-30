@@ -9,6 +9,7 @@ const NAV_ITEMS: { key: AdminSection; icon: string; labelKey: string }[] = [
   { key: 'users', icon: '☰', labelKey: 'admin_sidebar_users' },
   { key: 'staff', icon: '◆', labelKey: 'admin_sidebar_staff' },
   { key: 'featured-astrologer', icon: '★', labelKey: 'admin_sidebar_featured_astrologer' },
+  { key: 'raghav', icon: '🧘', labelKey: 'admin_sidebar_raghav' },
   { key: 'consultations', icon: '◐', labelKey: 'admin_sidebar_consultations' },
   { key: 'reports', icon: '▤', labelKey: 'admin_sidebar_reports' },
   { key: 'orders', icon: '▢', labelKey: 'admin_sidebar_orders' },

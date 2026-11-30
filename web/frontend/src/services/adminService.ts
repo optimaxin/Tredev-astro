@@ -80,6 +80,57 @@ export interface ApiAstrologerRevenue {
   platformShare: number;
 }
 
+export interface ApiRaghavPhoto {
+  id: string;
+  astrologerId: number;
+  url: string;
+  caption: string | null;
+  createdAt: number;
+}
+
+export interface ApiRaghavSlot {
+  id: string;
+  astrologerId: number;
+  scheduledAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  price: number;
+  bookedByUserId: string | null;
+  bookedAt: number | null;
+  createdAt: number;
+}
+
+// The public-shaped profile (GET /raghav returns toPublicAstrologerProfile,
+// same as the catalog/booking page) — deliberately NOT this file's own
+// admin-only ApiAstrologerProfile (which carries commissionPercent/
+// payoutModel/monthlySalary that this route never returns).
+export interface ApiRaghavProfile {
+  id: number;
+  name: string;
+  title: string;
+  bio: string;
+  avatar: string;
+  languages: string[];
+  categories: string[];
+  expertise: string[];
+  consultationTypes: string[];
+  chatPrice: number;
+  callPrice: number;
+  videoPrice: number;
+  rating: number;
+  reviewCount: number;
+  experienceYears: number;
+  consultationCount: number;
+  activeOfferPercent: number;
+  featuredReview: { text: string; rating: number; authorName: string } | null;
+}
+
+export interface ApiRaghavData {
+  profile: ApiRaghavProfile;
+  photos: ApiRaghavPhoto[];
+  slots: ApiRaghavSlot[];
+}
+
 export interface AstrologerProfilePatch {
   title: string;
   bio: string;
@@ -125,7 +176,7 @@ export interface ApiUserRecord {
 // and 'evaluation' entirely; a STAFF account could never be granted those
 // sections even though the backend has always supported it.
 export const ADMIN_SECTIONS = [
-  'overview', 'applications', 'astrologers', 'users', 'consultations', 'reports', 'orders', 'pricing', 'blog', 'shlok', 'notifications', 'audit', 'tokens', 'evaluation', 'settings', 'call-recordings', 'banners', 'pooja', 'emails', 'leads', 'content',
+  'overview', 'applications', 'astrologers', 'users', 'consultations', 'reports', 'orders', 'pricing', 'blog', 'shlok', 'notifications', 'audit', 'tokens', 'evaluation', 'settings', 'call-recordings', 'banners', 'pooja', 'emails', 'leads', 'content', 'raghav',
 ] as const;
 export type AdminSectionKey = typeof ADMIN_SECTIONS[number];
 
@@ -704,6 +755,22 @@ export const adminService = {
   // delete; see backend's setAstrologerActive for why.
   setAstrologerActive: (id: number, active: boolean) =>
     request<{ id: number; isActive: boolean }>(`/astrologers/${id}/active`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+
+  // "Raghav" — the Featured Astrologer's own content (profile/photos/
+  // meetings), gated by its own 'raghav' section — always acts on whichever
+  // astrologer is currently Featured (set via the separate, ADMIN-only
+  // Featured Astrologer panel); null `data` means none is set yet.
+  getRaghav: () => request<ApiRaghavData | null>('/raghav'),
+  updateRaghavProfile: (patch: AstrologerProfilePatch) =>
+    request<ApiRaghavProfile>('/raghav/profile', { method: 'PATCH', body: JSON.stringify(patch) }),
+  addRaghavPhoto: (url: string, caption: string | null) =>
+    request<ApiRaghavPhoto>('/raghav/photos', { method: 'POST', body: JSON.stringify({ url, caption }) }),
+  deleteRaghavPhoto: (photoId: string) =>
+    request<{ ok: boolean }>(`/raghav/photos/${photoId}`, { method: 'DELETE' }),
+  addRaghavSlot: (slot: { scheduledAt: number; durationMinutes: number; type: 'chat' | 'voice' | 'video'; price: number }) =>
+    request<ApiRaghavSlot>('/raghav/slots', { method: 'POST', body: JSON.stringify(slot) }),
+  deleteRaghavSlot: (slotId: string) =>
+    request<{ ok: boolean }>(`/raghav/slots/${slotId}`, { method: 'DELETE' }),
 
   // Permanent delete — distinct from setAstrologerActive above. Rejects
   // (409, surfaced via AdminApiError.message) for any astrologer with real
