@@ -20,6 +20,7 @@ import { getBabyNameSyllable } from '../services/astrology/babyName.ts';
 import { getLalKitabHouses } from '../services/astrology/lalKitab.ts';
 import { geocodePlace, suggestPlaces, resolvePlaceId, type GeocodeResult } from '../services/geocoding.ts';
 import { computeKundliFullCached, ttlCache } from '../services/astrology/kundliFullBuilder.ts';
+import { rashiFromName } from '../services/astrology/nameRashi.ts';
 import { rewriteKundliFull, warmDescriptionCache } from '../services/llm/kundliDescriptionRewriter.ts';
 import { requireAuth } from '../middleware/auth.ts';
 import { consumeFreeAiChatSeconds } from '../repositories/userRepository.ts';
@@ -53,6 +54,16 @@ const birthSchema = z.object({
 // other calculator endpoint stays English-only (out of scope for that
 // feature), so this isn't part of the shared birthSchema.
 const languageSchema = z.enum(['en', 'hi']).optional().default('en');
+
+// Only /kundli-full reads these — `name` and `timeUnknown` are already sent
+// in every request today (BirthDetailsForm.tsx spreads the whole submitted
+// object), but the shared birthSchema above never declared them, so they
+// were silently dropped. Not added to the shared schema itself: no other
+// calculator endpoint needs them.
+const kundliFullBirthSchema = birthSchema.extend({
+  name: z.string().trim().max(100).optional(),
+  timeUnknown: z.boolean().optional(),
+});
 
 function toUtcDate(b: z.infer<typeof birthSchema>): Date {
   const [year, month, day] = b.date.split('-').map(Number);
@@ -93,7 +104,7 @@ calculatorsRouter.post('/kundli', limiter, (req, res) => {
 // client to make 6 separate requests.
 calculatorsRouter.post('/kundli-full', limiter, async (req, res) => {
   try {
-    const birth = birthSchema.parse(req.body);
+    const birth = kundliFullBirthSchema.parse(req.body);
     const language = languageSchema.parse(req.body?.language);
     const full = computeKundliFullCached(birth, language);
     // Applies whatever natural-language rewrites (NVIDIA NIM, see
@@ -101,7 +112,13 @@ calculatorsRouter.post('/kundli-full', limiter, async (req, res) => {
     // request — a pure DB lookup, never an LLM call, so the response is
     // never slowed down by (or dependent on) NVIDIA's API.
     const withCachedRewrites = await rewriteKundliFull(full, language);
-    res.json({ success: true, data: withCachedRewrites });
+    // A name-derived Rashi guess — only when birth time genuinely wasn't
+    // known (see nameRashi.ts's own comment on why this is a separate value
+    // rather than something that overwrites the computed chart). `null`
+    // when there's no name, no unknown-time flag, or no letter in the table
+    // matches; the frontend falls back to the computed Moon sign either way.
+    const nameBasedRashi = birth.timeUnknown && birth.name ? rashiFromName(birth.name) : null;
+    res.json({ success: true, data: { ...withCachedRewrites, nameBasedRashi } });
     // Fire-and-forget: fills in whatever wasn't cached yet, in the
     // background, for next time. Never awaited — a slow or unreachable
     // NVIDIA endpoint can only delay how soon the nicer text shows up, never

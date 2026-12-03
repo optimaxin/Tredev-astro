@@ -967,7 +967,19 @@ export default function KundliSection({ skipPdfLoginGate = false, litePdf = fals
                     footer={
                       <>
                         <HighlightChip icon={RashiChakraIcon} label="Ascendant" value={kundliResult ? hindiOr(pdfLanguage, HINDI_RASHI, kundliResult.ascendant.rashi) : '—'} />
-                        <HighlightChip icon={MoonIcon} label="Moon Sign" value={(() => { const s = chartPlanets.find(p => p.id === 'moon')?.sign; return s ? hindiOr(pdfLanguage, HINDI_RASHI, s) : '—'; })()} />
+                        <HighlightChip icon={MoonIcon} label="Moon Sign" value={(() => {
+                          // Birth time unknown: prefer the name-derived Rashi
+                          // guess (see nameRashi.ts) over the computed one —
+                          // the computed chart substitutes the current clock
+                          // time for the unknown birth time, which can land
+                          // in the wrong Rashi near a sign-change day.
+                          if (submittedDetails?.timeUnknown && fullResult?.nameBasedRashi) {
+                            const named = hindiOr(pdfLanguage, HINDI_RASHI, fullResult.nameBasedRashi);
+                            return pdfLanguage === 'hi' ? `${named} (नाम अनुसार)` : `${named} (by name)`;
+                          }
+                          const s = chartPlanets.find(p => p.id === 'moon')?.sign;
+                          return s ? hindiOr(pdfLanguage, HINDI_RASHI, s) : '—';
+                        })()} />
                         <HighlightChip icon={SunIcon} label="Sun Sign" value={(() => { const s = chartPlanets.find(p => p.id === 'sun')?.sign; return s ? hindiOr(pdfLanguage, HINDI_RASHI, s) : '—'; })()} />
                         <HighlightChip icon={ConstellationIcon} label="Nakshatra" value={kundliResult ? hindiOr(pdfLanguage, HINDI_NAKSHATRA, kundliResult.moonNakshatra.name) : '—'} />
                         <HighlightChip icon={LotusIcon} label="Tithi" value={`${hindiOr(pdfLanguage, PAKSHA_HI, fullResult.panchang.tithi.paksha)} ${hindiOr(pdfLanguage, HINDI_TITHI, fullResult.panchang.tithi.name)}`} />
