@@ -1494,6 +1494,7 @@ export default function KundliSection({ skipPdfLoginGate = false, litePdf = fals
         <KundliChatWidget
           chartKey={`${submittedDetails.date}T${submittedDetails.time}@${submittedDetails.latitude.toFixed(4)},${submittedDetails.longitude.toFixed(4)}`}
           displayName={submittedDetails.name}
+          autoOpen={false}
           birth={{
             date: submittedDetails.date,
             time: submittedDetails.time,

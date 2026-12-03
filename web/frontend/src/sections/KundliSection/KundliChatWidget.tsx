@@ -13,11 +13,11 @@ interface Props {
   // starts a fresh conversation rather than continuing the previous one.
   chartKey: string;
   displayName?: string;
-  // Kundli page: true (greets and slides the panel open the moment a chart
-  // is ready). Everywhere else on the site this widget is mounted, it should
-  // stay closed and only nudge the visitor with the teaser bubble below —
-  // popping open uninvited on every page load the moment someone logs in is
-  // what this flag exists to stop.
+  // Always false now — the panel used to slide open on its own the moment a
+  // Kundli chart was ready, which read as the assistant interrupting before
+  // anyone asked for it. It still greets and gets the conversation ready in
+  // the background; the visitor is only nudged with the teaser bubble below,
+  // and opening is always their own click.
   autoOpen?: boolean;
 }
 
@@ -88,7 +88,7 @@ const SUGGESTIONS = [
 let bubbleSeq = 0;
 const nextId = () => `b${++bubbleSeq}`;
 
-export default function KundliChatWidget({ birth, chartKey, displayName, autoOpen = true }: Props) {
+export default function KundliChatWidget({ birth, chartKey, displayName, autoOpen = false }: Props) {
   const [open, setOpen] = useState(false);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
   const [stage, setStage] = useState<AiCoreStreamStage | null>(null);
