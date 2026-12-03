@@ -78,6 +78,8 @@ const PLACEHOLDER_ASTROLOGER: UiAstrologer = {
   consultations: 0,
   languages: ['Hindi', 'English'],
   price: 25,
+  callPrice: 25,
+  videoPrice: 35,
   avatar: '',
   about: 'Grounded, practical Vedic guidance for the decisions that matter most to you — career, relationships, money, and health — read through your chart, not generic predictions.',
   category: ['Vedic Astrology'],

@@ -36,6 +36,12 @@ export interface UiAstrologer {
   consultations: number;
   languages: string[];
   price: number;
+  // Voice/video are genuinely different rates from chat (price) — kept
+  // separate rather than assuming one flat per-minute rate for every format.
+  // See ConsultationBookingPage's format cards, which used to just show
+  // `price` (the chat rate) mislabeled under Voice/Video Call too.
+  callPrice: number;
+  videoPrice: number;
   avatar: string;
   about: string;
   category: string[];
@@ -57,6 +63,8 @@ function adapt(p: ApiAstrologerProfile): UiAstrologer {
     consultations: p.consultationCount,
     languages: p.languages,
     price: p.chatPrice,
+    callPrice: p.callPrice,
+    videoPrice: p.videoPrice,
     avatar: p.avatar,
     about: p.bio,
     category: p.categories,
@@ -178,7 +186,7 @@ export const astrologerService = {
   },
 
   // Unadapted — the admin edit form needs fields (consultationTypes,
-  // callPrice, videoPrice, categories) that UiAstrologer/`adapt` drops.
+  // categories) that UiAstrologer/`adapt` drops.
   async getRaw(id: number): Promise<ApiAstrologerProfile | null> {
     const res = await fetch(`${API_URL}/api/astrologers/catalog/${id}`);
     if (res.status === 404) return null;

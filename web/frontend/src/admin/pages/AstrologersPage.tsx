@@ -24,7 +24,7 @@ function statusAsUiAstrologer(s: ApiAstrologerStatus): UiAstrologer {
   return {
     id: s.id, name: s.name!, title: s.title!, rating: s.rating!, reviews: s.reviewCount!,
     experience: s.experienceYears!, consultations: s.consultationCount!, languages: s.languages!,
-    price: s.chatPrice!, avatar: s.avatar!, about: s.bio!, category: s.categories!, specialization: s.expertise!,
+    price: s.chatPrice!, callPrice: s.callPrice!, videoPrice: s.videoPrice!, avatar: s.avatar!, about: s.bio!, category: s.categories!, specialization: s.expertise!,
     activeOfferPercent: s.activeOfferPercent!,
     featuredReview: s.featuredReview ?? null,
   };

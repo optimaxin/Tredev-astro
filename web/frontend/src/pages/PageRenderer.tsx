@@ -673,6 +673,13 @@ function ConsultationBookingPage({ id }: { id: any }) {
     { type: 'voice', label: 'Voice Call', price: astrologer.price * 25, desc: 'Live voice guidance call' },
   ];
 
+  // Each format has its own real rate — chat and voice are genuinely
+  // different prices, not the same number relabeled (see UiAstrologer's own
+  // comment). Used by the format cards below; `effectivePrice` (fetched for
+  // whichever format is actively selected) still overrides this with the
+  // real offer/loyalty-adjusted figure once it loads.
+  const basePriceFor = (type: string) => (type === 'voice' ? astrologer.callPrice : astrologer.price);
+
   const SLOTS = [
     'Today - 04:30 PM',
     'Today - 06:00 PM',
@@ -800,11 +807,11 @@ function ConsultationBookingPage({ id }: { id: any }) {
                       <span className={styles.optionPrice}>
                         {opt.type === activeType && effectivePrice && effectivePrice.appliedOfferPercent > 0 ? (
                           <>
-                            <span style={{ textDecoration: 'line-through', opacity: 0.55, marginRight: 4 }}>₹{astrologer.price}</span>
+                            <span style={{ textDecoration: 'line-through', opacity: 0.55, marginRight: 4 }}>₹{basePriceFor(opt.type)}</span>
                             ₹{effectivePrice.pricePerMin}/min
                           </>
                         ) : (
-                          <>₹{astrologer.price}/min</>
+                          <>₹{basePriceFor(opt.type)}/min</>
                         )}
                       </span>
                     </div>
