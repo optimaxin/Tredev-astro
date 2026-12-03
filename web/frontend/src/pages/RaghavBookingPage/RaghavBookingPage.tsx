@@ -57,7 +57,7 @@ function buildFaq(name: string): { q: string; a: string }[] {
   return [
     { q: `Will ${name} personally take my session?`, a: 'Yes — every slot on this page is their own calendar, not a generic queue.' },
     { q: 'What if I need to reschedule?', a: "There's no self-serve reschedule yet — reach out through Consult / Contact and we'll help sort it out." },
-    { q: 'Is payment secure?', a: 'Yes — bookings go through the same Cashfree/Razorpay checkout used for every purchase on this site; we never see your card details.' },
+    { q: 'Is payment secure?', a: 'Yes — bookings go through the same Razorpay checkout used for every purchase on this site; we never see your card details.' },
     { q: 'Is my birth/chart data private?', a: `Only ${name} sees what they need for your session. See our Privacy Policy for exactly what's collected and why.` },
     { q: 'Can I book a slot for someone else?', a: "Yes, as long as you're the one paying and can be reached to coordinate the session." },
   ];

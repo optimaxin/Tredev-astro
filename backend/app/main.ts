@@ -78,13 +78,8 @@ app.use(cors({ origin: corsOrigin }));
 // for the real per-item caps this just needs to fit under) — only those
 // prefixes get 8mb. body-parser skips a body that's already been parsed, so
 // the path-scoped parsers win and the global one below covers everything else.
-// `verify` stashes the exact raw bytes on req.rawBody — payments.routes.ts's
-// webhook needs those (not the re-serialized req.body) to check Cashfree's
-// HMAC signature, since JSON.stringify(parsed) is not guaranteed byte-for-byte
-// identical to what Cashfree actually sent and signed.
-const keepRawBody = (req: express.Request, _res: unknown, buf: Buffer) => { (req as express.Request & { rawBody?: Buffer }).rawBody = buf; };
-app.use(['/api/consultations', '/api/admin', '/api/astrologers/applications'], express.json({ limit: '8mb', verify: keepRawBody }));
-app.use(express.json({ limit: '100kb', verify: keepRawBody }));
+app.use(['/api/consultations', '/api/admin', '/api/astrologers/applications'], express.json({ limit: '8mb' }));
+app.use(express.json({ limit: '100kb' }));
 app.use('/api/auth', authRouter);
 app.use('/api/astrologers', astrologersCatalogRouter);
 app.use('/api/consultations', chatRouter);
@@ -150,12 +145,12 @@ setInterval(() => { deleteExpiredBanners(Date.now()).catch(console.error); }, 60
 
 httpServer.listen(PORT, () => {
   console.log(`[tredevastro-realtime] listening on http://localhost:${PORT}`);
-  // Loud, non-fatal — Cashfree is only used lazily (first checkout attempt),
+  // Loud, non-fatal — Razorpay is only used lazily (first checkout attempt),
   // so a missing key would otherwise surface as a confusing 502 minutes later
   // instead of right here at boot. `tsx watch` restarts on source-file
   // changes but does NOT re-read backend/.env on its own — editing .env
   // requires a manual restart of `npm run dev` for a new key to take effect.
-  if (!config.cashfree.appId || !config.cashfree.secretKey) {
-    console.warn('[payments] CASHFREE_APP_ID/CASHFREE_SECRET_KEY not set — checkout will fail until backend/.env has both and the server is restarted.');
+  if (!config.razorpay.keyId || !config.razorpay.keySecret) {
+    console.warn('[payments] RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET not set — checkout will fail until backend/.env has both and the server is restarted.');
   }
 });

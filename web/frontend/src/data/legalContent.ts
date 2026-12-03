@@ -2,7 +2,7 @@
 // (Footer.tsx used to route all of these to 'about' as a placeholder; see
 // LegalPage.tsx for the renderer). This is a genuine first draft grounded in
 // what this app actually does (Firebase phone/Google auth, chat/voice/video
-// consultations, Cashfree payments, call recordings) — not lorem ipsum — but
+// consultations, Razorpay payments, call recordings) — not lorem ipsum — but
 // it hasn't been reviewed by a lawyer, so treat it as a starting point to
 // have checked before this is the version real users sign up under.
 
@@ -85,7 +85,7 @@ export const LEGAL_CONTENT: Record<LegalDocId, LegalDoc> = {
         bullets: [
           'Phone number or Google account email — used to sign you in via Firebase Authentication.',
           'Birth date, time, and place — used only to compute your Kundli/Panchang and to give astrologers the context they need during a consultation you\'ve booked.',
-          'Payment details — handled entirely by our payment gateway (Cashfree); we never see or store your card/UPI credentials ourselves.',
+          'Payment details — handled entirely by our payment gateway (Razorpay); we never see or store your card/UPI credentials ourselves.',
           'Chat messages, and call audio/video during a live consultation, so the feature can work in real time.',
         ],
       },
@@ -99,7 +99,7 @@ export const LEGAL_CONTENT: Record<LegalDocId, LegalDoc> = {
       },
       {
         heading: 'Third-party services we rely on',
-        body: 'Firebase (Google) for authentication, Cashfree for payments, and standard cloud hosting/database infrastructure to run the site. Each only receives the minimum data needed to do its job.',
+        body: 'Firebase (Google) for authentication, Razorpay for payments, and standard cloud hosting/database infrastructure to run the site. Each only receives the minimum data needed to do its job.',
       },
       {
         heading: 'How long we keep it',

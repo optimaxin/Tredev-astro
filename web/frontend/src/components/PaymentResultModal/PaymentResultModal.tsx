@@ -30,7 +30,7 @@ const PURPOSE_NAV: Record<PaymentResultInfo['purpose'], { successLabel: string; 
 };
 
 // Rendered globally (see App.tsx) so it can pop up over whatever page the
-// visitor lands back on — Cashfree's hosted payment page redirects the whole
+// visitor lands back on — Razorpay's hosted payment page redirects the whole
 // tab away and back (see paymentService.pay), so there's no single "checkout"
 // page left mounted to show this inline; AppContext's bootstrap effect sets
 // paymentResult once it confirms the real outcome with the backend.

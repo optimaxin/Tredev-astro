@@ -87,6 +87,6 @@ contentRouter.get('/reports/:id', async (req, res) => {
 });
 
 // Report purchase creation moved to payments.routes.ts (POST
-// /api/payments/orders with purpose: 'REPORT_PURCHASE') — a real Cashfree
+// /api/payments/orders with purpose: 'REPORT_PURCHASE') — a real Razorpay
 // payment now gates it, so a report_purchases row is only ever created from
 // a paid intent's fulfillment, never directly from a client POST.

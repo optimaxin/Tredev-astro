@@ -1,12 +1,12 @@
 import crypto from 'node:crypto';
 import { config } from '../../core/config.ts';
 
-// Thin wrapper over Razorpay's Payment Links API — no SDK dependency, same
-// shape as cashfreeClient.ts. Payment Links (not Razorpay's usual Checkout.js
-// overlay) because this app's whole payment flow is "redirect to a real,
-// separate hosted page and come back" (see paymentService.pay's Cashfree
-// _self redirect) — Payment Links is Razorpay's equivalent of that, a plain
-// hosted URL with a callback_url, no client-side SDK needed at all.
+// Thin wrapper over Razorpay's Payment Links API — the only payment gateway
+// this app uses. Payment Links (not Razorpay's usual Checkout.js overlay)
+// because this app's whole payment flow is "redirect to a real, separate
+// hosted page and come back" (see paymentService.pay's _self redirect) —
+// Payment Links is Razorpay's equivalent of that, a plain hosted URL with a
+// callback_url, no client-side SDK needed at all.
 // See https://razorpay.com/docs/api/payments/payment-links/create-standard/
 const BASE_URL = 'https://api.razorpay.com/v1';
 
@@ -43,9 +43,9 @@ export async function createPaymentLink(referenceId: string, amount: number, cus
     method: 'POST',
     headers: authHeader(),
     body: JSON.stringify({
-      // Razorpay wants the amount in paise (currency subunits), unlike
-      // Cashfree's plain-rupees order_amount — this codebase's `amount`
-      // fields are always integer rupees, hence the *100 here only.
+      // Razorpay wants the amount in paise (currency subunits) — this
+      // codebase's `amount` fields are always integer rupees, hence the
+      // *100 here only.
       amount: amount * 100,
       currency: 'INR',
       reference_id: referenceId,
@@ -70,8 +70,8 @@ export async function fetchPaymentLink(id: string): Promise<RazorpayPaymentLink>
 // Not currently wired to a webhook route (no RAZORPAY_WEBHOOK_SECRET
 // configured) — kept for when one is added. The status-poll path in
 // payments.routes.ts (fetchPaymentLink, called from the return redirect)
-// already re-verifies directly against Razorpay's API, which is the same
-// trust model this app uses for Cashfree's self-heal path.
+// already re-verifies directly against Razorpay's API, so nothing depends
+// on this yet.
 export function verifyPaymentLinkSignature(paymentLinkId: string, referenceId: string, status: string, paymentId: string, signature: string, webhookSecret: string): boolean {
   const payload = `${paymentLinkId}|${referenceId}|${status}|${paymentId}`;
   const expected = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');

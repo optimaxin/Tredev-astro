@@ -51,21 +51,12 @@ export const config = {
     locationApiKey: process.env.AWS_LOCATION_API_KEY,
     locationRegion: process.env.AWS_LOCATION_REGION || 'us-east-1',
   },
-  cashfree: {
-    // No dev fallback (like databaseUrl) — a payment intent genuinely cannot
-    // be created without real sandbox/production keys. Routes that need
-    // these check for undefined and fail with a clear error instead of
-    // silently hitting Cashfree with empty credentials.
-    appId: process.env.CASHFREE_APP_ID,
-    secretKey: process.env.CASHFREE_SECRET_KEY,
-    env: (process.env.CASHFREE_SECRET_KEY?.startsWith('cfsk_ma_prod_')
-      ? 'production'
-      : (process.env.CASHFREE_ENV || 'sandbox')) as 'sandbox' | 'production',
-  },
-  paymentGateway: (process.env.PAYMENT_GATEWAY || 'cashfree') as 'cashfree' | 'razorpay',
   razorpay: {
-    // Secondary gateway, selectable or fallback — same "undefined check, clear error"
-    // pattern as cashfree above, no dev fallback.
+    // The one and only payment gateway (Cashfree has been removed entirely).
+    // No dev fallback (like databaseUrl) — a payment intent genuinely cannot
+    // be created without real keys. Routes that need these check for
+    // undefined and fail with a clear error instead of silently hitting
+    // Razorpay with empty credentials.
     keyId: process.env.RAZORPAY_KEY_ID,
     keySecret: process.env.RAZORPAY_KEY_SECRET,
   },

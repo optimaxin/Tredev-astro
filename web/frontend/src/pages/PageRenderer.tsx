@@ -1756,12 +1756,10 @@ function CheckoutPage() {
 
   const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
-  // On success this redirects the whole tab to the gateway's hosted payment
-  // page (which one — Cashfree vs Razorpay — is decided server-side from the
-  // visitor's IP, never a client choice, see payments.routes.ts) and never
-  // returns here — the cart is only cleared, and the result shown, once the
-  // browser comes back and AppContext's bootstrap effect confirms the
-  // outcome (see PaymentResultModal). Anything caught below happened BEFORE
+  // On success this redirects the whole tab to Razorpay's hosted payment
+  // page and never returns here — the cart is only cleared, and the result
+  // shown, once the browser comes back and AppContext's bootstrap effect
+  // confirms the outcome (see PaymentResultModal). Anything caught below happened BEFORE
   // that redirect (e.g. the intent couldn't be created).
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -1,11 +1,10 @@
-import { Router, type Request, type Response } from 'express';
+import { Router, type Response } from 'express';
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.ts';
 import { config } from '../core/config.ts';
-import { createCashfreeOrder, fetchCashfreeOrder, verifyWebhookSignature } from '../services/payment/cashfreeClient.ts';
 import { createPaymentLink, fetchPaymentLink } from '../services/payment/razorpayClient.ts';
-import { createPaymentIntent, findPaymentById, markPaymentFailed, markPaymentPaid, setGateway, setGatewayRef } from '../repositories/paymentRepository.ts';
+import { createPaymentIntent, findPaymentById, markPaymentFailed, markPaymentPaid, setGatewayRef } from '../repositories/paymentRepository.ts';
 import { fulfillPayment } from '../services/payment/fulfillment.ts';
 import { findAstrologyReportById } from '../repositories/astrologyReportRepository.ts';
 import { findUserById } from '../repositories/userRepository.ts';
@@ -18,7 +17,6 @@ import { getOverride } from '../repositories/astrologerRegionPriceRepository.ts'
 import { computePriceWithOverride } from '../services/pricingEngine.ts';
 import { REPORT_BUNDLE_SURCHARGE } from '../models/reportPurchase.ts';
 import { countryFromRequest } from '../services/geoLocation.ts';
-import type { PaymentGateway } from '../repositories/paymentRepository.ts';
 import type { ConsultationType } from '../models/types.ts';
 
 export const paymentsRouter = Router();
@@ -26,49 +24,6 @@ export const paymentsRouter = Router();
 function fail(res: Response, status: number, code: string, message: string) {
   res.status(status).json({ success: false, error: { code, message } });
 }
-
-// ── Webhook — Cashfree calling us server-to-server, no bearer token, so this
-// is registered before requireAuth below. Body/signature is verified against
-// req.rawBody, the exact bytes Cashfree sent (see main.ts's express.json
-// `verify` option) — a re-serialized req.body would not reproduce the same
-// bytes and would make every signature check fail.
-paymentsRouter.post('/webhook', async (req: Request, res: Response) => {
-  const timestamp = req.header('x-webhook-timestamp');
-  const signature = req.header('x-webhook-signature');
-  const raw = (req as Request & { rawBody?: Buffer }).rawBody;
-  if (!timestamp || !signature || !raw || !verifyWebhookSignature(raw.toString('utf8'), timestamp, signature)) {
-    return res.status(401).json({ success: false });
-  }
-
-  const orderId: string | undefined = req.body?.data?.order?.order_id;
-  const paymentStatus: string | undefined = req.body?.data?.payment?.payment_status;
-  const cfPaymentId: string | null = req.body?.data?.payment?.cf_payment_id ?? null;
-  if (!orderId) return res.status(200).json({ success: true });
-
-  const payment = await findPaymentById(orderId);
-  if (!payment) return res.status(200).json({ success: true });
-
-  if (paymentStatus === 'SUCCESS') {
-    const updated = await markPaymentPaid(orderId, cfPaymentId);
-    // markPaymentPaid's guard is `WHERE status = 'CREATED'` — once this
-    // flips, no retry (a redelivered webhook, or the status-poll fallback
-    // below) will ever call fulfillPayment again for this payment. If it
-    // throws, the customer's money is taken with nothing granted and no
-    // visible trace — loud logging here is the least that must exist so
-    // this doesn't fail completely silently; a real reconciliation/retry
-    // queue is the fuller fix this doesn't attempt.
-    if (updated) {
-      try {
-        await fulfillPayment(updated);
-      } catch (err) {
-        console.error(`[payments] fulfillPayment failed after webhook marked PAID — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
-      }
-    }
-  } else if (paymentStatus === 'FAILED' || paymentStatus === 'USER_DROPPED' || paymentStatus === 'VOID') {
-    await markPaymentFailed(orderId);
-  }
-  res.status(200).json({ success: true });
-});
 
 paymentsRouter.use(requireAuth);
 
@@ -102,21 +57,10 @@ const createIntentSchema = z.discriminatedUnion('purpose', [
   z.object({ purpose: z.literal('SLOT_BOOKING'), slotId: z.string().trim().min(1) }),
 ]);
 
-// All transactions across the project are processed via Cashfree as the primary gateway.
-// Can be overridden via config.paymentGateway / PAYMENT_GATEWAY env var if needed.
-function gatewayForRequest(_req?: Request): PaymentGateway {
-  if (config.paymentGateway === 'razorpay' || config.paymentGateway === 'cashfree') {
-    return config.paymentGateway;
-  }
-  return 'cashfree';
-}
-
-// Creates a pending payment intent, then a matching order with whichever
-// gateway was picked, and hands back whatever the frontend needs to get the
-// visitor onto that gateway's real hosted page (Cashfree: a session id for
-// its JS SDK; Razorpay: a plain redirect URL). Nothing is granted yet —
-// that only happens once the webhook (Cashfree only) or the status-poll
-// fallback below sees the payment actually succeed.
+// Creates a pending payment intent, then a matching Razorpay Payment Link,
+// and hands back the hosted checkout URL to redirect the browser to.
+// Nothing is granted yet — that only happens once the status-poll below
+// (see GET /orders/:id/status) sees the payment actually succeed.
 paymentsRouter.post('/orders', async (req, res) => {
   const parsed = createIntentSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
@@ -166,8 +110,7 @@ paymentsRouter.post('/orders', async (req, res) => {
   if (amount <= 0) return fail(res, 422, 'VALIDATION_ERROR', 'Amount must be greater than zero');
 
   const id = `PAY${Date.now()}${randomBytes(3).toString('hex')}`;
-  const gateway = gatewayForRequest(req);
-  await createPaymentIntent({ id, userId: user.id, purpose: parsed.data.purpose, payload, amount, gateway });
+  await createPaymentIntent({ id, userId: user.id, purpose: parsed.data.purpose, payload, amount, gateway: 'razorpay' });
 
   // Query param on the root, not a path segment — this app is a pure
   // client-routed SPA with no server-side rewrite for arbitrary paths, so
@@ -176,94 +119,45 @@ paymentsRouter.post('/orders', async (req, res) => {
   // picks the id back up from the query string.
   const returnUrl = `${config.clientOrigins[0]}/?payment_id=${id}`;
 
-  // Razorpay is configured as a silent fallback: if Cashfree's own order
-  // creation call fails for any reason (outage, bad credentials, etc.), the
-  // request is retried against Razorpay instead of failing the user's
-  // payment outright. Only covers order/link *creation* — once a Cashfree
-  // order exists, its own webhook/status-poll path is authoritative for it.
-  async function createViaRazorpay() {
-    const link = await createPaymentLink(id, amount, { name: user!.name, email: user!.email, contact: user!.phone_number || '' }, returnUrl);
+  try {
+    const link = await createPaymentLink(id, amount, { name: user.name, email: user.email, contact: user.phone_number || '' }, returnUrl);
     // Razorpay assigns its OWN id to the link ("plink_xxx") — not our
     // reference_id — and that's what GET /payment_links/:id needs later
     // (see the status route below), so it has to be persisted now.
     await setGatewayRef(id, link.id);
     res.status(201).json({ success: true, data: { paymentId: id, gateway: 'razorpay', redirectUrl: link.short_url } });
-  }
-
-  try {
-    if (gateway === 'cashfree') {
-      try {
-        const cfOrder = await createCashfreeOrder(
-          id, amount,
-          { id: user.id, name: user.name, email: user.email, phone: user.phone_number || '' },
-          returnUrl
-        );
-        res.status(201).json({
-          success: true,
-          data: {
-            paymentId: id,
-            gateway,
-            paymentSessionId: cfOrder.payment_session_id,
-            cashfreeMode: config.cashfree.env,
-          },
-        });
-      } catch (cashfreeErr) {
-        if (!config.razorpay.keyId || !config.razorpay.keySecret) throw cashfreeErr;
-        console.error(`[payments] Cashfree order creation failed, falling back to Razorpay — payment ${id}:`, cashfreeErr);
-        await setGateway(id, 'razorpay');
-        await createViaRazorpay();
-      }
-    } else {
-      await createViaRazorpay();
-    }
   } catch (err) {
     await markPaymentFailed(id);
     fail(res, 502, 'GATEWAY_ERROR', err instanceof Error ? err.message : 'Could not initiate payment');
   }
 });
 
-// Called by the frontend right after the gateway redirects the browser back
-// to `/?payment_id=...` (see AppContext's bootstrap effect) — covers both
-// the normal case (Cashfree's webhook already landed) and the case where it
-// hasn't (or, in local dev, can't reach us at all; Razorpay always needs
-// this, since no webhook is wired for it — see razorpayClient.ts). Shares
-// the exact same idempotent markPaymentPaid+fulfillPayment path as the
-// webhook, so whichever one gets there first wins and the other is a no-op.
+// Called by the frontend right after Razorpay's hosted page redirects the
+// browser back to `/?payment_id=...` (see AppContext's bootstrap effect) —
+// Razorpay has no webhook wired up (see razorpayClient.ts), so this status
+// poll is the only thing that ever confirms a payment and triggers
+// fulfillPayment. Idempotent: markPaymentPaid's `WHERE status = 'CREATED'`
+// guard means a repeat poll after success is a harmless no-op.
 paymentsRouter.get('/orders/:id/status', async (req, res) => {
   const payment = await findPaymentById(req.params.id);
   if (!payment || payment.user_id !== req.user!.id) return fail(res, 404, 'NOT_FOUND', 'Payment not found');
 
-  if (payment.status === 'CREATED') {
+  if (payment.status === 'CREATED' && payment.gateway_ref) {
     try {
-      if (payment.gateway === 'cashfree') {
-        const cfOrder = await fetchCashfreeOrder(payment.id);
-        if (cfOrder.order_status === 'PAID') {
-          const updated = await markPaymentPaid(payment.id, null);
-          // Separate try/catch from the gateway-lookup one below — once
-          // markPaymentPaid flips CREATED->PAID, nothing will ever call
-          // fulfillPayment for this payment again (same reasoning as the
-          // webhook handler above), so a failure here must be logged
-          // distinctly, not folded into "gateway lookup failed, ignore."
-          if (updated) {
-            try { await fulfillPayment(updated); } catch (err) {
-              console.error(`[payments] fulfillPayment failed after status-poll marked PAID — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
-            }
+      const link = await fetchPaymentLink(payment.gateway_ref);
+      if (link.status === 'paid') {
+        const updated = await markPaymentPaid(payment.id, link.id);
+        // If this throws, the customer's money is taken with nothing granted
+        // and no visible trace — loud logging here is the least that must
+        // exist so this doesn't fail completely silently; a real
+        // reconciliation/retry queue is the fuller fix this doesn't attempt.
+        if (updated) {
+          try { await fulfillPayment(updated); } catch (err) {
+            console.error(`[payments] fulfillPayment failed after status-poll marked PAID — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
           }
-        } else if (cfOrder.order_status === 'EXPIRED' || cfOrder.order_status === 'TERMINATED') {
-          await markPaymentFailed(payment.id);
         }
-      } else if (payment.gateway_ref) {
-        const link = await fetchPaymentLink(payment.gateway_ref);
-        if (link.status === 'paid') {
-          const updated = await markPaymentPaid(payment.id, link.id);
-          if (updated) {
-            try { await fulfillPayment(updated); } catch (err) {
-              console.error(`[payments] fulfillPayment failed after status-poll marked PAID — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
-            }
-          }
-        } else if (link.status === 'expired' || link.status === 'cancelled') {
-          await markPaymentFailed(payment.id);
-        }
+      } else if (link.status === 'expired' || link.status === 'cancelled') {
+        await markPaymentFailed(payment.id);
       }
     } catch {
       // Gateway lookup failed (e.g. not configured in local dev) — just

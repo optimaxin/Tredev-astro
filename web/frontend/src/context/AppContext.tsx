@@ -329,7 +329,7 @@ interface AppContextValue {
   setPage: (p: string) => void;
   selectedId: number | string | null;
   setSelectedId: (id: number | string | null) => void;
-  // Last completed/declined Cashfree payment — set right before navigating to
+  // Last completed/declined Razorpay payment — set right before navigating to
   // the 'payment-status' page (see paymentService.pay() call sites in
   // PageRenderer.tsx), so that page has something to render.
   paymentResult: PaymentResultInfo | null;

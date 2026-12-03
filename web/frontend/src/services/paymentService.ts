@@ -1,7 +1,5 @@
-// Thin client for backend/app/api/payments.routes.ts, plus the Cashfree
-// Checkout JS SDK loader. Loaded from Cashfree's CDN (not an npm dependency —
-// this is the same script tag Cashfree's own docs use) so there's nothing to
-// bundle for a widget shown once, at checkout.
+// Thin client for backend/app/api/payments.routes.ts. Razorpay is the only
+// payment gateway this app uses.
 import { API_URL } from './apiUrl';
 
 export class PaymentApiError extends Error {
@@ -30,13 +28,6 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return body.data as T;
 }
 
-// Which processor actually handles the money — decided server-side from the
-// visitor's IP (see payments.routes.ts's gatewayForRequest), never a client
-// choice. Cashfree opens its own hosted page via a JS SDK; Razorpay's
-// equivalent (a Payment Link) is a plain URL, no SDK involved at all — this
-// type only describes the create-intent response, not anything sent by us.
-export type PaymentGateway = 'cashfree' | 'razorpay';
-
 export type StoreOrderIntent = { purpose: 'STORE_ORDER'; items: { productId: number; name: string; price: number; quantity: number }[]; shipping: { name: string; address: string; city: string; zip: string } };
 export type ReportPurchaseIntent = { purpose: 'REPORT_PURCHASE'; reportId: number; bundle: 'report-only' | 'report-qa' | 'report-consult' };
 export type WalletRechargeIntent = { purpose: 'WALLET_RECHARGE'; amount: number };
@@ -51,47 +42,16 @@ export interface PaymentStatusResult {
   amount: number;
 }
 
-interface CashfreeCheckout {
-  checkout: (opts: { paymentSessionId: string; redirectTarget?: '_self' | '_modal' | '_blank' }) => Promise<unknown>;
-}
-
-let cashfreeSdk: Promise<(opts: { mode: 'sandbox' | 'production' }) => CashfreeCheckout> | null = null;
-
-function loadCashfreeSdk() {
-  if (!cashfreeSdk) {
-    cashfreeSdk = new Promise((resolve, reject) => {
-      const existing = (window as any).Cashfree;
-      if (existing) return resolve(existing);
-      const script = document.createElement('script');
-      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-      script.onload = () => resolve((window as any).Cashfree);
-      script.onerror = () => reject(new Error('Could not load the payment SDK. Please check your connection.'));
-      document.head.appendChild(script);
-    });
-  }
-  return cashfreeSdk;
-}
-
-const DEFAULT_CASHFREE_MODE: 'sandbox' | 'production' = import.meta.env.VITE_CASHFREE_ENV === 'sandbox' ? 'sandbox' : 'production';
-
 // Creates the payment intent server-side, then sends the whole browser tab
-// to the chosen gateway's own hosted payment page — Cashfree via its JS SDK
-// (redirectTarget: '_self'), Razorpay via a plain Payment Link redirect.
-// Either way this never resolves on success: the browser navigates away
-// before that can happen. Whatever comes after `await paymentService.pay(...)`
-// in a caller only ever runs for a failure that happened BEFORE the
-// redirect (e.g. the intent couldn't be created) — the actual paid/declined
-// outcome is decided later, when the gateway redirects back to
-// `/?payment_id=...` and AppContext's bootstrap effect calls getStatus() to
-// find out what happened.
-export async function payWithGateway(intent: PaymentIntent, cashfreeMode?: 'sandbox' | 'production'): Promise<void> {
-  const result = await request<{
-    paymentId: string;
-    gateway: PaymentGateway;
-    paymentSessionId?: string;
-    redirectUrl?: string;
-    cashfreeMode?: 'sandbox' | 'production';
-  }>('/orders', {
+// to Razorpay's hosted Payment Link page. This never resolves on success:
+// the browser navigates away before that can happen. Whatever comes after
+// `await paymentService.pay(...)` in a caller only ever runs for a failure
+// that happened BEFORE the redirect (e.g. the intent couldn't be created) —
+// the actual paid/declined outcome is decided later, when Razorpay redirects
+// back to `/?payment_id=...` and AppContext's bootstrap effect calls
+// getStatus() to find out what happened.
+export async function payWithGateway(intent: PaymentIntent): Promise<void> {
+  const result = await request<{ paymentId: string; gateway: 'razorpay'; redirectUrl: string }>('/orders', {
     method: 'POST',
     body: JSON.stringify(intent),
   });
@@ -108,14 +68,7 @@ export async function payWithGateway(intent: PaymentIntent, cashfreeMode?: 'sand
     // Best-effort — worst case the visitor lands on home after paying.
   }
 
-  if (result.gateway === 'razorpay') {
-    window.location.href = result.redirectUrl!;
-    return;
-  }
-  const mode = result.cashfreeMode || cashfreeMode || DEFAULT_CASHFREE_MODE || 'production';
-  const Cashfree = await loadCashfreeSdk();
-  const cashfree = Cashfree({ mode });
-  await cashfree.checkout({ paymentSessionId: result.paymentSessionId!, redirectTarget: '_self' });
+  window.location.href = result.redirectUrl;
 }
 
 export const paymentService = {

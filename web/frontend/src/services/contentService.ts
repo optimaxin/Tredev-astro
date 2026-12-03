@@ -104,7 +104,7 @@ export const contentService = {
   getReport: (id: number) => request<AstrologyReport>(`/api/reports/${id}`),
   listActiveBroadcasts: () => request<Broadcast[]>('/api/broadcasts/active'),
   // Purchasing moved to paymentService.pay({ purpose: 'REPORT_PURCHASE', ... })
-  // — a real Cashfree payment now gates it (see payments.routes.ts).
+  // — a real Razorpay payment now gates it (see payments.routes.ts).
   listMyReportPurchases: () => request<ReportPurchase[]>('/api/reports/mine'),
   // Staff/admin-edited site text + image overrides — merged over every
   // hardcoded default in AppContext's t() at bootstrap (see admin's Content page).
