@@ -4,7 +4,7 @@ import { useAppContext } from '../../context/AppContext';
 import { useAstrologer, useFeaturedAstrologerId } from '../../hooks/useAstrologer';
 import { astrologerService } from '../../services/astrologerService';
 import type { ConsultationSlot, MyConsultationSlot, UiAstrologer } from '../../services/astrologerService';
-import { paymentService, PaymentApiError } from '../../services/paymentService';
+import { paymentService, PaymentApiError, USER_CANCELLED } from '../../services/paymentService';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
 import {
   ClockIcon, AcharyaIcon, CheckCircleIcon, LockIcon, ChatBubbleIcon, PhoneCallIcon, VideoCameraIcon,
@@ -128,7 +128,7 @@ function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean
 }
 
 export default function RaghavBookingPage() {
-  const { isLoggedIn, setShowLoginModal, setPendingAction, setPage } = useAppContext();
+  const { isLoggedIn, setShowLoginModal, setPendingAction, setPage, confirmPaymentResult } = useAppContext();
   // The site's current Featured/Celebrity Astrologer — admin-configurable
   // (see FeaturedAstrologerPage.tsx), not a hardcoded id. undefined = still
   // loading which astrologer that is; null = none is currently set.
@@ -170,11 +170,14 @@ export default function RaghavBookingPage() {
     setBooking(true);
     setBookError('');
     try {
-      await paymentService.pay({ purpose: 'SLOT_BOOKING', slotId: selected.id });
-      // paymentService.pay redirects the whole tab to the gateway — this
-      // line only runs if that redirect itself failed to kick off.
+      const result = await paymentService.pay({ purpose: 'SLOT_BOOKING', slotId: selected.id });
+      confirmPaymentResult(result);
+      setSelected(null);
     } catch (e) {
-      setBookError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
+      if (!(e instanceof PaymentApiError && e.code === USER_CANCELLED)) {
+        setBookError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
       setBooking(false);
     }
   };

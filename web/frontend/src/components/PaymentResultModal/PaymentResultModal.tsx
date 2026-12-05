@@ -30,10 +30,11 @@ const PURPOSE_NAV: Record<PaymentResultInfo['purpose'], { successLabel: string; 
 };
 
 // Rendered globally (see App.tsx) so it can pop up over whatever page the
-// visitor lands back on — Razorpay's hosted payment page redirects the whole
-// tab away and back (see paymentService.pay), so there's no single "checkout"
-// page left mounted to show this inline; AppContext's bootstrap effect sets
-// paymentResult once it confirms the real outcome with the backend.
+// visitor is on — Razorpay's Checkout.js popup (see paymentService.pay)
+// stays on this same page, but every purpose's own "pay" button lives on a
+// different page/component, so there's no single shared place to show this
+// inline either way; each call site's confirmPaymentResult (AppContext) sets
+// paymentResult once the backend has verified the real outcome.
 export default function PaymentResultModal() {
   const { paymentResult, setPaymentResult, setPage } = useAppContext();
   if (!paymentResult) return null;

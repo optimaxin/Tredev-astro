@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { requireAuth } from '../middleware/auth.ts';
 import { config } from '../core/config.ts';
-import { createPaymentLink, fetchPaymentLink } from '../services/payment/razorpayClient.ts';
+import { createOrder, fetchOrderPayments, verifyPaymentSignature } from '../services/payment/razorpayClient.ts';
 import { createPaymentIntent, findPaymentById, markPaymentFailed, markPaymentPaid, setGatewayRef } from '../repositories/paymentRepository.ts';
 import { fulfillPayment } from '../services/payment/fulfillment.ts';
 import { findAstrologyReportById } from '../repositories/astrologyReportRepository.ts';
@@ -112,52 +112,91 @@ paymentsRouter.post('/orders', async (req, res) => {
   const id = `PAY${Date.now()}${randomBytes(3).toString('hex')}`;
   await createPaymentIntent({ id, userId: user.id, purpose: parsed.data.purpose, payload, amount, gateway: 'razorpay' });
 
-  // Query param on the root, not a path segment — this app is a pure
-  // client-routed SPA with no server-side rewrite for arbitrary paths, so
-  // `/payment-status/:id` would 404 on a static host after the gateway
-  // redirects back. `/` always resolves; AppContext's bootstrap effect
-  // picks the id back up from the query string.
-  const returnUrl = `${config.clientOrigins[0]}/?payment_id=${id}`;
-
   try {
-    const link = await createPaymentLink(id, amount, { name: user.name, email: user.email, contact: user.phone_number || '' }, returnUrl);
-    // Razorpay assigns its OWN id to the link ("plink_xxx") — not our
-    // reference_id — and that's what GET /payment_links/:id needs later
-    // (see the status route below), so it has to be persisted now.
-    await setGatewayRef(id, link.id);
-    res.status(201).json({ success: true, data: { paymentId: id, gateway: 'razorpay', redirectUrl: link.short_url } });
+    const order = await createOrder(id, amount);
+    // Razorpay assigns its OWN id to the order ("order_xxx") — not our
+    // reference_id — and that's what signature verification (POST
+    // /orders/:id/confirm below) and the status-poll fallback both need, so
+    // it has to be persisted now.
+    await setGatewayRef(id, order.id);
+    res.status(201).json({
+      success: true,
+      data: {
+        paymentId: id,
+        gateway: 'razorpay',
+        // key_id is public by design (it's meant to reach Checkout.js in the
+        // browser) — only key_secret is ever kept server-side.
+        razorpayKeyId: config.razorpay.keyId,
+        razorpayOrderId: order.id,
+        amountPaise: order.amount,
+        currency: order.currency,
+        prefill: { name: user.name, email: user.email, contact: user.phone_number || '' },
+      },
+    });
   } catch (err) {
     await markPaymentFailed(id);
     fail(res, 502, 'GATEWAY_ERROR', err instanceof Error ? err.message : 'Could not initiate payment');
   }
 });
 
-// Called by the frontend right after Razorpay's hosted page redirects the
-// browser back to `/?payment_id=...` (see AppContext's bootstrap effect) —
-// Razorpay has no webhook wired up (see razorpayClient.ts), so this status
-// poll is the only thing that ever confirms a payment and triggers
-// fulfillPayment. Idempotent: markPaymentPaid's `WHERE status = 'CREATED'`
-// guard means a repeat poll after success is a harmless no-op.
+const confirmSchema = z.object({
+  razorpayOrderId: z.string().min(1),
+  razorpayPaymentId: z.string().min(1),
+  razorpaySignature: z.string().min(1),
+});
+
+// Called by the frontend the moment Checkout.js's in-page popup reports
+// success (see paymentService.ts) — no redirect, no separate hosted page.
+// The popup's own claim of success is never trusted by itself: the
+// signature Razorpay hands back is verified here (HMAC with key_secret,
+// something only Razorpay and this server know), which is what actually
+// proves the payment happened rather than a forged client-side call.
+paymentsRouter.post('/orders/:id/confirm', async (req, res) => {
+  const payment = await findPaymentById(req.params.id);
+  if (!payment || payment.user_id !== req.user!.id) return fail(res, 404, 'NOT_FOUND', 'Payment not found');
+  const parsed = confirmSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  if (payment.gateway_ref !== parsed.data.razorpayOrderId) return fail(res, 422, 'VALIDATION_ERROR', 'Order mismatch');
+  if (!verifyPaymentSignature(parsed.data.razorpayOrderId, parsed.data.razorpayPaymentId, parsed.data.razorpaySignature)) {
+    return fail(res, 401, 'INVALID_SIGNATURE', 'Could not verify this payment');
+  }
+  if (payment.status === 'CREATED') {
+    const updated = await markPaymentPaid(payment.id, parsed.data.razorpayPaymentId);
+    // If this throws, the customer's money is taken with nothing granted
+    // and no visible trace — loud logging here is the least that must
+    // exist so this doesn't fail completely silently; a real
+    // reconciliation/retry queue is the fuller fix this doesn't attempt.
+    if (updated) {
+      try { await fulfillPayment(updated); } catch (err) {
+        console.error(`[payments] fulfillPayment failed after popup confirm — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
+      }
+    }
+  }
+  const fresh = await findPaymentById(payment.id);
+  res.json({ success: true, data: { status: fresh!.status, purpose: fresh!.purpose, amount: fresh!.amount } });
+});
+
+// Fallback safety net only — the popup's own success handler (confirmed via
+// POST /confirm above) is what normally completes a payment. This exists for
+// the rare case that call never fires (tab closed, network dropped) right as
+// a payment actually went through: a captured/authorized payment against
+// this order from Razorpay's own API is the real signal, same trust level as
+// the signature check above.
 paymentsRouter.get('/orders/:id/status', async (req, res) => {
   const payment = await findPaymentById(req.params.id);
   if (!payment || payment.user_id !== req.user!.id) return fail(res, 404, 'NOT_FOUND', 'Payment not found');
 
   if (payment.status === 'CREATED' && payment.gateway_ref) {
     try {
-      const link = await fetchPaymentLink(payment.gateway_ref);
-      if (link.status === 'paid') {
-        const updated = await markPaymentPaid(payment.id, link.id);
-        // If this throws, the customer's money is taken with nothing granted
-        // and no visible trace — loud logging here is the least that must
-        // exist so this doesn't fail completely silently; a real
-        // reconciliation/retry queue is the fuller fix this doesn't attempt.
+      const items = await fetchOrderPayments(payment.gateway_ref);
+      const captured = items.find(p => p.status === 'captured' || p.status === 'authorized');
+      if (captured) {
+        const updated = await markPaymentPaid(payment.id, captured.id);
         if (updated) {
           try { await fulfillPayment(updated); } catch (err) {
             console.error(`[payments] fulfillPayment failed after status-poll marked PAID — payment ${updated.id}, purpose ${updated.purpose}, user ${updated.user_id}:`, err);
           }
         }
-      } else if (link.status === 'expired' || link.status === 'cancelled') {
-        await markPaymentFailed(payment.id);
       }
     } catch {
       // Gateway lookup failed (e.g. not configured in local dev) — just

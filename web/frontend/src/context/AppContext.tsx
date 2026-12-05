@@ -4,6 +4,7 @@ import { authService, ApiRequestError } from '../services/authService';
 import type { ApiUser, RegisterBirthDetails } from '../services/authService';
 import { adminService } from '../services/adminService';
 import { paymentService } from '../services/paymentService';
+import type { PaymentStatusResult } from '../services/paymentService';
 import { contentService } from '../services/contentService';
 
 export interface BirthProfile {
@@ -334,6 +335,10 @@ interface AppContextValue {
   // PageRenderer.tsx), so that page has something to render.
   paymentResult: PaymentResultInfo | null;
   setPaymentResult: (r: PaymentResultInfo | null) => void;
+  // Call after a paymentService.pay() promise resolves — applies the right
+  // per-purpose side effect (cart clear, wallet refresh, etc.) and sets
+  // paymentResult so PaymentResultModal shows the outcome.
+  confirmPaymentResult: (result: PaymentStatusResult) => void;
   // Cart state
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
@@ -4112,93 +4117,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => persistCart([]);
 
-  // Picks up after a gateway's hosted payment page (see paymentService.pay's
-  // redirect) redirects the browser back to `/?payment_id=...`
-  // (payments.routes.ts sets that as the return_url) — this is a fresh page
-  // load, not a client-side navigation, so it's the only place that can see
-  // the returning query param. Runs once on mount, confirms the real outcome
-  // with the backend (never trusts the redirect alone), scrubs the query
-  // param so a refresh doesn't re-fire, and sets paymentResult so
-  // PaymentResultModal (rendered globally in App.tsx) can show it.
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const paymentId = params.get('payment_id');
-    if (!paymentId) return;
-
-    // A full browser round-trip to the gateway and back resets every bit of
-    // React state (this is a brand-new page load, not a SPA navigation) —
-    // `page` would otherwise fall back to 'home'. paymentService.pay()
-    // stashes where the user actually was, in localStorage (survives a full
-    // reload, unlike React state), right before redirecting away.
-    let restoredPage: string | undefined;
-    let restoredSelectedId: number | string | null = null;
-    try {
-      const raw = localStorage.getItem('pending_payment_return');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        restoredPage = parsed.page;
-        restoredSelectedId = parsed.selectedId ?? null;
-      }
-    } catch {
-      // Malformed/missing — just falls through to whatever page loaded.
+  // Called by every paymentService.pay() call site once its promise settles
+  // — there's no redirect-and-come-back anymore (Checkout.js's popup stays
+  // on this same page), so this replaces what used to be a mount-effect
+  // reading `?payment_id=...` back from a fresh page load. Applies the same
+  // per-purpose side effects as before (cart clear, wallet refresh, skip the
+  // generic popup for a consultation that has its own waiting-room
+  // confirmation) and sets paymentResult so PaymentResultModal (rendered
+  // globally in App.tsx) can show it.
+  const confirmPaymentResult = (result: PaymentStatusResult) => {
+    const { status, purpose, amount } = result;
+    if (status === 'PAID') {
+      if (purpose === 'STORE_ORDER') clearCart();
+      // Credited server-side already (fulfillment.ts) — this just syncs the
+      // header's displayed balance with that real outcome, same best-effort
+      // pattern refreshWalletBalance already uses.
+      if (purpose === 'WALLET_RECHARGE') refreshWalletBalance();
+      // A consultation is booked server-side only once the payment clears
+      // (see fulfillment.ts's CONSULTATION case) — the waiting page itself
+      // (driven by the realtime socket's userSync) is the real confirmation,
+      // so skip the generic success popup and go straight there instead of
+      // showing it over the booking page. A top-up (CONSULTATION_EXTEND)
+      // started from 'consultation-waiting' already, so there's nothing
+      // extra to navigate — just skip the generic popup so it doesn't cover
+      // the resumed chat/call.
+      if (purpose === 'CONSULTATION' || purpose === 'CONSULTATION_EXTEND') { setPage('consultation-waiting'); return; }
+      setPaymentResult({ status: 'success', purpose, amount });
+      return;
     }
-    localStorage.removeItem('pending_payment_return');
-    if (restoredPage) {
-      setPage(restoredPage);
-      setSelectedId(restoredSelectedId);
-    }
-
-    const url = new URL(window.location.href);
-    url.searchParams.delete('payment_id');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-
-    // The gateway can take a few seconds to actually mark the payment PAID
-    // after redirecting back (webhook/settlement lag) — a single immediate
-    // check can catch it still 'CREATED' and wrongly look declined. Poll a
-    // few times before concluding either way.
-    const POLL_ATTEMPTS = 6;
-    const POLL_DELAY_MS = 1500;
-    (async () => {
-      for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
-        try {
-          const { status, purpose, amount } = await paymentService.getStatus(paymentId);
-          if (status === 'PAID') {
-            if (purpose === 'STORE_ORDER') clearCart();
-            // Credited server-side already (fulfillment.ts) — this just
-            // syncs the header's displayed balance with that real outcome,
-            // same best-effort pattern refreshWalletBalance already uses.
-            if (purpose === 'WALLET_RECHARGE') refreshWalletBalance();
-            // A consultation is booked server-side only once the payment
-            // clears (see fulfillment.ts's CONSULTATION case) — the waiting
-            // page itself (driven by the realtime socket's userSync) is the
-            // real confirmation, so skip the generic success popup and go
-            // straight there instead of showing it over the booking page.
-            // A top-up (CONSULTATION_EXTEND) already stashed 'consultation-waiting'
-            // as the page to restore to (that's where the top-up button lives),
-            // so there's nothing extra to navigate — just skip the generic
-            // popup so it doesn't cover the resumed chat/call.
-            if (purpose === 'CONSULTATION' || purpose === 'CONSULTATION_EXTEND') { setPage('consultation-waiting'); return; }
-            setPaymentResult({ status: 'success', purpose, amount });
-            return;
-          }
-          if (status === 'FAILED') {
-            setPaymentResult({ status: 'failed', purpose, amount, message: 'Your payment could not be completed.' });
-            return;
-          }
-          // status === 'CREATED' — still pending, wait and retry.
-          if (attempt < POLL_ATTEMPTS - 1) await new Promise(r => setTimeout(r, POLL_DELAY_MS));
-          else setPaymentResult({ status: 'failed', purpose, amount, message: 'Still confirming your payment — check My Orders / My Reports in a few minutes.' });
-        } catch {
-          if (attempt === POLL_ATTEMPTS - 1) {
-            setPaymentResult({ status: 'failed', purpose: 'STORE_ORDER', amount: 0, message: 'Could not confirm your payment status. Check My Orders / My Reports shortly.' });
-          } else {
-            await new Promise(r => setTimeout(r, POLL_DELAY_MS));
-          }
-        }
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setPaymentResult({ status: 'failed', purpose, amount, message: 'Your payment could not be completed.' });
+  };
 
   return (
     <AppContext.Provider value={{
@@ -4208,7 +4156,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       astrologerFilter, setAstrologerFilter,
       page, setPage,
       selectedId, setSelectedId,
-      paymentResult, setPaymentResult,
+      paymentResult, setPaymentResult, confirmPaymentResult,
       cart, addToCart, removeFromCart, clearCart,
       theme, toggleTheme,
       isLoggedIn, currentUser, authLoading, login, register, loginWithFirebase, verifyPhoneWithFirebase, saveBirthDetails, saveMyName, saveMyEmail, logout,

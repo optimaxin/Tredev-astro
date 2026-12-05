@@ -66,7 +66,7 @@ import CallWindow from '../components/CallWindow/CallWindow';
 import RechargeWalletModal from '../components/RechargeWalletModal/RechargeWalletModal';
 import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
-import { paymentService, PaymentApiError } from '../services/paymentService';
+import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
 
 export default function PageRenderer() {
   return (
@@ -1411,7 +1411,7 @@ const COVER_PATTERNS: Record<string, string> = {
 };
 
 function ReportDetailPage({ id }: { id: any }) {
-  const { isLoggedIn, setShowLoginModal, currentUser, saveMyEmail } = useAppContext();
+  const { isLoggedIn, setShowLoginModal, currentUser, saveMyEmail, confirmPaymentResult } = useAppContext();
   const [report, setReport] = useState<AstrologyReport | null>(null);
   const [buying, setBuying] = useState<ReportBundle | null>(null);
   const [buyError, setBuyError] = useState('');
@@ -1466,9 +1466,13 @@ function ReportDetailPage({ id }: { id: any }) {
     setBuying(bundle.key);
     setBuyError('');
     try {
-      await paymentService.pay({ purpose: 'REPORT_PURCHASE', reportId: report.id, bundle: bundle.key });
+      const result = await paymentService.pay({ purpose: 'REPORT_PURCHASE', reportId: report.id, bundle: bundle.key });
+      confirmPaymentResult(result);
     } catch (err) {
-      setBuyError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      if (!(err instanceof PaymentApiError && err.code === USER_CANCELLED)) {
+        setBuyError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
       setBuying(null);
     }
   };
@@ -1756,31 +1760,33 @@ function CartPage() {
 
 // 8. Checkout Page
 function CheckoutPage() {
-  const { cart, currentUser } = useAppContext();
+  const { cart, currentUser, confirmPaymentResult } = useAppContext();
   const [formData, setFormData] = useState({ name: currentUser?.name || '', email: currentUser?.email || '', address: '', city: '', zip: '' });
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
   const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
-  // On success this redirects the whole tab to Razorpay's hosted payment
-  // page and never returns here — the cart is only cleared, and the result
-  // shown, once the browser comes back and AppContext's bootstrap effect
-  // confirms the outcome (see PaymentResultModal). Anything caught below happened BEFORE
-  // that redirect (e.g. the intent couldn't be created).
+  // Opens Razorpay's Checkout.js as an in-page popup — the cart is only
+  // cleared, and the result shown, once that popup's success handler fires
+  // and the backend verifies it (see confirmPaymentResult, PaymentResultModal).
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cart.length || placing) return;
     setPlacing(true);
     setError('');
     try {
-      await paymentService.pay({
+      const result = await paymentService.pay({
         purpose: 'STORE_ORDER',
         items: cart.map(item => ({ productId: item.id, name: item.name, price: item.price, quantity: item.quantity })),
         shipping: { name: formData.name, address: formData.address, city: formData.city, zip: formData.zip },
       });
+      confirmPaymentResult(result);
     } catch (err) {
-      setError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      if (!(err instanceof PaymentApiError && err.code === USER_CANCELLED)) {
+        setError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
       setPlacing(false);
     }
   };

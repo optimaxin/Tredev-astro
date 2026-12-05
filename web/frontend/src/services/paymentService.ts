@@ -1,5 +1,6 @@
-// Thin client for backend/app/api/payments.routes.ts. Razorpay is the only
-// payment gateway this app uses.
+// Thin client for backend/app/api/payments.routes.ts, plus the Razorpay
+// Checkout.js loader — the only payment gateway this app uses, and the only
+// payment UI: an in-page popup, never a redirect to a separate page.
 import { API_URL } from './apiUrl';
 
 export class PaymentApiError extends Error {
@@ -42,33 +43,84 @@ export interface PaymentStatusResult {
   amount: number;
 }
 
-// Creates the payment intent server-side, then sends the whole browser tab
-// to Razorpay's hosted Payment Link page. This never resolves on success:
-// the browser navigates away before that can happen. Whatever comes after
-// `await paymentService.pay(...)` in a caller only ever runs for a failure
-// that happened BEFORE the redirect (e.g. the intent couldn't be created) —
-// the actual paid/declined outcome is decided later, when Razorpay redirects
-// back to `/?payment_id=...` and AppContext's bootstrap effect calls
-// getStatus() to find out what happened.
-export async function payWithGateway(intent: PaymentIntent): Promise<void> {
-  const result = await request<{ paymentId: string; gateway: 'razorpay'; redirectUrl: string }>('/orders', {
-    method: 'POST',
-    body: JSON.stringify(intent),
-  });
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (event: 'payment.failed', handler: (resp: { error?: { description?: string } }) => void) => void;
+}
+interface RazorpayCheckoutCtor {
+  new (options: Record<string, unknown>): RazorpayCheckoutInstance;
+}
 
-  // Stash where the user actually was — the upcoming redirect is a full
-  // browser navigation away and back, which wipes every bit of React state
-  // (AppContext's bootstrap effect reads this back on return to land the
-  // visitor back on the same page instead of 'home'). `window.history.state`
-  // already carries {page, selectedId, concern}, kept in sync by AppContext.
-  try {
-    const { page, selectedId } = (window.history.state || {}) as { page?: string; selectedId?: number | string | null };
-    if (page) localStorage.setItem('pending_payment_return', JSON.stringify({ page, selectedId }));
-  } catch {
-    // Best-effort — worst case the visitor lands on home after paying.
+let checkoutSdk: Promise<RazorpayCheckoutCtor> | null = null;
+
+function loadCheckoutSdk(): Promise<RazorpayCheckoutCtor> {
+  if (!checkoutSdk) {
+    checkoutSdk = new Promise((resolve, reject) => {
+      const existing = (window as unknown as { Razorpay?: RazorpayCheckoutCtor }).Razorpay;
+      if (existing) return resolve(existing);
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve((window as unknown as { Razorpay: RazorpayCheckoutCtor }).Razorpay);
+      script.onerror = () => reject(new PaymentApiError('SDK_LOAD_FAILED', 'Could not load the payment SDK. Please check your connection.'));
+      document.head.appendChild(script);
+    });
   }
+  return checkoutSdk;
+}
 
-  window.location.href = result.redirectUrl;
+// Thrown when the visitor closes the popup without completing payment —
+// distinct from every other failure so a caller can tell "changed their
+// mind" apart from "something actually went wrong" and skip showing an
+// error for the former.
+export const USER_CANCELLED = 'USER_CANCELLED';
+
+// Creates the payment intent server-side, then opens Razorpay's Checkout.js
+// as an in-page popup — the visitor never leaves this page. Resolves once
+// the popup's success callback fires AND the backend has verified Razorpay's
+// signature (POST /orders/:id/confirm) and fulfilled the payment; rejects on
+// any failure, or with PaymentApiError(USER_CANCELLED) if the popup is
+// closed without paying.
+export async function payWithGateway(intent: PaymentIntent): Promise<PaymentStatusResult> {
+  const order = await request<{
+    paymentId: string;
+    gateway: 'razorpay';
+    razorpayKeyId: string;
+    razorpayOrderId: string;
+    amountPaise: number;
+    currency: string;
+    prefill: { name: string; email: string; contact: string };
+  }>('/orders', { method: 'POST', body: JSON.stringify(intent) });
+
+  const Razorpay = await loadCheckoutSdk();
+
+  return new Promise<PaymentStatusResult>((resolve, reject) => {
+    const rzp = new Razorpay({
+      key: order.razorpayKeyId,
+      order_id: order.razorpayOrderId,
+      amount: order.amountPaise,
+      currency: order.currency,
+      name: 'TredevaAstro',
+      prefill: order.prefill,
+      theme: { color: '#b58a3b' },
+      modal: {
+        ondismiss: () => reject(new PaymentApiError(USER_CANCELLED, 'Payment cancelled.')),
+      },
+      handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+        request<PaymentStatusResult>(`/orders/${order.paymentId}/confirm`, {
+          method: 'POST',
+          body: JSON.stringify({
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          }),
+        }).then(resolve).catch(reject);
+      },
+    });
+    rzp.on('payment.failed', resp => {
+      reject(new PaymentApiError('PAYMENT_FAILED', resp.error?.description || 'Payment failed. Please try again.'));
+    });
+    rzp.open();
+  });
 }
 
 export const paymentService = {
