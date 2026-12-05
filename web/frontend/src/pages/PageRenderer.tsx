@@ -77,7 +77,7 @@ export default function PageRenderer() {
 }
 
 function PageContent() {
-  const { page, setPage, selectedId, setSelectedId, cart, addToCart, removeFromCart, clearCart, birthProfile, currentUser } = useAppContext();
+  const { page, setPage, selectedId, setSelectedId, cart, addToCart, removeFromCart, clearCart, birthProfile, currentUser, language } = useAppContext();
 
   // Scroll to top on page navigation
   useEffect(() => {
@@ -157,7 +157,7 @@ function PageContent() {
       return <DashboardEntry />;
 
     case 'horoscope':
-      return <HoroscopePage />;
+      return <HoroscopePage language={language} />;
 
     case 'panchang':
       return (

@@ -24,6 +24,7 @@ import { formatIst } from '../../utils/istTime';
 import { toSavedBirthDetails } from '../../utils/birthDetails';
 import { VASTU_ZONES, getVastuChartReading, VASTU_CHART_VERDICT_META } from '../../data/vastuKundli';
 import type { VastuZoneKey } from '../../data/vastuKundli';
+import { HINDI_RASHI, HINDI_PLANET, HINDI_PLANET_QUALITY, HOUSE_MEANINGS_HI, hindiOr } from '../../utils/panchangHindi';
 
 type MaybeUser = AuthUser | null | undefined;
 
@@ -47,12 +48,17 @@ const NATURAL_MALEFIC = new Set(['saturn', 'mars', 'sun', 'rahu', 'ketu']);
 // planet(s) are actually transiting there today, using that planet's real
 // naisargika nature and PLANET_META's real classical significance — nothing
 // here is a canned/generic line independent of the actual chart.
-const FORECAST_CATEGORIES: { key: string; label: string; icon: string; houses: number[] }[] = [
-  { key: 'love', label: 'Love & Relationships', icon: '💞', houses: [5, 7] },
-  { key: 'career', label: 'Career & Growth', icon: '💼', houses: [10] },
-  { key: 'health', label: 'Health & Wellness', icon: '🌿', houses: [1, 6] },
-  { key: 'finance', label: 'Finance & Gains', icon: '💰', houses: [2, 11] },
+const FORECAST_CATEGORIES: { key: string; label: string; labelHi: string; icon: string; houses: number[] }[] = [
+  { key: 'love', label: 'Love & Relationships', labelHi: 'प्रेम एवं रिश्ते', icon: '💞', houses: [5, 7] },
+  { key: 'career', label: 'Career & Growth', labelHi: 'करियर एवं उन्नति', icon: '💼', houses: [10] },
+  { key: 'health', label: 'Health & Wellness', labelHi: 'स्वास्थ्य', icon: '🌿', houses: [1, 6] },
+  { key: 'finance', label: 'Finance & Gains', labelHi: 'धन एवं लाभ', icon: '💰', houses: [2, 11] },
 ];
+
+// Not in panchangHindi.ts (that file's tables are all planet/rashi/house
+// classical terms) — just the four classical elements this page's zodiac
+// wheel spec uses.
+const ELEMENT_HI: Record<string, string> = { Fire: 'अग्नि', Earth: 'पृथ्वी', Air: 'वायु', Water: 'जल' };
 
 // Whole-sign house order (Aries first) — used to work out which house an
 // UPCOMING sign change (a rashi name, not a house number) will land in, the
@@ -79,6 +85,7 @@ function buildForecastReading(
   transits: { id: string; rashi: string; house: number; retrograde: boolean }[],
   upcoming: { planetId: string; toRashi: string; date: string }[] = [],
   moonRashiIndex0 = 0,
+  isHindi = false,
 ): string {
   // Kept short and plain on purpose — one line per real planet involved,
   // no jargon dump (house theme, naisargika-nature label, etc.). The full
@@ -87,7 +94,12 @@ function buildForecastReading(
   const inPlay = transits.filter(t => houses.includes(t.house));
   const currentSentences = inPlay.map(t => {
     const meta = PLANET_META[t.id];
-    return `${meta?.name || t.id} in your ${t.house}${ordinal(t.house)} house brings ${meta?.quality.toLowerCase()}${t.retrograde ? ' (retrograde — go slow here)' : ''}.`;
+    const name = isHindi ? HINDI_PLANET[t.id] || meta?.name || t.id : meta?.name || t.id;
+    const quality = isHindi ? HINDI_PLANET_QUALITY[t.id] || meta?.quality || '' : meta?.quality.toLowerCase() || '';
+    if (isHindi) {
+      return `${name} आपके ${t.house}वें भाव में है, जो ${quality} लेकर आता है${t.retrograde ? ' (वक्री — यहाँ धीरे चलें)' : ''}।`;
+    }
+    return `${name} in your ${t.house}${ordinal(t.house)} house brings ${quality}${t.retrograde ? ' (retrograde — go slow here)' : ''}.`;
   });
 
   const upcomingSentences = upcoming
@@ -95,12 +107,16 @@ function buildForecastReading(
     .filter(({ house }) => houses.includes(house))
     .map(({ ev, house }) => {
       const meta = PLANET_META[ev.planetId];
-      const dateLabel = new Date(ev.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
-      return `${meta?.name || ev.planetId} enters your ${house}${ordinal(house)} house around ${dateLabel}.`;
+      const name = isHindi ? HINDI_PLANET[ev.planetId] || meta?.name || ev.planetId : meta?.name || ev.planetId;
+      const dateLabel = new Date(ev.date).toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
+      return isHindi
+        ? `${name} लगभग ${dateLabel} को आपके ${house}वें भाव में प्रवेश करेगा।`
+        : `${name} enters your ${house}${ordinal(house)} house around ${dateLabel}.`;
     });
 
   const sentences = [...currentSentences, ...upcomingSentences];
-  return sentences.length > 0 ? sentences.join(' ') : 'Nothing major here right now.';
+  if (sentences.length > 0) return sentences.join(' ');
+  return isHindi ? 'अभी यहाँ कुछ खास नहीं है।' : 'Nothing major here right now.';
 }
 
 const FORECAST_HEADING: Record<typeof HOROSCOPE_PERIODS[number]['key'], string> = {
@@ -110,6 +126,14 @@ const FORECAST_HEADING: Record<typeof HOROSCOPE_PERIODS[number]['key'], string> 
   monthly: "This Month's Forecast",
   'half-year': "This Half-Year's Forecast",
   'full-year': "This Year's Forecast",
+};
+const FORECAST_HEADING_HI: Record<typeof HOROSCOPE_PERIODS[number]['key'], string> = {
+  daily: 'आज का राशिफल',
+  weekly: 'इस सप्ताह का राशिफल',
+  'weekly-love': 'इस सप्ताह का राशिफल',
+  monthly: 'इस महीने का राशिफल',
+  'half-year': 'इस छमाही का राशिफल',
+  'full-year': 'इस वर्ष का राशिफल',
 };
 
 // Matches the backend's own PERIOD_PLANETS (horoscope-period's real
@@ -131,16 +155,17 @@ const PERIOD_RELEVANT_PLANETS: Record<typeof HOROSCOPE_PERIODS[number]['key'], s
   'full-year': ['mars', 'jupiter', 'saturn', 'rahu', 'ketu'],
 };
 
-const HOROSCOPE_PERIODS: { key: 'daily' | 'weekly' | 'weekly-love' | 'monthly' | 'half-year' | 'full-year'; label: string }[] = [
-  { key: 'daily', label: 'Daily' },
-  { key: 'weekly', label: 'Weekly' },
-  { key: 'weekly-love', label: 'Weekly Love' },
-  { key: 'monthly', label: 'Monthly' },
-  { key: 'half-year', label: 'Half-Year' },
-  { key: 'full-year', label: 'Full Year' },
+const HOROSCOPE_PERIODS: { key: 'daily' | 'weekly' | 'weekly-love' | 'monthly' | 'half-year' | 'full-year'; label: string; labelHi: string }[] = [
+  { key: 'daily', label: 'Daily', labelHi: 'दैनिक' },
+  { key: 'weekly', label: 'Weekly', labelHi: 'साप्ताहिक' },
+  { key: 'weekly-love', label: 'Weekly Love', labelHi: 'साप्ताहिक प्रेम' },
+  { key: 'monthly', label: 'Monthly', labelHi: 'मासिक' },
+  { key: 'half-year', label: 'Half-Year', labelHi: 'छमाही' },
+  { key: 'full-year', label: 'Full Year', labelHi: 'वार्षिक' },
 ];
 
-export function HoroscopePage() {
+export function HoroscopePage({ language = 'en' }: { language?: string } = {}) {
+  const isHindi = language === 'hi';
   const [activeRashi, setActiveRashi] = useState(0);
   const [period, setPeriod] = useState<typeof HOROSCOPE_PERIODS[number]['key']>('daily');
   const [transitData, setTransitData] = useState<DailyHoroscopeResult | HoroscopePeriodResult | null>(null);
@@ -188,11 +213,13 @@ export function HoroscopePage() {
     <div className={`${styles.pageWrapper} ${styles.darkPage}`}>
       <div className={styles.container}>
         <div className={styles.pageHeader}>
-          <span className="section-eyebrow">Rashi Rashiphal</span>
-          <h1 className={styles.pageTitle}>Free Horoscopes</h1>
+          <span className="section-eyebrow">{isHindi ? 'राशि राशिफल' : 'Rashi Rashiphal'}</span>
+          <h1 className={styles.pageTitle}>{isHindi ? 'मुफ़्त राशिफल' : 'Free Horoscopes'}</h1>
           <div className={styles.divider}>✦ ❖ ✦</div>
           <p className={styles.pageSubtitle}>
-            Real, freshly-computed planetary transits, read against your Moon Sign — not a canned prediction.
+            {isHindi
+              ? 'वास्तविक, ताज़ा गणना किए गए ग्रह गोचर, आपकी राशि के अनुसार — कोई बनी-बनाई भविष्यवाणी नहीं।'
+              : 'Real, freshly-computed planetary transits, read against your Moon Sign — not a canned prediction.'}
           </p>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center', marginTop: '18px' }}>
             {HOROSCOPE_PERIODS.map(p => (
@@ -208,7 +235,7 @@ export function HoroscopePage() {
                   border: '1px solid var(--border-subtle)',
                 }}
               >
-                {p.label}
+                {isHindi ? p.labelHi : p.label}
               </button>
             ))}
           </div>
@@ -279,29 +306,29 @@ export function HoroscopePage() {
                 <text x="200" y="214" textAnchor="middle" className={styles.wheelHubEng}>{current.eng}</text>
               </svg>
             </div>
-            <p className={styles.reviewText}>✦ Select a sign on the ring to view its forecast ✦</p>
+            <p className={styles.reviewText}>{isHindi ? '✦ अपना राशिफल देखने के लिए चक्र पर एक राशि चुनें ✦' : '✦ Select a sign on the ring to view its forecast ✦'}</p>
           </div>
 
           {/* Details Column */}
           <div className={styles.horoscopeDetailsCard}>
             <div className={styles.rashiHeader}>
               <h2 className={styles.rashiTitle}>{current.name}</h2>
-              <span className={styles.rashiMeta}>{current.eng} Moon Sign</span>
+              <span className={styles.rashiMeta}>{isHindi ? `${hindiOr(language, HINDI_RASHI, current.eng)} राशि` : `${current.eng} Moon Sign`}</span>
             </div>
 
             <div className={styles.rashiSpecs}>
               <div className={styles.specBox}>
-                <span className={styles.specLabel}>Ruling Graha</span>
-                <span className={styles.specVal}>{current.graha}</span>
+                <span className={styles.specLabel}>{isHindi ? 'स्वामी ग्रह' : 'Ruling Graha'}</span>
+                <span className={styles.specVal}>{isHindi ? HINDI_PLANET[current.graha.toLowerCase()] || current.graha : current.graha}</span>
               </div>
               <div className={styles.specBox}>
-                <span className={styles.specLabel}>Element</span>
-                <span className={styles.specVal}>{current.element}</span>
+                <span className={styles.specLabel}>{isHindi ? 'तत्व' : 'Element'}</span>
+                <span className={styles.specVal}>{isHindi ? ELEMENT_HI[current.element] || current.element : current.element}</span>
               </div>
               <div className={styles.specBox}>
-                <span className={styles.specLabel}>Traditional Key</span>
+                <span className={styles.specLabel}>{isHindi ? 'पारंपरिक संज्ञा' : 'Traditional Key'}</span>
                 <span className={styles.specVal} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <img src={`/images/zodiac/${current.eng}.png`} alt="" width={16} height={16} /> Rashi
+                  <img src={`/images/zodiac/${current.eng}.png`} alt="" width={16} height={16} /> {isHindi ? 'राशि' : 'Rashi'}
                 </span>
               </div>
             </div>
@@ -309,12 +336,16 @@ export function HoroscopePage() {
             <div className={styles.horoscopeText}>
               {error && <p style={{ color: '#d64545' }}>{error}</p>}
               {loading && !transitData && (
-                <p className={styles.reviewText}>Computing today's transits for {current.eng}...</p>
+                <p className={styles.reviewText}>
+                  {isHindi ? `${hindiOr(language, HINDI_RASHI, current.eng)} के लिए आज के गोचर की गणना हो रही है...` : `Computing today's transits for ${current.eng}...`}
+                </p>
               )}
               {transitData && (
                 <>
                   <p className={styles.reviewText} style={{ marginBottom: '14px', opacity: loading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
-                    Real planetary transits for {transitData.date}, counted as houses from {current.eng} (treated as your Moon Sign) — the standard Vedic approach for rashi-based predictions.
+                    {isHindi
+                      ? `${transitData.date} के लिए वास्तविक ग्रह गोचर, ${hindiOr(language, HINDI_RASHI, current.eng)} (आपकी राशि मानकर) से भाव गिने गए हैं — राशि-आधारित भविष्यवाणी का मानक वैदिक तरीका।`
+                      : `Real planetary transits for ${transitData.date}, counted as houses from ${current.eng} (treated as your Moon Sign) — the standard Vedic approach for rashi-based predictions.`}
                   </p>
 
                   {/* The old "Today's Focus" (1st house) and "weekly-love"
@@ -326,16 +357,16 @@ export function HoroscopePage() {
 
                   {transitData && (
                     <div style={{ marginBottom: '18px', opacity: loading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
-                      <h4 style={{ color: 'var(--gold-primary)', fontSize: '14px', marginBottom: '10px' }}>{FORECAST_HEADING[period]}</h4>
+                      <h4 style={{ color: 'var(--gold-primary)', fontSize: '14px', marginBottom: '10px' }}>{isHindi ? FORECAST_HEADING_HI[period] : FORECAST_HEADING[period]}</h4>
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
                         {FORECAST_CATEGORIES.map(cat => (
                           <div key={cat.key} style={{ padding: '12px 14px', background: 'rgba(199, 161, 90, 0.05)', border: '1px solid var(--border-subtle)', borderRadius: '8px' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
                               <span style={{ fontSize: '16px' }}>{cat.icon}</span>
-                              <strong style={{ color: 'var(--gold-primary)', fontSize: '13px' }}>{cat.label}</strong>
+                              <strong style={{ color: 'var(--gold-primary)', fontSize: '13px' }}>{isHindi ? cat.labelHi : cat.label}</strong>
                             </div>
                             <p style={{ fontSize: '13px', lineHeight: 1.6, color: 'var(--color-text-dark-2)', margin: 0 }}>
-                              {buildForecastReading(cat.houses, forecastTransits, upcomingTransits, activeRashi)}
+                              {buildForecastReading(cat.houses, forecastTransits, upcomingTransits, activeRashi, isHindi)}
                             </p>
                           </div>
                         ))}
@@ -349,11 +380,14 @@ export function HoroscopePage() {
                       sign) for anyone who wants to double-check it, not the
                       first thing every visitor has to read through. */}
                   <details style={{ opacity: loading ? 0.5 : 1, transition: 'opacity 0.2s' }}>
-                    <summary style={{ cursor: 'pointer', color: 'var(--gold-primary)', fontSize: '13px', marginBottom: '10px' }}>Full technical transit breakdown</summary>
+                    <summary style={{ cursor: 'pointer', color: 'var(--gold-primary)', fontSize: '13px', marginBottom: '10px' }}>{isHindi ? 'पूर्ण तकनीकी गोचर विवरण' : 'Full technical transit breakdown'}</summary>
                   <div style={{ marginTop: '10px' }}>
                     {sortedTransits.map(t => {
                       const meta = PLANET_META[t.id];
                       const dotColor = NATURAL_BENEFIC.has(t.id) ? '#4caf7d' : NATURAL_MALEFIC.has(t.id) ? '#c85a5a' : '#9a9a9a';
+                      const houseMeaning = isHindi
+                        ? HOUSE_MEANINGS_HI[t.house]?.split('—')[1]?.trim()
+                        : HOUSE_MEANINGS[t.house]?.split('—')[1]?.trim();
                       return (
                         // A fixed 160px third column used to hold the house-meaning
                         // text — on a narrower details card (or a longer meaning
@@ -362,14 +396,14 @@ export function HoroscopePage() {
                         // to its neighbors. Stacking the meaning as a second line
                         // under the planet name instead can't misalign at any width.
                         <div key={t.id} style={{ display: 'flex', alignItems: 'flex-start', gap: '12px', padding: '10px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: dotColor, flexShrink: 0, marginTop: '6px' }} title={NATURAL_BENEFIC.has(t.id) ? 'Naturally benefic' : NATURAL_MALEFIC.has(t.id) ? 'Naturally malefic' : 'Naturally neutral'} />
+                          <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: dotColor, flexShrink: 0, marginTop: '6px' }} title={isHindi ? (NATURAL_BENEFIC.has(t.id) ? 'स्वाभाविक शुभ' : NATURAL_MALEFIC.has(t.id) ? 'स्वाभाविक अशुभ' : 'स्वाभाविक तटस्थ') : (NATURAL_BENEFIC.has(t.id) ? 'Naturally benefic' : NATURAL_MALEFIC.has(t.id) ? 'Naturally malefic' : 'Naturally neutral')} />
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                              <PlanetIcon id={t.id} size={18} /> {meta?.name || t.id} in {t.rashi}
-                              {t.retrograde && <span style={{ marginLeft: '6px', fontSize: '11px', padding: '1px 6px', borderRadius: '10px', background: 'rgba(200,90,90,0.15)', color: '#c85a5a' }}>℞ Retrograde</span>}
+                              <PlanetIcon id={t.id} size={18} /> {isHindi ? HINDI_PLANET[t.id] || meta?.name || t.id : meta?.name || t.id} {isHindi ? 'में' : 'in'} {hindiOr(language, HINDI_RASHI, t.rashi)}
+                              {t.retrograde && <span style={{ marginLeft: '6px', fontSize: '11px', padding: '1px 6px', borderRadius: '10px', background: 'rgba(200,90,90,0.15)', color: '#c85a5a' }}>℞ {isHindi ? 'वक्री' : 'Retrograde'}</span>}
                             </div>
                             <div style={{ color: 'var(--color-text-muted, #999)', fontSize: '13px', marginTop: '2px' }}>
-                              {t.house}{ordinal(t.house)} house — {HOUSE_MEANINGS[t.house]?.split('—')[1]?.trim()}
+                              {isHindi ? `${t.house}वां भाव — ${houseMeaning}` : `${t.house}${ordinal(t.house)} house — ${houseMeaning}`}
                             </div>
                           </div>
                         </div>
@@ -379,18 +413,20 @@ export function HoroscopePage() {
 
                   {upcomingTransits.length > 0 && (
                     <div style={{ marginTop: '18px' }}>
-                      <h4 style={{ color: 'var(--gold-primary)', fontSize: '14px', marginBottom: '8px' }}>Upcoming Sign Changes This Period</h4>
+                      <h4 style={{ color: 'var(--gold-primary)', fontSize: '14px', marginBottom: '8px' }}>{isHindi ? 'इस अवधि में आने वाले राशि परिवर्तन' : 'Upcoming Sign Changes This Period'}</h4>
                       {upcomingTransits.map((ev, i) => (
                         <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid rgba(255,255,255,0.06)', fontSize: '13px' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><PlanetIcon id={ev.planetId} size={16} /> {PLANET_META[ev.planetId]?.name || ev.planetId}: {ev.fromRashi} → {ev.toRashi}</span>
-                          <span style={{ color: 'var(--color-text-muted)' }}>{new Date(ev.date).toLocaleDateString()}</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><PlanetIcon id={ev.planetId} size={16} /> {isHindi ? HINDI_PLANET[ev.planetId] || PLANET_META[ev.planetId]?.name || ev.planetId : PLANET_META[ev.planetId]?.name || ev.planetId}: {hindiOr(language, HINDI_RASHI, ev.fromRashi)} → {hindiOr(language, HINDI_RASHI, ev.toRashi)}</span>
+                          <span style={{ color: 'var(--color-text-muted)' }}>{new Date(ev.date).toLocaleDateString(isHindi ? 'hi-IN' : undefined)}</span>
                         </div>
                       ))}
                     </div>
                   )}
 
                   <p className={styles.reviewText} style={{ color: 'var(--color-text-muted)', fontSize: '12px', marginTop: '14px' }}>
-                    Dot colors show each planet's classical natural temperament (green = benefic, red = malefic, grey = neutral) — a fixed classical property of the planet itself, not a verdict on today specifically.
+                    {isHindi
+                      ? 'बिंदु का रंग हर ग्रह के स्वाभाविक शास्त्रीय स्वभाव को दर्शाता है (हरा = शुभ, लाल = अशुभ, धूसर = तटस्थ) — यह ग्रह का एक स्थिर शास्त्रीय गुण है, आज के लिए कोई फैसला नहीं।'
+                      : "Dot colors show each planet's classical natural temperament (green = benefic, red = malefic, grey = neutral) — a fixed classical property of the planet itself, not a verdict on today specifically."}
                   </p>
                   </details>
                 </>
