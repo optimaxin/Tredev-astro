@@ -23,6 +23,29 @@ const TYPE_META: Record<string, { label: string; Icon: React.ComponentType<IconP
   video: { label: 'Video Call', Icon: VideoCameraIcon },
 };
 
+// Descriptive copy per consultation format, shown on its own card (see the
+// Choose a Consultation section) — generic/honest, same rule as WHY_CHOOSE:
+// describes the FORMAT, never a specific fabricated promise. Price/duration
+// on each card come from the real cheapest available slot of that type, not
+// a number made up here.
+const TYPE_CARD_INFO: Record<string, { title: string; description: string; includes: string[] }> = {
+  chat: {
+    title: 'Live Chat Consultation',
+    description: "Ideal for focused questions you'd rather type out and reread later.",
+    includes: ['In-depth chart-based analysis', 'Written guidance you can revisit anytime', 'Follow-up questions within the session'],
+  },
+  voice: {
+    title: 'Voice Call Consultation',
+    description: 'A real conversation — ask whatever comes to mind as the session unfolds.',
+    includes: ['One-on-one voice guidance', 'Your chart explained as you listen', 'Practical next steps, not vague predictions'],
+  },
+  video: {
+    title: 'Video Consultation',
+    description: 'Face-to-face guidance, your chart shared on screen as we go through it.',
+    includes: ['Full chart walkthrough on screen', 'Remedies explained in person', 'The most personal of the three formats'],
+  },
+};
+
 const card: React.CSSProperties = {
   background: 'var(--surface)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-lg)', padding: 'var(--space-5)',
 };
@@ -204,6 +227,11 @@ export default function RaghavBookingPage() {
   // problem-category cards, instead of just scrolling to the inline
   // Available Slots section further down the page.
   const [bookingWindowOpen, setBookingWindowOpen] = React.useState(false);
+  // Set when the window is opened from a specific consultation-type card
+  // (see TYPE_CARD_INFO) — narrows the window's slot list to just that
+  // format; null (opened from the hero CTA / a problem-category card) shows
+  // every format.
+  const [typeFilter, setTypeFilter] = React.useState<string | null>(null);
   const [photos, setPhotos] = React.useState<AstrologerPhoto[] | null>(null);
 
   const loadSlots = React.useCallback(() => {
@@ -236,8 +264,9 @@ export default function RaghavBookingPage() {
     setBookingWindowOpen(false);
   };
 
-  const openBookingWindow = () => {
+  const openBookingWindow = (type: string | null = null) => {
     if (isPlaceholder) { goToAstrologersDirectory(); return; }
+    setTypeFilter(type);
     setBookingWindowOpen(true);
   };
 
@@ -271,7 +300,19 @@ export default function RaghavBookingPage() {
   const isPlaceholder = notFound || !astrologer;
   const astro = astrologer ?? PLACEHOLDER_ASTROLOGER;
 
-  const dayGroups = groupByDay((slots ?? []).filter(s => !s.isBooked));
+  const openSlots = (slots ?? []).filter(s => !s.isBooked);
+  const dayGroups = groupByDay(typeFilter ? openSlots.filter(s => s.type === typeFilter) : openSlots);
+  // One card per format that actually has an open slot right now — price/
+  // duration shown is the cheapest real slot of that type, not a made-up
+  // number (see TYPE_CARD_INFO's own comment).
+  const typeCards = (['chat', 'voice', 'video'] as const)
+    .map(type => {
+      const ofType = openSlots.filter(s => s.type === type);
+      if (ofType.length === 0) return null;
+      const cheapest = ofType.reduce((min, s) => (s.price < min.price ? s : min));
+      return { type, info: TYPE_CARD_INFO[type], cheapest, count: ofType.length };
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
   const faq = buildFaq(astro.name);
   const tags = Array.from(new Set([...astro.specialization, ...astro.category]));
   const goToAstrologersDirectory = () => {
@@ -317,7 +358,7 @@ export default function RaghavBookingPage() {
                 className="btn btn-gold"
                 style={{ marginTop: 'var(--space-6)' }}
                 whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-                onClick={openBookingWindow}
+                onClick={() => openBookingWindow()}
               >
                 Schedule a Session →
               </motion.button>
@@ -373,7 +414,7 @@ export default function RaghavBookingPage() {
                 whileHover={{ y: -4, boxShadow: '0 10px 24px rgba(0,0,0,0.12)' }}
                 whileTap={{ scale: 0.98 }}
                 style={{ ...card, padding: 0, overflow: 'hidden', cursor: 'pointer' }}
-                onClick={openBookingWindow}
+                onClick={() => openBookingWindow()}
                 role="button"
                 tabIndex={0}
               >
@@ -436,14 +477,60 @@ export default function RaghavBookingPage() {
             </div>
           ) : (
           <>
-          <h3 className={pageStyles.contentSectionTitle}>Available Slots</h3>
+          <h3 className={pageStyles.contentSectionTitle}>Choose a Consultation</h3>
           {slots === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
-          ) : dayGroups.length === 0 ? (
+          ) : typeCards.length === 0 ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>No open slots right now — check back soon.</p>
           ) : (
-            <div style={{ marginTop: 'var(--space-4)' }}>
-              <SlotList dayGroups={dayGroups} onPick={openBooking} />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
+              {typeCards.map(({ type, info, cheapest, count }) => {
+                const TypeIcon = TYPE_META[type].Icon;
+                return (
+                <motion.div
+                  key={type}
+                  whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
+                  style={{ ...card, display: 'flex', flexDirection: 'column' }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      {astro.avatar ? <img src={astro.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ color: 'var(--gold-primary)', fontFamily: 'var(--font-serif)' }}>{astro.name.charAt(0)}</span>}
+                    </div>
+                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', color: 'var(--text-primary)' }}>{info.title}</div>
+                  </div>
+                  <div style={{ height: '1px', background: 'var(--border-subtle)', margin: 'var(--space-4) 0' }} />
+                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
+                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', margin: 'var(--space-4) 0' }}>
+                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                      <TypeIcon size={12} /> {TYPE_META[type].label}
+                    </span>
+                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)' }}>{cheapest.durationMinutes} Min</span>
+                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)' }}>{count} slot{count > 1 ? 's' : ''} open</span>
+                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 'var(--space-2)' }}>Includes</div>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1 }}>
+                    {info.includes.map(item => (
+                      <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+                        <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
+                    <div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>From</div>
+                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)' }}>₹{cheapest.price}</div>
+                    </div>
+                    <motion.button
+                      className="btn btn-gold" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
+                      onClick={() => openBookingWindow(type)}
+                    >
+                      Book Now
+                    </motion.button>
+                  </div>
+                </motion.div>
+                );
+              })}
             </div>
           )}
           </>
@@ -487,20 +574,38 @@ export default function RaghavBookingPage() {
         {/* Spotlight — a photo gallery staff push from Admin → Raghav →
             Photos (see astrologerPhotoRepository.ts); falls back to a fixed
             placeholder set until any are pushed, same convention as
-            PLACEHOLDER_ASTROLOGER above. A plain CSS multi-column layout
-            gives the "flowing, not a strict grid" masonry look without any
-            JS height measurement. */}
+            PLACEHOLDER_ASTROLOGER above. A bento-style grid (varied tile
+            sizes, a slight fixed rotation per tile that straightens on
+            hover) instead of a flat uniform grid — reads as a scattered
+            pinboard of real moments, not a stock photo strip. */}
         <motion.div
           style={{ marginBottom: 'var(--space-10)' }}
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
         >
           <h3 className={pageStyles.contentSectionTitle}>Spotlight</h3>
-          <div style={{ columnCount: 3, columnGap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
-            {(photos && photos.length > 0 ? photos.map(p => p.url) : PLACEHOLDER_PHOTOS).map((url, i) => (
-              <div key={url + i} style={{ breakInside: 'avoid', marginBottom: 'var(--space-4)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
-                <img src={url} alt="" style={{ width: '100%', display: 'block' }} loading="lazy" />
-              </div>
-            ))}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gridAutoRows: '150px', gap: 'var(--space-4)', marginTop: 'var(--space-5)' }}>
+            {(photos && photos.length > 0 ? photos.map(p => p.url) : PLACEHOLDER_PHOTOS).map((url, i) => {
+              const big = i % 5 === 0;
+              const rotation = [-3, 2.5, -2, 3, -1.5][i % 5];
+              return (
+                <motion.div
+                  key={url + i}
+                  style={{
+                    gridColumn: big ? 'span 2' : 'span 1',
+                    gridRow: big ? 'span 2' : 'span 1',
+                    borderRadius: 'var(--radius-lg)',
+                    overflow: 'hidden',
+                    boxShadow: '0 8px 22px rgba(0,0,0,0.14)',
+                    cursor: 'pointer',
+                  }}
+                  initial={{ rotate: rotation }}
+                  whileHover={{ scale: 1.05, rotate: 0, boxShadow: '0 16px 34px rgba(0,0,0,0.22)', zIndex: 2 }}
+                  transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+                >
+                  <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
+                </motion.div>
+              );
+            })}
           </div>
         </motion.div>
 
@@ -541,14 +646,19 @@ export default function RaghavBookingPage() {
               style={{ background: 'var(--surface)', borderRadius: 'var(--radius-xl)', maxWidth: '680px', width: '100%', maxHeight: '85vh', overflowY: 'auto', padding: 'var(--space-6)' }}
               onClick={e => e.stopPropagation()}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-5)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
                 <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)' }}>Book a Session with {astro.name}</h3>
                 <button onClick={() => setBookingWindowOpen(false)} style={{ background: 'none', border: 'none', fontSize: 'var(--text-lg)', color: 'var(--text-muted)', cursor: 'pointer' }}>✕</button>
               </div>
+              {typeFilter ? (
+                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-5)' }}>
+                  Showing {TYPE_META[typeFilter].label} slots only — <button onClick={() => setTypeFilter(null)} style={{ background: 'none', border: 'none', color: 'var(--gold-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'inherit' }}>show every format</button>
+                </p>
+              ) : <div style={{ marginBottom: 'var(--space-3)' }} />}
               {slots === null ? (
                 <p className={pageStyles.contentText}>Loading available slots…</p>
               ) : dayGroups.length === 0 ? (
-                <p className={pageStyles.contentText}>No open slots right now — check back soon.</p>
+                <p className={pageStyles.contentText}>No open slots for this format right now — check back soon.</p>
               ) : (
                 <SlotList dayGroups={dayGroups} onPick={openBooking} />
               )}
