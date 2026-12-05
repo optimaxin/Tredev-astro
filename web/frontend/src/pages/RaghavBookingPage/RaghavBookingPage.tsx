@@ -174,7 +174,9 @@ export default function RaghavBookingPage() {
       confirmPaymentResult(result);
       setSelected(null);
     } catch (e) {
-      if (!(e instanceof PaymentApiError && e.code === USER_CANCELLED)) {
+      if (e instanceof PaymentApiError && e.code === USER_CANCELLED) {
+        setBookError('Payment cancelled.');
+      } else {
         setBookError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
       }
     } finally {

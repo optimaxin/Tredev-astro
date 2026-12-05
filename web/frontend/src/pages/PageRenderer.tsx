@@ -1469,7 +1469,9 @@ function ReportDetailPage({ id }: { id: any }) {
       const result = await paymentService.pay({ purpose: 'REPORT_PURCHASE', reportId: report.id, bundle: bundle.key });
       confirmPaymentResult(result);
     } catch (err) {
-      if (!(err instanceof PaymentApiError && err.code === USER_CANCELLED)) {
+      if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
+        setBuyError('Payment cancelled.');
+      } else {
         setBuyError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
       }
     } finally {
@@ -1783,7 +1785,9 @@ function CheckoutPage() {
       });
       confirmPaymentResult(result);
     } catch (err) {
-      if (!(err instanceof PaymentApiError && err.code === USER_CANCELLED)) {
+      if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
+        setError('Payment cancelled.');
+      } else {
         setError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
       }
     } finally {

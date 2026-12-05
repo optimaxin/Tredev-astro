@@ -28,9 +28,7 @@ export default function RechargeWalletModal({ onClose }: { onClose: () => void }
       onClose();
     } catch (e) {
       setPaying(false);
-      // Closing the popup without paying isn't an error — just let the
-      // visitor try again whenever they're ready, no red error text for it.
-      if (e instanceof PaymentApiError && e.code === USER_CANCELLED) return;
+      if (e instanceof PaymentApiError && e.code === USER_CANCELLED) { setError('Payment cancelled.'); return; }
       setError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
     }
   };
