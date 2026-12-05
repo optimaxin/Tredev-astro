@@ -302,8 +302,8 @@ export function HoroscopePage({ language = 'en' }: { language?: string } = {}) {
                   );
                 })}
                 <circle cx="200" cy="200" r="104" className={styles.wheelHub} />
-                <text x="200" y="196" textAnchor="middle" className={styles.wheelHubName}>{current.name}</text>
-                <text x="200" y="214" textAnchor="middle" className={styles.wheelHubEng}>{current.eng}</text>
+                <text x="200" y="196" textAnchor="middle" className={styles.wheelHubName}>{isHindi ? hindiOr(language, HINDI_RASHI, current.eng) : current.name}</text>
+                <text x="200" y="214" textAnchor="middle" className={styles.wheelHubEng}>{isHindi ? current.name : current.eng}</text>
               </svg>
             </div>
             <p className={styles.reviewText}>{isHindi ? '✦ अपना राशिफल देखने के लिए चक्र पर एक राशि चुनें ✦' : '✦ Select a sign on the ring to view its forecast ✦'}</p>
@@ -312,7 +312,7 @@ export function HoroscopePage({ language = 'en' }: { language?: string } = {}) {
           {/* Details Column */}
           <div className={styles.horoscopeDetailsCard}>
             <div className={styles.rashiHeader}>
-              <h2 className={styles.rashiTitle}>{current.name}</h2>
+              <h2 className={styles.rashiTitle}>{isHindi ? hindiOr(language, HINDI_RASHI, current.eng) : current.name}</h2>
               <span className={styles.rashiMeta}>{isHindi ? `${hindiOr(language, HINDI_RASHI, current.eng)} राशि` : `${current.eng} Moon Sign`}</span>
             </div>
 
