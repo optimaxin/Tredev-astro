@@ -120,6 +120,14 @@ export interface NewAstrologerApplication {
   phoneIdToken: string;
 }
 
+export interface AstrologerPhoto {
+  id: string;
+  astrologerId: number;
+  url: string;
+  caption: string | null;
+  createdAt: number;
+}
+
 export interface ConsultationSlot {
   id: string;
   astrologerId: number;
@@ -205,6 +213,15 @@ export const astrologerService = {
     return body.data as ConsultationSlot[];
   },
   listMySlots: () => authedRequest<MyConsultationSlot[]>('/api/astrologers/slots/mine'),
+
+  // Public photo gallery (see admin's Raghav page) — [] for an astrologer
+  // with none yet, so callers fall back to their own placeholder images.
+  async listPhotos(astrologerId: number): Promise<AstrologerPhoto[]> {
+    const res = await fetch(`${API_URL}/api/astrologers/${astrologerId}/photos`);
+    const body = await res.json();
+    if (!body.success) return [];
+    return body.data as AstrologerPhoto[];
+  },
 
   // ── Reviews ──────────────────────────────────────────────────────────
   listReviews: (astrologerId: number) => authedRequest<Review[]>(`/api/astrologers/${astrologerId}/reviews`),

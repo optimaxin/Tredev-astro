@@ -19,6 +19,7 @@ import { canActivateOffer } from '../services/pricingEngine.ts';
 import { activateBoost, boostDisplayId, getActiveBoost, listBoostHistory } from '../repositories/boostRepository.ts';
 import { getBoostPayoutSharePercent, getFeaturedAstrologerId } from '../repositories/platformSettingsRepository.ts';
 import { listMySlots, listUpcomingSlots } from '../repositories/consultationSlotRepository.ts';
+import { listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { getFirebaseAuth } from '../core/firebaseAdmin.ts';
 import { notifyEventByTemplateId } from '../services/notificationService.ts';
 
@@ -107,6 +108,18 @@ astrologersCatalogRouter.get('/:id/slots', async (req, res) => {
   }
   const slots = await listUpcomingSlots(id, Date.now());
   res.json({ success: true, data: slots.map(({ bookedByUserId, ...s }) => ({ ...s, isBooked: !!bookedByUserId })) });
+});
+
+// Public photo gallery — staff-curated (see admin.routes.ts's /raghav/photos),
+// same trust level as the rest of the catalog (no auth). Returns [] (not an
+// error) for an astrologer with none yet, so callers can fall back to their
+// own placeholder presentation.
+astrologersCatalogRouter.get('/:id/photos', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'id must be an integer' } });
+  }
+  res.json({ success: true, data: await listAstrologerPhotos(id) });
 });
 
 // The logged-in user's own booked slots, across any astrologer.
