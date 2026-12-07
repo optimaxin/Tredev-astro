@@ -558,19 +558,6 @@ export default function RaghavBookingPage() {
           </div>
         </motion.div>
 
-        {/* FAQ */}
-        <motion.div
-          style={{ marginBottom: 'var(--space-10)' }}
-          initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
-        >
-          <h3 className={pageStyles.contentSectionTitle}>Frequently Asked Questions</h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
-            {faq.map((f, i) => (
-              <FaqItem key={f.q} q={f.q} a={f.a} open={openFaq === i} onToggle={() => setOpenFaq(openFaq === i ? null : i)} />
-            ))}
-          </div>
-        </motion.div>
-
         {/* Spotlight — a photo gallery staff push from Admin → Raghav →
             Photos (see astrologerPhotoRepository.ts); falls back to a fixed
             placeholder set until any are pushed, same convention as
@@ -625,6 +612,20 @@ export default function RaghavBookingPage() {
                 <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: 'var(--space-2)', lineHeight: 1.5 }}>"{r.text}"</p>
                 <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>— {r.name}</div>
               </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* FAQ — placed after testimonials/reviews, same order as the
+            reference consultation page (proof first, then questions). */}
+        <motion.div
+          style={{ marginTop: 'var(--space-10)' }}
+          initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
+        >
+          <h3 className={pageStyles.contentSectionTitle}>Frequently Asked Questions</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+            {faq.map((f, i) => (
+              <FaqItem key={f.q} q={f.q} a={f.a} open={openFaq === i} onToggle={() => setOpenFaq(openFaq === i ? null : i)} />
             ))}
           </div>
         </motion.div>
