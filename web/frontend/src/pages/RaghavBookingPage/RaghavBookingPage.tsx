@@ -490,25 +490,30 @@ export default function RaghavBookingPage() {
                 <motion.div
                   key={type}
                   whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
-                  style={{ ...card, display: 'flex', flexDirection: 'column' }}
+                  style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column' }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <div style={{ width: '44px', height: '44px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', border: '2px solid var(--gold-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       {astro.avatar ? <img src={astro.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ color: 'var(--gold-primary)', fontFamily: 'var(--font-serif)' }}>{astro.name.charAt(0)}</span>}
                     </div>
-                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', color: 'var(--text-primary)' }}>{info.title}</div>
+                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)' }}>{info.title}</div>
                   </div>
-                  <div style={{ height: '1px', background: 'var(--border-subtle)', margin: 'var(--space-4) 0' }} />
+                  <div style={{ height: '2px', background: 'var(--gold-primary)', opacity: 0.35, margin: 'var(--space-4) 0' }} />
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
-                  <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap', margin: 'var(--space-4) 0' }}>
-                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                      <TypeIcon size={12} /> {TYPE_META[type].label}
-                    </span>
-                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)' }}>{cheapest.durationMinutes} Min</span>
-                    <span style={{ fontSize: '11px', padding: '4px 12px', borderRadius: '999px', background: 'rgba(181,138,59,0.12)', color: 'var(--gold-primary)' }}>{count} slot{count > 1 ? 's' : ''} open</span>
+                  <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', margin: 'var(--space-5) 0' }}>
+                    <div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
+                      <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{cheapest.durationMinutes} Min</span>
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Consultation Type:</div>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
+                        <TypeIcon size={13} /> {TYPE_META[type].label}
+                      </span>
+                    </div>
                   </div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 'var(--space-2)' }}>Includes</div>
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1 }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Includes:</div>
+                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
                     {info.includes.map(item => (
                       <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
                         <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
@@ -516,13 +521,12 @@ export default function RaghavBookingPage() {
                       </li>
                     ))}
                   </ul>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)' }}>
-                    <div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>From</div>
-                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)' }}>₹{cheapest.price}</div>
-                    </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{count} slot{count > 1 ? 's' : ''} open</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
+                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{cheapest.price.toLocaleString('en-IN')}</div>
                     <motion.button
-                      className="btn btn-gold" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
+                      className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
+                      whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
                       onClick={() => openBookingWindow(type)}
                     >
                       Book Now
