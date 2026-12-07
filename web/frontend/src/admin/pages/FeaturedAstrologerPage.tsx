@@ -25,7 +25,7 @@ export default function FeaturedAstrologerPage() {
   const load = () => {
     setLoading(true);
     Promise.all([
-      astrologerService.list({ limit: 100 }).then(r => r.data),
+      astrologerService.list({ limit: 50 }).then(r => r.data),
       adminService.getFeaturedAstrologer(),
     ])
       .then(([data, featured]) => {
