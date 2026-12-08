@@ -196,16 +196,77 @@ function SlotList({ dayGroups, onPick }: { dayGroups: { day: string; slots: Cons
 // real ConsultationSlot does — so placeholder mode gets the same visual
 // instead of a bare text box, with no fabricated numbers).
 function PricingCard({
-  astro, type, info, durationLabel, price, footerNote, onBook,
+  astro, type, info, durationLabel, price, footerNote, onBook, variant = 'standard',
 }: {
   astro: UiAstrologer; type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] };
   durationLabel: string; price: number; footerNote: string; onBook: () => void;
+  // 'photo' = the wide, image-led card (used for the one format that gets
+  // the "feature slot" in the bento layout) — big portrait up top instead
+  // of a small avatar, "Price Starting from" + "Consult Now" instead of a
+  // flat price row, matching the reference's Face-to-Face card anatomy.
+  variant?: 'standard' | 'photo';
 }) {
   const TypeIcon = TYPE_META[type].Icon;
+
+  if (variant === 'photo') {
+    return (
+      <motion.div
+        whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
+        style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column', height: '100%', padding: 0, overflow: 'hidden' }}
+      >
+        <div style={{ height: '220px', position: 'relative', flexShrink: 0, background: 'linear-gradient(135deg, var(--gold-secondary), var(--sacred-accent))' }}>
+          {astro.avatar ? (
+            <img src={astro.avatar} alt={astro.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+          ) : (
+            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <span style={{ fontFamily: 'var(--font-serif)', fontSize: '4rem', color: 'rgba(255,255,255,0.85)' }}>{astro.name.charAt(0)}</span>
+            </div>
+          )}
+        </div>
+        <div style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', flex: 1 }}>
+          <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)', textAlign: 'center' }}>{info.title} with {astro.name}</div>
+          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5, textAlign: 'center', marginTop: 'var(--space-2)' }}>{info.description}</p>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-5)', marginBottom: 'var(--space-2)' }}>What You Will Get:</div>
+          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
+            {info.includes.map(item => (
+              <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+                <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
+                {item}
+              </li>
+            ))}
+          </ul>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}>Consultation Details:</div>
+          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
+              <ClockIcon size={13} /> {durationLabel}
+            </span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
+              <TypeIcon size={13} /> {TYPE_META[type].label}
+            </span>
+          </div>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
+            <div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Price Starting From</div>
+              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>₹{price.toLocaleString('en-IN')}</div>
+            </div>
+            <motion.button
+              className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
+              whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
+              onClick={onBook}
+            >
+              Consult Now
+            </motion.button>
+          </div>
+        </div>
+      </motion.div>
+    );
+  }
+
   return (
     <motion.div
       whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
-      style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column' }}
+      style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column', height: '100%' }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         <div style={{ width: '48px', height: '48px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', border: '2px solid var(--gold-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -248,6 +309,43 @@ function PricingCard({
         </motion.button>
       </div>
     </motion.div>
+  );
+}
+
+// Lays out the 3 format cards as a bento (chat+voice stacked on the left,
+// video as a big image-led "feature" card spanning both rows on the right)
+// when all 3 are present — same 2-column + wide-photo-card asymmetry as the
+// reference page, instead of 3 identical boxes in a row. Falls back to an
+// even row when fewer than 3 formats currently have anything to show.
+function ConsultationGrid({
+  astro, cards, onBook,
+}: {
+  astro: UiAstrologer;
+  cards: { type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] }; durationLabel: string; price: number; footerNote: string }[];
+  onBook: (type: string) => void;
+}) {
+  if (cards.length === 3) {
+    const [a, b, c] = cards;
+    return (
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto auto', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
+        <div style={{ gridColumn: 1, gridRow: 1 }}>
+          <PricingCard astro={astro} type={a.type} info={a.info} durationLabel={a.durationLabel} price={a.price} footerNote={a.footerNote} onBook={() => onBook(a.type)} />
+        </div>
+        <div style={{ gridColumn: 1, gridRow: 2 }}>
+          <PricingCard astro={astro} type={b.type} info={b.info} durationLabel={b.durationLabel} price={b.price} footerNote={b.footerNote} onBook={() => onBook(b.type)} />
+        </div>
+        <div style={{ gridColumn: 2, gridRow: '1 / span 2' }}>
+          <PricingCard astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={() => onBook(c.type)} variant="photo" />
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
+      {cards.map(c => (
+        <PricingCard key={c.type} astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={() => onBook(c.type)} />
+      ))}
+    </div>
   );
 }
 
@@ -529,39 +627,33 @@ export default function RaghavBookingPage() {
         >
           <h3 className={pageStyles.contentSectionTitle}>Choose a Consultation</h3>
           {isPlaceholder ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
-              {(['chat', 'voice', 'video'] as const).map(type => (
-                <PricingCard
-                  key={type}
-                  astro={astro}
-                  type={type}
-                  info={TYPE_CARD_INFO[type]}
-                  durationLabel="30 Min"
-                  price={type === 'chat' ? astro.price : type === 'voice' ? astro.callPrice : astro.videoPrice}
-                  footerNote="Opens once this astrologer's account is set up"
-                  onBook={() => openBookingWindow(type)}
-                />
-              ))}
-            </div>
+            <ConsultationGrid
+              astro={astro}
+              cards={(['chat', 'voice', 'video'] as const).map(type => ({
+                type,
+                info: TYPE_CARD_INFO[type],
+                durationLabel: '30 Min',
+                price: type === 'chat' ? astro.price : type === 'voice' ? astro.callPrice : astro.videoPrice,
+                footerNote: "Opens once this astrologer's account is set up",
+              }))}
+              onBook={type => openBookingWindow(type)}
+            />
           ) : slots === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
           ) : typeCards.length === 0 ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>No open slots right now — check back soon.</p>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
-              {typeCards.map(({ type, info, cheapest, count }) => (
-                <PricingCard
-                  key={type}
-                  astro={astro}
-                  type={type}
-                  info={info}
-                  durationLabel={`${cheapest.durationMinutes} Min`}
-                  price={cheapest.price}
-                  footerNote={`${count} slot${count > 1 ? 's' : ''} open`}
-                  onBook={() => openBookingWindow(type)}
-                />
-              ))}
-            </div>
+            <ConsultationGrid
+              astro={astro}
+              cards={typeCards.map(({ type, info, cheapest, count }) => ({
+                type,
+                info,
+                durationLabel: `${cheapest.durationMinutes} Min`,
+                price: cheapest.price,
+                footerNote: `${count} slot${count > 1 ? 's' : ''} open`,
+              }))}
+              onBook={type => openBookingWindow(type)}
+            />
           )}
         </motion.div>
 
