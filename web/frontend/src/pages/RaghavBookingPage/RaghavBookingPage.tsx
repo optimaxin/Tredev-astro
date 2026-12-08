@@ -189,6 +189,68 @@ function SlotList({ dayGroups, onPick }: { dayGroups: { day: string; slots: Cons
   );
 }
 
+// One "Consultation Call"-style pricing card — shared by the real
+// typeCards grid (Choose a Consultation, real price/duration/slot-count)
+// and the placeholder-mode grid (astro.price/callPrice/videoPrice are the
+// astrologer's advertised per-minute rate, which exists even before any
+// real ConsultationSlot does — so placeholder mode gets the same visual
+// instead of a bare text box, with no fabricated numbers).
+function PricingCard({
+  astro, type, info, durationLabel, price, footerNote, onBook,
+}: {
+  astro: UiAstrologer; type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] };
+  durationLabel: string; price: number; footerNote: string; onBook: () => void;
+}) {
+  const TypeIcon = TYPE_META[type].Icon;
+  return (
+    <motion.div
+      whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
+      style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column' }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+        <div style={{ width: '48px', height: '48px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', border: '2px solid var(--gold-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          {astro.avatar ? <img src={astro.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ color: 'var(--gold-primary)', fontFamily: 'var(--font-serif)' }}>{astro.name.charAt(0)}</span>}
+        </div>
+        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)' }}>{info.title}</div>
+      </div>
+      <div style={{ height: '2px', background: 'var(--gold-primary)', opacity: 0.35, margin: 'var(--space-4) 0' }} />
+      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
+      <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', margin: 'var(--space-5) 0' }}>
+        <div>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
+          <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{durationLabel}</span>
+        </div>
+        <div>
+          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Consultation Type:</div>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
+            <TypeIcon size={13} /> {TYPE_META[type].label}
+          </span>
+        </div>
+      </div>
+      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Includes:</div>
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
+        {info.includes.map(item => (
+          <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+            <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
+            {item}
+          </li>
+        ))}
+      </ul>
+      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
+        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{price.toLocaleString('en-IN')}</div>
+        <motion.button
+          className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
+          whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
+          onClick={onBook}
+        >
+          Book Now
+        </motion.button>
+      </div>
+    </motion.div>
+  );
+}
+
 function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean; onToggle: () => void }) {
   return (
     <motion.div style={card} whileHover={{ y: -2, borderColor: 'var(--gold-primary)' }}>
@@ -465,79 +527,41 @@ export default function RaghavBookingPage() {
           id="raghav-slots" style={{ scrollMarginTop: 'calc(var(--nav-height) + var(--space-6))', marginBottom: 'var(--space-10)' }}
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
         >
-          {isPlaceholder ? (
-            <div style={{ ...card, textAlign: 'center' }}>
-              <h3 className={pageStyles.contentSectionTitle} style={{ marginBottom: 'var(--space-3)' }}>Book a Consultation</h3>
-              <p className={pageStyles.contentText} style={{ marginBottom: 'var(--space-4)' }}>
-                Scheduled slot booking for {astro.name} opens here once their account is set up — for now, browse our verified astrologers below.
-              </p>
-              <motion.button className="btn btn-gold" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} onClick={goToAstrologersDirectory}>
-                Browse Astrologers →
-              </motion.button>
-            </div>
-          ) : (
-          <>
           <h3 className={pageStyles.contentSectionTitle}>Choose a Consultation</h3>
-          {slots === null ? (
+          {isPlaceholder ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
+              {(['chat', 'voice', 'video'] as const).map(type => (
+                <PricingCard
+                  key={type}
+                  astro={astro}
+                  type={type}
+                  info={TYPE_CARD_INFO[type]}
+                  durationLabel="30 Min"
+                  price={type === 'chat' ? astro.price : type === 'voice' ? astro.callPrice : astro.videoPrice}
+                  footerNote="Opens once this astrologer's account is set up"
+                  onBook={() => openBookingWindow(type)}
+                />
+              ))}
+            </div>
+          ) : slots === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
           ) : typeCards.length === 0 ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>No open slots right now — check back soon.</p>
           ) : (
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
-              {typeCards.map(({ type, info, cheapest, count }) => {
-                const TypeIcon = TYPE_META[type].Icon;
-                return (
-                <motion.div
+              {typeCards.map(({ type, info, cheapest, count }) => (
+                <PricingCard
                   key={type}
-                  whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
-                  style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                    <div style={{ width: '48px', height: '48px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', border: '2px solid var(--gold-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      {astro.avatar ? <img src={astro.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ color: 'var(--gold-primary)', fontFamily: 'var(--font-serif)' }}>{astro.name.charAt(0)}</span>}
-                    </div>
-                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)' }}>{info.title}</div>
-                  </div>
-                  <div style={{ height: '2px', background: 'var(--gold-primary)', opacity: 0.35, margin: 'var(--space-4) 0' }} />
-                  <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
-                  <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', margin: 'var(--space-5) 0' }}>
-                    <div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
-                      <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{cheapest.durationMinutes} Min</span>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Consultation Type:</div>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
-                        <TypeIcon size={13} /> {TYPE_META[type].label}
-                      </span>
-                    </div>
-                  </div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Includes:</div>
-                  <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
-                    {info.includes.map(item => (
-                      <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                        <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{count} slot{count > 1 ? 's' : ''} open</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
-                    <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{cheapest.price.toLocaleString('en-IN')}</div>
-                    <motion.button
-                      className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
-                      whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-                      onClick={() => openBookingWindow(type)}
-                    >
-                      Book Now
-                    </motion.button>
-                  </div>
-                </motion.div>
-                );
-              })}
+                  astro={astro}
+                  type={type}
+                  info={info}
+                  durationLabel={`${cheapest.durationMinutes} Min`}
+                  price={cheapest.price}
+                  footerNote={`${count} slot${count > 1 ? 's' : ''} open`}
+                  onBook={() => openBookingWindow(type)}
+                />
+              ))}
             </div>
-          )}
-          </>
           )}
         </motion.div>
 
