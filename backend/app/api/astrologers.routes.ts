@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { findAstrologerById, findAstrologerByUserId, listAstrologers, setActiveOfferPercent } from '../repositories/astrologerRepository.ts';
 import { toPublicAstrologerProfile } from '../models/astrologer.ts';
@@ -20,6 +21,7 @@ import { activateBoost, boostDisplayId, getActiveBoost, listBoostHistory } from 
 import { getBoostPayoutSharePercent, getFeaturedAstrologerId } from '../repositories/platformSettingsRepository.ts';
 import { listMySlots, listUpcomingSlots } from '../repositories/consultationSlotRepository.ts';
 import { listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
+import { insertMeetingRequest, listMyMeetingRequests } from '../repositories/meetingRequestRepository.ts';
 import { getFirebaseAuth } from '../core/firebaseAdmin.ts';
 import { notifyEventByTemplateId } from '../services/notificationService.ts';
 
@@ -125,6 +127,45 @@ astrologersCatalogRouter.get('/:id/photos', async (req, res) => {
 // The logged-in user's own booked slots, across any astrologer.
 astrologersCatalogRouter.get('/slots/mine', requireAuth, async (req, res) => {
   res.json({ success: true, data: await listMySlots(req.user!.id) });
+});
+
+// ── Meeting requests ─────────────────────────────────────────────────────
+// A user proposing their OWN date/time for a 1:1 meeting, instead of
+// picking from the pre-made slots above — reviewed by staff (see
+// admin.routes.ts's /raghav/meeting-requests) before any real, payable
+// consultation_slots row exists. Sits in front of the pre-made-slot flow,
+// not a replacement for it.
+
+const meetingRequestSchema = z.object({
+  requestedAt: z.number().int().positive(),
+  durationMinutes: z.number().int().min(5).max(180),
+  type: z.enum(['chat', 'voice', 'video']),
+  note: z.string().trim().max(500).optional(),
+});
+
+astrologersCatalogRouter.post('/:id/meeting-requests', requireAuth, async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'id must be an integer' } });
+  }
+  const row = await findAstrologerById(id);
+  if (!row) return res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Astrologer not found' } });
+  const parsed = meetingRequestSchema.safeParse(req.body);
+  if (!parsed.success) return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: parsed.error.issues.map(i => i.message).join('; ') } });
+  if (parsed.data.requestedAt <= Date.now()) {
+    return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'Requested time must be in the future' } });
+  }
+  const request = await insertMeetingRequest({
+    id: randomUUID(), astrologerId: id, userId: req.user!.id, requestedAt: parsed.data.requestedAt,
+    durationMinutes: parsed.data.durationMinutes, type: parsed.data.type, note: parsed.data.note || null,
+    createdAt: Date.now(),
+  });
+  res.status(201).json({ success: true, data: request });
+});
+
+// The logged-in user's own meeting requests, across any astrologer.
+astrologersCatalogRouter.get('/meeting-requests/mine', requireAuth, async (req, res) => {
+  res.json({ success: true, data: await listMyMeetingRequests(req.user!.id) });
 });
 
 // The exact per-minute price a booking would lock in RIGHT NOW for this

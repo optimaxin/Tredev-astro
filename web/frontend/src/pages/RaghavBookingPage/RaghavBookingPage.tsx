@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../../context/AppContext';
 import { useAstrologer, useFeaturedAstrologerId } from '../../hooks/useAstrologer';
 import { astrologerService } from '../../services/astrologerService';
-import type { AstrologerPhoto, ConsultationSlot, MyConsultationSlot, UiAstrologer } from '../../services/astrologerService';
+import type { AstrologerPhoto, ConsultationSlot, MyConsultationSlot, MyMeetingRequest, UiAstrologer } from '../../services/astrologerService';
 import { paymentService, PaymentApiError, USER_CANCELLED } from '../../services/paymentService';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
 import {
@@ -394,6 +394,21 @@ export default function RaghavBookingPage() {
   const [typeFilter, setTypeFilter] = React.useState<string | null>(null);
   const [photos, setPhotos] = React.useState<AstrologerPhoto[] | null>(null);
 
+  // Request-a-custom-time flow — shown inside the booking window when
+  // nothing in the pre-made slot list works for the user. Goes to staff for
+  // approval (see admin's RaghavPage "Meeting Requests") before any
+  // real/payable slot exists; the existing confirm-and-pay panel below
+  // handles payment once staff approves it, same as any other slot.
+  const [requestMode, setRequestMode] = React.useState(false);
+  const [reqDate, setReqDate] = React.useState('');
+  const [reqType, setReqType] = React.useState<'chat' | 'voice' | 'video'>('video');
+  const [reqDuration, setReqDuration] = React.useState('30');
+  const [reqNote, setReqNote] = React.useState('');
+  const [reqSubmitting, setReqSubmitting] = React.useState(false);
+  const [reqError, setReqError] = React.useState('');
+  const [reqSuccess, setReqSuccess] = React.useState(false);
+  const [myRequests, setMyRequests] = React.useState<MyMeetingRequest[] | null>(null);
+
   const loadSlots = React.useCallback(() => {
     if (!featuredId) return;
     astrologerService.listSlots(featuredId).then(setSlots).catch(() => setSlots([]));
@@ -406,12 +421,20 @@ export default function RaghavBookingPage() {
     astrologerService.listPhotos(featuredId).then(setPhotos).catch(() => setPhotos([]));
   }, [featuredId]);
 
+  const loadMyRequests = React.useCallback(() => {
+    if (!isLoggedIn) { setMyRequests([]); return; }
+    astrologerService.listMyMeetingRequests().then(setMyRequests).catch(() => setMyRequests([]));
+  }, [isLoggedIn]);
+
   React.useEffect(() => {
     if (!isLoggedIn) { setMySlots([]); return; }
     astrologerService.listMySlots().then(setMySlots).catch(() => setMySlots([]));
   }, [isLoggedIn]);
 
+  React.useEffect(loadMyRequests, [loadMyRequests]);
+
   const myUpcomingWithRaghav = (mySlots ?? []).filter(s => s.astrologerId === featuredId);
+  const myRequestsWithRaghav = (myRequests ?? []).filter(r => r.astrologerId === featuredId);
 
   const openBooking = (slot: ConsultationSlot) => {
     if (!isLoggedIn) {
@@ -427,7 +450,51 @@ export default function RaghavBookingPage() {
   const openBookingWindow = (type: string | null = null) => {
     if (isPlaceholder) { goToAstrologersDirectory(); return; }
     setTypeFilter(type);
+    setRequestMode(false);
+    setReqSuccess(false);
+    setReqError('');
+    setReqType((type as 'chat' | 'voice' | 'video') || 'video');
+    setReqDate('');
+    setReqNote('');
     setBookingWindowOpen(true);
+  };
+
+  const submitMeetingRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!isLoggedIn) {
+      setPendingAction('raghav-booking');
+      setShowLoginModal(true);
+      return;
+    }
+    if (!reqDate || !featuredId) { setReqError('Pick a date and time.'); return; }
+    const requestedAt = new Date(reqDate).getTime();
+    if (requestedAt <= Date.now()) { setReqError('Pick a time in the future.'); return; }
+    setReqSubmitting(true);
+    setReqError('');
+    try {
+      await astrologerService.requestMeeting(featuredId, {
+        requestedAt, durationMinutes: Number(reqDuration) || 30, type: reqType, note: reqNote.trim() || undefined,
+      });
+      setReqSuccess(true);
+      loadMyRequests();
+    } catch {
+      setReqError('Could not send this request. Please try again.');
+    } finally {
+      setReqSubmitting(false);
+    }
+  };
+
+  // The real slot staff created on approval — re-fetched fresh (rather than
+  // trusted from myRequests' own snapshot) since staff may have adjusted the
+  // date/price from what was originally requested.
+  const payForRequest = async (req: MyMeetingRequest) => {
+    if (!req.confirmedSlotId || !featuredId) return;
+    setBookError('');
+    const fresh = await astrologerService.listSlots(featuredId);
+    setSlots(fresh);
+    const slot = fresh.find(s => s.id === req.confirmedSlotId && !s.isBooked);
+    if (!slot) { setBookError('This slot is no longer available — please contact support.'); return; }
+    openBooking(slot);
   };
 
   const confirmAndPay = async () => {
@@ -619,6 +686,46 @@ export default function RaghavBookingPage() {
           </motion.div>
         )}
 
+        {/* My meeting requests — a custom date/time the user proposed,
+            pending staff review (see RaghavPage.tsx admin side). Approved
+            ones can be paid for right here, same as any pre-made slot. */}
+        {!isPlaceholder && myRequestsWithRaghav.length > 0 && (
+          <motion.div
+            style={{ marginBottom: 'var(--space-10)' }}
+            initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
+          >
+            <h3 className={pageStyles.contentSectionTitle}>Your Meeting Requests</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
+              {myRequestsWithRaghav.map(r => {
+                const { day, time } = formatSlotTime(r.requestedAt);
+                const Meta = TYPE_META[r.type];
+                const statusColor = r.status === 'APPROVED' ? 'var(--gold-primary)' : r.status === 'REJECTED' ? '#c0392b' : 'var(--text-muted)';
+                return (
+                  <div key={r.id} style={{ ...card, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-2)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+                      <Meta.Icon size={22} style={{ color: 'var(--gold-primary)' }} />
+                      <div>
+                        <div style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>Requested {day} · {time}</div>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{Meta.label} · {r.durationMinutes} min</div>
+                        {r.status === 'REJECTED' && r.staffNote && (
+                          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-1)' }}>Note: {r.staffNote}</div>
+                        )}
+                      </div>
+                    </div>
+                    {r.status === 'APPROVED' ? (
+                      <motion.button className="btn btn-gold" whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} onClick={() => payForRequest(r)}>
+                        Pay Now →
+                      </motion.button>
+                    ) : (
+                      <span style={{ fontSize: 'var(--text-xs)', color: statusColor, textTransform: 'uppercase', letterSpacing: '0.06em' }}>{r.status}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+
         {/* Available slots — real booking only applies once a real account
             is Featured; placeholder mode shows a plain CTA instead. */}
         <motion.div
@@ -771,17 +878,99 @@ export default function RaghavBookingPage() {
                 <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)' }}>Book a Session with {astro.name}</h3>
                 <button onClick={() => setBookingWindowOpen(false)} style={{ background: 'none', border: 'none', fontSize: 'var(--text-lg)', color: 'var(--text-muted)', cursor: 'pointer' }}>✕</button>
               </div>
-              {typeFilter ? (
-                <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-5)' }}>
-                  Showing {TYPE_META[typeFilter].label} slots only — <button onClick={() => setTypeFilter(null)} style={{ background: 'none', border: 'none', color: 'var(--gold-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'inherit' }}>show every format</button>
-                </p>
-              ) : <div style={{ marginBottom: 'var(--space-3)' }} />}
-              {slots === null ? (
-                <p className={pageStyles.contentText}>Loading available slots…</p>
-              ) : dayGroups.length === 0 ? (
-                <p className={pageStyles.contentText}>No open slots for this format right now — check back soon.</p>
+              {requestMode ? (
+                reqSuccess ? (
+                  <div style={{ textAlign: 'center', padding: 'var(--space-6) 0' }}>
+                    <p className={pageStyles.contentText}>
+                      Request sent — our team will review it and reach out once it's confirmed. You can check its
+                      status under "Your Meeting Requests" on this page, and pay once it's approved.
+                    </p>
+                    <motion.button className="btn btn-gold" style={{ marginTop: 'var(--space-4)' }} whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }} onClick={() => setBookingWindowOpen(false)}>
+                      Done
+                    </motion.button>
+                  </div>
+                ) : (
+                  <form onSubmit={submitMeetingRequest}>
+                    <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginBottom: 'var(--space-4)' }}>
+                      Propose a date and time that works for you — our team will review it against {astro.name}'s
+                      calendar and confirm it, after which you can pay to lock it in.
+                    </p>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                      {!typeFilter && (
+                        <div>
+                          <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>Format</label>
+                          <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+                            {(['chat', 'voice', 'video'] as const).map(t => (
+                              <button
+                                key={t} type="button" onClick={() => setReqType(t)}
+                                style={{
+                                  padding: '8px 16px', borderRadius: 'var(--radius-full)', cursor: 'pointer',
+                                  border: reqType === t ? '1px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
+                                  background: reqType === t ? 'var(--gold-primary)' : 'transparent',
+                                  color: reqType === t ? '#fff' : 'var(--text-secondary)', fontSize: 'var(--text-sm)',
+                                }}
+                              >
+                                {TYPE_META[t].label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      <div>
+                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>Preferred Date &amp; Time</label>
+                        <input
+                          type="datetime-local" value={reqDate} onChange={e => setReqDate(e.target.value)}
+                          style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>Duration (minutes)</label>
+                        <input
+                          type="number" min={15} max={120} step={15} value={reqDuration} onChange={e => setReqDuration(e.target.value)}
+                          style={{ width: '120px', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--bg-primary)', color: 'var(--text-primary)' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', display: 'block', marginBottom: 'var(--space-2)' }}>What would you like to discuss? (optional)</label>
+                        <textarea
+                          value={reqNote} onChange={e => setReqNote(e.target.value)} rows={3}
+                          style={{ width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-subtle)', background: 'var(--bg-primary)', color: 'var(--text-primary)', fontFamily: 'inherit', resize: 'vertical' }}
+                        />
+                      </div>
+                    </div>
+                    {reqError && <p style={{ color: '#c0392b', fontSize: 'var(--text-sm)', marginTop: 'var(--space-3)' }}>{reqError}</p>}
+                    <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
+                      <motion.button className="btn btn-gold" type="submit" disabled={reqSubmitting} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                        {reqSubmitting ? 'Sending…' : 'Send Request'}
+                      </motion.button>
+                      <button type="button" className="btn" onClick={() => setRequestMode(false)}>Back to available times</button>
+                    </div>
+                  </form>
+                )
               ) : (
-                <SlotList dayGroups={dayGroups} onPick={openBooking} />
+                <>
+                  {typeFilter ? (
+                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-5)' }}>
+                      Showing {TYPE_META[typeFilter].label} slots only — <button onClick={() => setTypeFilter(null)} style={{ background: 'none', border: 'none', color: 'var(--gold-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'inherit' }}>show every format</button>
+                    </p>
+                  ) : <div style={{ marginBottom: 'var(--space-3)' }} />}
+                  {slots === null ? (
+                    <p className={pageStyles.contentText}>Loading available slots…</p>
+                  ) : dayGroups.length === 0 ? (
+                    <p className={pageStyles.contentText} style={{ marginBottom: 'var(--space-4)' }}>No open slots for this format right now — check back soon.</p>
+                  ) : (
+                    <SlotList dayGroups={dayGroups} onPick={openBooking} />
+                  )}
+                  <div style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>None of these times work? </span>
+                    <button
+                      onClick={() => { setRequestMode(true); setReqError(''); setReqSuccess(false); }}
+                      style={{ background: 'none', border: 'none', color: 'var(--gold-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'var(--text-sm)' }}
+                    >
+                      Propose your own time →
+                    </button>
+                  </div>
+                </>
               )}
             </motion.div>
           </motion.div>

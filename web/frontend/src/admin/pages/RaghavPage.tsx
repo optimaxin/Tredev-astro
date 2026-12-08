@@ -1,10 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { adminService, AdminApiError } from '../../services/adminService';
-import type { ApiRaghavData } from '../../services/adminService';
+import type { ApiMeetingRequest, ApiRaghavData } from '../../services/adminService';
 import { AdminButton, EmptyState } from '../components/SharedControls';
 import { formatDateTime } from '../adminUtils';
 import styles from './AdminPages.module.css';
+
+// ms epoch -> the local-time string <input type="datetime-local"> expects
+// (new Date(ms).toISOString() is UTC, which would show staff the wrong
+// time to edit — this keeps it in their own timezone, same as handleAddSlot
+// already does for the reverse direction via `new Date(slotDate).getTime()`).
+function msToLocalInput(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+const STATUS_COLOR: Record<ApiMeetingRequest['status'], string> = {
+  PENDING: 'var(--adm-gold, #b58a3b)',
+  APPROVED: 'var(--adm-success)',
+  REJECTED: 'var(--adm-danger)',
+};
 
 const CONSULTATION_TYPES = ['chat', 'voice', 'video'] as const;
 const splitList = (s: string) => s.split(',').map(x => x.trim()).filter(Boolean);
@@ -71,6 +87,16 @@ export default function RaghavPage() {
   const [slotSaving, setSlotSaving] = useState(false);
   const [slotError, setSlotError] = useState('');
 
+  const [requests, setRequests] = useState<ApiMeetingRequest[]>([]);
+  const [requestsError, setRequestsError] = useState('');
+  const [approvingId, setApprovingId] = useState<string | null>(null);
+  const [approveDate, setApproveDate] = useState('');
+  const [approveDuration, setApproveDuration] = useState('30');
+  const [approvePrice, setApprovePrice] = useState('0');
+  const [approveNote, setApproveNote] = useState('');
+  const [requestActionError, setRequestActionError] = useState('');
+  const [requestActionSaving, setRequestActionSaving] = useState(false);
+
   const load = () => {
     setLoading(true);
     setLoadError('');
@@ -80,6 +106,59 @@ export default function RaghavPage() {
       .finally(() => setLoading(false));
   };
   useEffect(load, []);
+
+  const loadRequests = () => {
+    adminService.listRaghavMeetingRequests()
+      .then(setRequests)
+      .catch(err => setRequestsError(err instanceof AdminApiError ? err.message : 'Could not load meeting requests.'));
+  };
+  useEffect(loadRequests, []);
+
+  const perMinutePriceFor = (type: 'chat' | 'voice' | 'video') =>
+    type === 'chat' ? profileForm?.chatPrice : type === 'voice' ? profileForm?.callPrice : profileForm?.videoPrice;
+
+  const handleOpenApprove = (req: ApiMeetingRequest) => {
+    setApprovingId(req.id);
+    setApproveDate(msToLocalInput(req.requestedAt));
+    setApproveDuration(String(req.durationMinutes));
+    setApprovePrice(perMinutePriceFor(req.type) || '0');
+    setApproveNote('');
+    setRequestActionError('');
+  };
+
+  const handleApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approvingId || !approveDate) return;
+    setRequestActionSaving(true);
+    setRequestActionError('');
+    try {
+      const updated = await adminService.approveRaghavMeetingRequest(approvingId, {
+        scheduledAt: new Date(approveDate).getTime(),
+        durationMinutes: Number(approveDuration) || 30,
+        price: Number(approvePrice) || 0,
+        staffNote: approveNote.trim() || undefined,
+      });
+      setRequests(prev => prev.map(r => (r.id === updated.id ? updated : r)));
+      logAdminAction('RAGHAV_MEETING_REQUEST_APPROVE', approvingId);
+      setApprovingId(null);
+      load(); // the approval created a real meeting slot — refresh the list above too
+    } catch (err) {
+      setRequestActionError(err instanceof AdminApiError ? err.message : 'Could not approve this request.');
+    } finally {
+      setRequestActionSaving(false);
+    }
+  };
+
+  const handleReject = async (req: ApiMeetingRequest) => {
+    if (!window.confirm(`Reject ${req.userName}'s request for ${formatDateTime(req.requestedAt)}?`)) return;
+    try {
+      const updated = await adminService.rejectRaghavMeetingRequest(req.id);
+      setRequests(prev => prev.map(r => (r.id === updated.id ? updated : r)));
+      logAdminAction('RAGHAV_MEETING_REQUEST_REJECT', req.id);
+    } catch (err) {
+      setRequestActionError(err instanceof AdminApiError ? err.message : 'Could not reject this request.');
+    }
+  };
 
   const toggleConsultationType = (type: string) => {
     setProfileForm(prev => prev && {
@@ -326,6 +405,69 @@ export default function RaghavPage() {
                 ))}
               </div>
             )}
+          </div>
+
+          <div className={styles.section}>
+            <div className={styles.sectionTitle}>Meeting Requests</div>
+            <div className={styles.pageSub} style={{ marginBottom: 12 }}>
+              Users propose their own date/time instead of picking a pre-made slot above. Approve one to create a
+              real, payable meeting slot at the time you confirm — the user pays once it's approved. Pricing comes
+              from {data.profile.name}'s own rates above; change those there before approving if needed.
+            </div>
+            {requestsError && <p style={{ color: 'var(--adm-danger)', fontSize: '0.82rem', marginBottom: 10 }}>{requestsError}</p>}
+            {requests.length === 0 ? (
+              <EmptyState title="No meeting requests yet" description="Requests users submit from the booking page will show up here." />
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {requests.map(r => (
+                  <div key={r.id} className={styles.drawerField} style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <span className={styles.drawerFieldLabel}>
+                        <strong>{r.userName}</strong> ({r.userEmail}{r.userPhone ? `, ${r.userPhone}` : ''}) wants {formatDateTime(r.requestedAt)} ·
+                        {' '}{r.durationMinutes}min · {r.type}
+                        {r.note && <span style={{ display: 'block', color: 'var(--adm-muted)', marginTop: 4 }}>"{r.note}"</span>}
+                      </span>
+                      <span style={{ fontSize: '0.78rem', fontWeight: 600, color: STATUS_COLOR[r.status] }}>{r.status}</span>
+                    </div>
+                    {r.status === 'PENDING' && approvingId !== r.id && (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <AdminButton variant="gold" onClick={() => handleOpenApprove(r)}>Approve</AdminButton>
+                        <AdminButton variant="danger" onClick={() => handleReject(r)}>Reject</AdminButton>
+                      </div>
+                    )}
+                    {r.status === 'APPROVED' && (
+                      <span style={{ fontSize: '0.78rem', color: 'var(--adm-success)' }}>Meeting slot created — user can now pay for it.</span>
+                    )}
+                    {r.status === 'REJECTED' && r.staffNote && (
+                      <span style={{ fontSize: '0.78rem', color: 'var(--adm-muted)' }}>Note: {r.staffNote}</span>
+                    )}
+                    {approvingId === r.id && (
+                      <form onSubmit={handleApprove} style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end', background: 'var(--adm-surface-2, #faf6ec)', padding: 10, borderRadius: 8 }}>
+                        <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                          <label className={styles.formLabel}>Confirmed Date &amp; Time</label>
+                          <input type="datetime-local" className={styles.formInput} value={approveDate} onChange={e => setApproveDate(e.target.value)} />
+                        </div>
+                        <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                          <label className={styles.formLabel}>Duration (min)</label>
+                          <input type="number" min={5} max={180} className={styles.formInput} style={{ width: 90 }} value={approveDuration} onChange={e => setApproveDuration(e.target.value)} />
+                        </div>
+                        <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                          <label className={styles.formLabel}>Price (₹)</label>
+                          <input type="number" min={0} className={styles.formInput} style={{ width: 100 }} value={approvePrice} onChange={e => setApprovePrice(e.target.value)} />
+                        </div>
+                        <div className={styles.formGroup} style={{ marginBottom: 0 }}>
+                          <label className={styles.formLabel}>Note to self (optional)</label>
+                          <input className={styles.formInput} value={approveNote} onChange={e => setApproveNote(e.target.value)} />
+                        </div>
+                        <AdminButton variant="gold" type="submit" disabled={requestActionSaving}>{requestActionSaving ? 'Approving...' : 'Confirm Approval'}</AdminButton>
+                        <AdminButton type="button" onClick={() => setApprovingId(null)}>Cancel</AdminButton>
+                      </form>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {requestActionError && <p style={{ color: 'var(--adm-danger)', fontSize: '0.82rem', marginTop: 10 }}>{requestActionError}</p>}
           </div>
         </>
       )}

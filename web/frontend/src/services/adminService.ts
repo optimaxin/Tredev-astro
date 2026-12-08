@@ -131,6 +131,24 @@ export interface ApiRaghavData {
   slots: ApiRaghavSlot[];
 }
 
+export interface ApiMeetingRequest {
+  id: string;
+  astrologerId: number;
+  userId: string;
+  requestedAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  note: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  confirmedSlotId: string | null;
+  staffNote: string | null;
+  createdAt: number;
+  decidedAt: number | null;
+  userName: string;
+  userEmail: string;
+  userPhone: string | null;
+}
+
 export interface AstrologerProfilePatch {
   title: string;
   bio: string;
@@ -771,6 +789,11 @@ export const adminService = {
     request<ApiRaghavSlot>('/raghav/slots', { method: 'POST', body: JSON.stringify(slot) }),
   deleteRaghavSlot: (slotId: string) =>
     request<{ ok: boolean }>(`/raghav/slots/${slotId}`, { method: 'DELETE' }),
+  listRaghavMeetingRequests: () => request<ApiMeetingRequest[]>('/raghav/meeting-requests'),
+  approveRaghavMeetingRequest: (id: string, input: { scheduledAt: number; durationMinutes: number; price: number; staffNote?: string }) =>
+    request<ApiMeetingRequest>(`/raghav/meeting-requests/${id}/approve`, { method: 'POST', body: JSON.stringify(input) }),
+  rejectRaghavMeetingRequest: (id: string, staffNote?: string) =>
+    request<ApiMeetingRequest>(`/raghav/meeting-requests/${id}/reject`, { method: 'POST', body: JSON.stringify({ staffNote }) }),
 
   // Permanent delete — distinct from setAstrologerActive above. Rejects
   // (409, surfaced via AdminApiError.message) for any astrologer with real

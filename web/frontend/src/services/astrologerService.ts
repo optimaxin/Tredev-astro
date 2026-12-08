@@ -149,6 +149,26 @@ export interface MyConsultationSlot {
   price: number;
 }
 
+export interface MeetingRequest {
+  id: string;
+  astrologerId: number;
+  userId: string;
+  requestedAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  note: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  confirmedSlotId: string | null;
+  staffNote: string | null;
+  createdAt: number;
+  decidedAt: number | null;
+}
+
+export interface MyMeetingRequest extends MeetingRequest {
+  astrologerName: string;
+  astrologerTitle: string;
+}
+
 export interface Review {
   id: string;
   astrologerId: number;
@@ -213,6 +233,13 @@ export const astrologerService = {
     return body.data as ConsultationSlot[];
   },
   listMySlots: () => authedRequest<MyConsultationSlot[]>('/api/astrologers/slots/mine'),
+
+  // ── Meeting requests — propose your own date/time instead of picking
+  // from the pre-made slots above; a staff member reviews it before any
+  // real, payable slot exists (see RaghavBookingPage's request flow). ─────
+  requestMeeting: (astrologerId: number, input: { requestedAt: number; durationMinutes: number; type: 'chat' | 'voice' | 'video'; note?: string }) =>
+    authedRequest<MeetingRequest>(`/api/astrologers/${astrologerId}/meeting-requests`, { method: 'POST', body: JSON.stringify(input) }),
+  listMyMeetingRequests: () => authedRequest<MyMeetingRequest[]>('/api/astrologers/meeting-requests/mine'),
 
   // Public photo gallery (see admin's Raghav page) — [] for an astrologer
   // with none yet, so callers fall back to their own placeholder images.

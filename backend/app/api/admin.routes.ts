@@ -67,6 +67,7 @@ import {
 } from '../repositories/poojaRepository.ts';
 import { deleteUnbookedSlot, insertSlot, listAllSlotsForAstrologer } from '../repositories/consultationSlotRepository.ts';
 import { deleteAstrologerPhoto, insertAstrologerPhoto, listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
+import { approveMeetingRequest, findMeetingRequest, listRequestsForAstrologerWithUser, rejectMeetingRequest } from '../repositories/meetingRequestRepository.ts';
 import { listAstrologyReports, findAstrologyReportById, createAstrologyReport, updateAstrologyReport, deleteAstrologyReport } from '../repositories/astrologyReportRepository.ts';
 import type { AstrologyReportInput } from '../repositories/astrologyReportRepository.ts';
 import { createReportChangeRequest, listPendingReportChangeRequests, findReportChangeRequestById, decideReportChangeRequest } from '../repositories/reportChangeRequestRepository.ts';
@@ -750,6 +751,64 @@ adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req
   if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
   await audit(req, 'raghav.slot.delete', String(req.params.slotId));
   res.json({ success: true, data: { ok: true } });
+});
+
+// ── Meeting requests ─────────────────────────────────────────────────────
+// Users propose their own date/time (see astrologers.routes.ts's
+// POST /:id/meeting-requests); staff here either approve one — which
+// creates a real consultation_slots row the user can then pay for, same
+// SLOT_BOOKING flow as any other slot — or reject it outright.
+
+adminRouter.get('/raghav/meeting-requests', requireSection('raghav'), async (_req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  res.json({ success: true, data: await listRequestsForAstrologerWithUser(row.id) });
+});
+
+const approveMeetingRequestSchema = z.object({
+  scheduledAt: z.number().int().positive(),
+  durationMinutes: z.number().int().min(5).max(180),
+  price: z.number().int().positive(),
+  staffNote: z.string().trim().max(500).optional(),
+});
+
+adminRouter.post('/raghav/meeting-requests/:id/approve', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const request = await findMeetingRequest(String(req.params.id));
+  if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
+  if (request.status !== 'PENDING') return fail(res, 409, 'ALREADY_DECIDED', 'This request has already been decided');
+  const parsed = approveMeetingRequestSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+
+  const slot = await insertSlot({
+    id: randomUUID(), astrologerId: row.id, scheduledAt: parsed.data.scheduledAt,
+    durationMinutes: parsed.data.durationMinutes, type: request.type, price: parsed.data.price, createdAt: Date.now(),
+  });
+  const updated = await approveMeetingRequest(request.id, slot.id, parsed.data.staffNote || null, Date.now());
+  if (!updated) {
+    // Someone else decided this request in the gap above — don't leave the
+    // slot we just created orphaned with nothing pointing at it.
+    await deleteUnbookedSlot(slot.id);
+    return fail(res, 409, 'ALREADY_DECIDED', 'This request was just decided by someone else');
+  }
+  await audit(req, 'raghav.meeting_request.approve', request.id);
+  res.json({ success: true, data: updated });
+});
+
+const rejectMeetingRequestSchema = z.object({ staffNote: z.string().trim().max(500).optional() });
+
+adminRouter.post('/raghav/meeting-requests/:id/reject', requireSection('raghav'), async (req, res) => {
+  const row = await requireFeaturedAstrologerRow(res);
+  if (!row) return;
+  const request = await findMeetingRequest(String(req.params.id));
+  if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
+  const parsed = rejectMeetingRequestSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const updated = await rejectMeetingRequest(request.id, parsed.data.staffNote || null, Date.now());
+  if (!updated) return fail(res, 409, 'ALREADY_DECIDED', 'This request has already been decided');
+  await audit(req, 'raghav.meeting_request.reject', request.id);
+  res.json({ success: true, data: updated });
 });
 
 // Same audit surface as /users/:id/activity, mirrored for the Astrologers
