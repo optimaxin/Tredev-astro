@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { findAstrologerById, findAstrologerByUserId, listAstrologers, setActiveOfferPercent } from '../repositories/astrologerRepository.ts';
+import { findAstrologerById, findAstrologerByUserEmail, findAstrologerByUserId, listAstrologers, RAGHAV_ASTROLOGER_EMAIL, setActiveOfferPercent } from '../repositories/astrologerRepository.ts';
 import { toPublicAstrologerProfile } from '../models/astrologer.ts';
 import { optionalAuth, requireAuth } from '../middleware/auth.ts';
 import { getLoyalty } from '../repositories/loyaltyRepository.ts';
@@ -18,7 +18,7 @@ import { addFavorite, isFavorite, removeFavorite } from '../repositories/favorit
 import { createApplication, findLatestApplicationForUser, findPendingApplicationForUser } from '../repositories/astrologerApplicationRepository.ts';
 import { canActivateOffer } from '../services/pricingEngine.ts';
 import { activateBoost, boostDisplayId, getActiveBoost, listBoostHistory } from '../repositories/boostRepository.ts';
-import { getBoostPayoutSharePercent, getFeaturedAstrologerId } from '../repositories/platformSettingsRepository.ts';
+import { getBoostPayoutSharePercent } from '../repositories/platformSettingsRepository.ts';
 import { listMySlots, listUpcomingSlots } from '../repositories/consultationSlotRepository.ts';
 import { listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { insertMeetingRequest, listMyMeetingRequests } from '../repositories/meetingRequestRepository.ts';
@@ -60,12 +60,13 @@ function withRegionPricing(profile: PublicAstrologerProfile, multiplier: number,
   };
 }
 
-// Public — the site's current "Featured/Celebrity Astrologer" id, set via
-// Admin's own ADMIN-only panel (see admin.routes.ts's '/featured-astrologer').
-// null means none is set right now; callers (ConsultDropdown, Astrologers.tsx,
+// Public — the site's "Featured/Celebrity Astrologer" (Raghav), resolved by
+// his fixed account email rather than an admin-picked setting. null means
+// his account doesn't exist yet; callers (ConsultDropdown, Astrologers.tsx,
 // RaghavBookingPage) should degrade gracefully rather than assume one exists.
 astrologersCatalogRouter.get('/featured', async (_req, res) => {
-  res.json({ success: true, data: { astrologerId: await getFeaturedAstrologerId() } });
+  const astrologer = await findAstrologerByUserEmail(RAGHAV_ASTROLOGER_EMAIL);
+  res.json({ success: true, data: { astrologerId: astrologer?.id ?? null } });
 });
 
 astrologersCatalogRouter.get('/catalog', async (req, res) => {

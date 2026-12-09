@@ -40,8 +40,8 @@ export default function Astrologers({ featured = false }: { featured?: boolean }
     astrologerService.list(params)
       .then(async ({ data }) => {
         if (cancelled || featured) { if (!cancelled) setFiltered(data); return; }
-        // The site's current Featured/Celebrity Astrologer (admin-set, see
-        // FeaturedAstrologerPage.tsx) is pinned to the top of the full
+        // Raghav, the site's Featured/Celebrity Astrologer (resolved by his
+        // fixed account email, see astrologerRepository.ts), is pinned to the top of the full
         // directory — he has his own dedicated booking page (real scheduled
         // slots), not just another row sorted by rating, where a brand-new
         // profile (0 reviews yet) would otherwise sink to the bottom. Only
@@ -188,8 +188,7 @@ function AstrologerCard({ astrologer: a, compact = false, featuredAstrologerId }
   const isOnline = live ? live.status === 'ONLINE_AVAILABLE' || live.status === 'ONLINE_BUSY' : false;
   const isBusy = live?.status === 'ONLINE_BUSY';
 
-  // The site's current Featured/Celebrity Astrologer (admin-set, see
-  // FeaturedAstrologerPage.tsx) has his own dedicated page (real scheduled
+  // Raghav, the site's Featured/Celebrity Astrologer, has his own dedicated page (real scheduled
   // 1:1 slots, paid up front) instead of the generic profile/instant-queue
   // flow every other astrologer here still uses — see pages/RaghavBookingPage.
   // Passed down from the parent's single fetch rather than each card

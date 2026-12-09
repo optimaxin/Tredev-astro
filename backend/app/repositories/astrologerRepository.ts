@@ -1,6 +1,20 @@
 import { query, queryOne, withTransaction } from '../core/db.ts';
 import type { AstrologerCatalogRow } from '../models/astrologer.ts';
 
+// Raghav is a real astrologer account (see Admin → Astrologers → Add
+// Astrologer), always resolved by this fixed email rather than an
+// admin-picked "Featured Astrologer" setting — one less setup step, and the
+// Raghav admin section + public celebrity highlight both just work the
+// moment an account with this email exists.
+export const RAGHAV_ASTROLOGER_EMAIL = 'raghav@tredevaastro.com';
+
+export function findAstrologerByUserEmail(email: string): Promise<AstrologerCatalogRow | undefined> {
+  return queryOne<AstrologerCatalogRow>(
+    `SELECT astrologers.* FROM astrologers JOIN users ON users.id = astrologers.user_id WHERE users.email = $1`,
+    [email]
+  );
+}
+
 // Used when approving an astrologer application — turns a real user account
 // into a bookable catalog entry. Starts with zero rating/reviews/experience
 // since there's no real history yet; the astrologer/admin can fill in bio,

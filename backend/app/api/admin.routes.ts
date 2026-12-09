@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from '../middleware/auth.ts';
 import bcrypt from 'bcryptjs';
 import { createUser, findUserByEmail, findUserById, listAllUsers, setFreeAiChatSeconds, updatePasswordHash, updateUserName, updateUserRole, updateUserStatus } from '../repositories/userRepository.ts';
 import { toPublicUser } from '../models/user.ts';
-import { deactivateAstrologerByUserId, deleteAstrologerCascade, findAstrologerById, findAstrologerByIdRaw, findAstrologerByUserId, listAllAstrologersRaw, setAstrologerActive, setFeaturedReview, updateAstrologerProfile, updateBoostPayoutOverride } from '../repositories/astrologerRepository.ts';
+import { deactivateAstrologerByUserId, deleteAstrologerCascade, findAstrologerById, findAstrologerByIdRaw, findAstrologerByUserEmail, findAstrologerByUserId, listAllAstrologersRaw, RAGHAV_ASTROLOGER_EMAIL, setAstrologerActive, setFeaturedReview, updateAstrologerProfile, updateBoostPayoutOverride } from '../repositories/astrologerRepository.ts';
 import { findReviewById } from '../repositories/reviewRepository.ts';
 import { bus } from '../websocket/bus.ts';
 import { toPublicAstrologerProfile } from '../models/astrologer.ts';
@@ -46,7 +46,7 @@ import {
 } from '../repositories/aiEvaluationRepository.ts';
 import { listPublicAstrologers, registerNewAstrologer } from '../services/realtimeStore.ts';
 import { getActiveBoost } from '../repositories/boostRepository.ts';
-import { getBoostPayoutSharePercent, getNotifyEmails, setBoostPayoutSharePercent, setNotifyEmails, getFeaturedAstrologerId, setFeaturedAstrologerId } from '../repositories/platformSettingsRepository.ts';
+import { getBoostPayoutSharePercent, getNotifyEmails, setBoostPayoutSharePercent, setNotifyEmails } from '../repositories/platformSettingsRepository.ts';
 import { createEmailTemplate, deleteEmailTemplate, findEmailTemplateById, listEmailTemplates, updateEmailTemplate } from '../repositories/emailTemplateRepository.ts';
 import { listEmailLog } from '../repositories/emailLogRepository.ts';
 import { notifyEvent, notifyEventByTemplateId, sendAndLog } from '../services/notificationService.ts';
@@ -682,26 +682,24 @@ adminRouter.delete('/astrologers/:astroId/slots/:id', requireSection('astrologer
 // A separate 'raghav' section (not 'astrologers') so a staff account can be
 // scoped to JUST managing this one persona's profile/photos/meetings,
 // without the broader power to edit or create any astrologer. Always acts
-// on whichever astrologer is currently set as Featured (see Admin's
-// ADMIN-only Featured Astrologer panel) — that assignment itself stays
-// admin-only; this is only for content on top of it once it's set.
-async function requireFeaturedAstrologerRow(res: import('express').Response) {
-  const id = await getFeaturedAstrologerId();
-  if (!id) { fail(res, 404, 'NOT_FOUND', 'No Featured Astrologer is set yet — an admin needs to pick one first.'); return null; }
-  const row = await findAstrologerByIdRaw(id);
-  if (!row) { fail(res, 404, 'NOT_FOUND', 'The Featured Astrologer no longer exists.'); return null; }
+// on Raghav's real astrologer account, always resolved by its fixed email
+// (see Admin → Astrologers → Add Astrologer) rather than an admin-picked
+// setting — nothing to configure first.
+async function requireRaghavAstrologerRow(res: import('express').Response) {
+  const row = await findAstrologerByUserEmail(RAGHAV_ASTROLOGER_EMAIL);
+  if (!row) { fail(res, 404, 'NOT_FOUND', `Raghav's account hasn't been created yet — create it in Admin → Astrologers with email ${RAGHAV_ASTROLOGER_EMAIL}.`); return null; }
   return row;
 }
 
 adminRouter.get('/raghav', requireSection('raghav'), async (_req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const [photos, slots] = await Promise.all([listAstrologerPhotos(row.id), listAllSlotsForAstrologer(row.id)]);
   res.json({ success: true, data: { profile: toPublicAstrologerProfile(row), photos, slots } });
 });
 
 adminRouter.patch('/raghav/profile', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const parsed = editAstrologerSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
@@ -716,7 +714,7 @@ const photoSchema = z.object({
 });
 
 adminRouter.post('/raghav/photos', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const parsed = photoSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
@@ -726,7 +724,7 @@ adminRouter.post('/raghav/photos', requireSection('raghav'), async (req, res) =>
 });
 
 adminRouter.delete('/raghav/photos/:photoId', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const deleted = await deleteAstrologerPhoto(String(req.params.photoId), row.id);
   if (!deleted) return fail(res, 404, 'NOT_FOUND', 'Photo not found');
@@ -735,7 +733,7 @@ adminRouter.delete('/raghav/photos/:photoId', requireSection('raghav'), async (r
 });
 
 adminRouter.post('/raghav/slots', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const parsed = createSlotSchema.omit({ astrologerId: true }).safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
@@ -745,7 +743,7 @@ adminRouter.post('/raghav/slots', requireSection('raghav'), async (req, res) => 
 });
 
 adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const deleted = await deleteUnbookedSlot(String(req.params.slotId));
   if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
@@ -760,7 +758,7 @@ adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req
 // SLOT_BOOKING flow as any other slot — or reject it outright.
 
 adminRouter.get('/raghav/meeting-requests', requireSection('raghav'), async (_req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   res.json({ success: true, data: await listRequestsForAstrologerWithUser(row.id) });
 });
@@ -773,7 +771,7 @@ const approveMeetingRequestSchema = z.object({
 });
 
 adminRouter.post('/raghav/meeting-requests/:id/approve', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const request = await findMeetingRequest(String(req.params.id));
   if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
@@ -799,7 +797,7 @@ adminRouter.post('/raghav/meeting-requests/:id/approve', requireSection('raghav'
 const rejectMeetingRequestSchema = z.object({ staffNote: z.string().trim().max(500).optional() });
 
 adminRouter.post('/raghav/meeting-requests/:id/reject', requireSection('raghav'), async (req, res) => {
-  const row = await requireFeaturedAstrologerRow(res);
+  const row = await requireRaghavAstrologerRow(res);
   if (!row) return;
   const request = await findMeetingRequest(String(req.params.id));
   if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
@@ -1457,30 +1455,6 @@ adminRouter.patch('/settings/notify-emails', requireSection('settings'), async (
   await setNotifyEmails(parsed.data);
   await audit(req, 'settings.notify_emails.update', parsed.data.adminEmail || parsed.data.headAstrologerEmail || '—');
   res.json({ success: true, data: parsed.data });
-});
-
-// ── Featured/Celebrity Astrologer ───────────────────────────────────────
-// ADMIN-only — deliberately gated with adminOnly, not requireSection, so no
-// STAFF grant can ever reach it (same precedent as the Staff section itself;
-// see staffPermissionRepository.ts's ADMIN_SECTIONS comment).
-
-adminRouter.get('/featured-astrologer', adminOnly, async (_req, res) => {
-  const astrologerId = await getFeaturedAstrologerId();
-  const astrologer = astrologerId ? await findAstrologerByIdRaw(astrologerId) : undefined;
-  res.json({ success: true, data: { astrologerId, astrologerName: astrologer?.name ?? null } });
-});
-
-const featuredAstrologerSchema = z.object({ astrologerId: z.number().int().positive().nullable() });
-
-adminRouter.patch('/featured-astrologer', adminOnly, async (req, res) => {
-  const parsed = featuredAstrologerSchema.safeParse(req.body);
-  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
-  if (parsed.data.astrologerId !== null && !(await findAstrologerById(parsed.data.astrologerId))) {
-    return fail(res, 404, 'NOT_FOUND', 'Astrologer not found or inactive');
-  }
-  await setFeaturedAstrologerId(parsed.data.astrologerId);
-  await audit(req, 'settings.featured_astrologer.update', String(parsed.data.astrologerId ?? '—'));
-  res.json({ success: true, data: { astrologerId: parsed.data.astrologerId } });
 });
 
 // ── Email: templates, compose, and the send log ─────────────────────────

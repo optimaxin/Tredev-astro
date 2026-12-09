@@ -5,10 +5,11 @@ import type { UiAstrologer } from '../../services/astrologerService';
 import { useFeaturedAstrologerId } from '../../hooks/useAstrologer';
 
 // Opened from the nav's "Consult" button — a quick-pick list of top-rated
-// astrologers, plus the site's current Featured/Celebrity Astrologer (set
-// by an ADMIN, see FeaturedAstrologerPage.tsx) singled out in his own
-// highlighted panel (real scheduled 1:1 slots, see pages/RaghavBookingPage)
-// instead of blending into the regular list like every other astrologer.
+// astrologers, plus Raghav, the site's Featured/Celebrity Astrologer
+// (resolved by his fixed account email, see astrologerRepository.ts),
+// singled out in his own highlighted panel (real scheduled 1:1 slots, see
+// pages/RaghavBookingPage) instead of blending into the regular list like
+// every other astrologer.
 export default function ConsultDropdown({ onClose, onViewAll }: { onClose: () => void; onViewAll: () => void }) {
   const { setPage, setSelectedId } = useAppContext();
   const featuredId = useFeaturedAstrologerId();
@@ -40,10 +41,9 @@ export default function ConsultDropdown({ onClose, onViewAll }: { onClose: () =>
     onClose();
   };
 
-  // Shown even when no real astrologer is Featured yet (see
-  // FeaturedAstrologerPage.tsx) — same placeholder used by RaghavBookingPage
-  // so this panel and the page it links to stay consistent. Replaced the
-  // moment an ADMIN picks a real astrologer there.
+  // Shown even when Raghav's real account doesn't exist yet — same
+  // placeholder used by RaghavBookingPage so this panel and the page it
+  // links to stay consistent. Replaced the moment that account exists.
   const displayName = featured?.name || 'Acharya Raghavendra';
   const displayExperience = featured ? `${featured.experience}+ Years Experience` : 'Vedic Astrology Specialist';
 
