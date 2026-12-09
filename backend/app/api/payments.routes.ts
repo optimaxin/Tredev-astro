@@ -54,7 +54,20 @@ const createIntentSchema = z.discriminatedUnion('purpose', [
   }),
   z.object({ purpose: z.literal('CONSULTATION'), astrologerId: z.number().int(), category: z.string().trim().min(1).max(100), type: z.enum(['chat', 'voice', 'video']), durationMinutes: z.number().int().min(5).max(120) }),
   z.object({ purpose: z.literal('CONSULTATION_EXTEND'), consultationId: z.string().trim().min(1), extraMinutes: z.number().int().min(1).max(120) }),
-  z.object({ purpose: z.literal('SLOT_BOOKING'), slotId: z.string().trim().min(1) }),
+  z.object({
+    purpose: z.literal('SLOT_BOOKING'),
+    slotId: z.string().trim().min(1),
+    bookingDetails: z.object({
+      fullName: z.string().trim().min(1).max(150),
+      gender: z.enum(['Male', 'Female']),
+      placeOfBirth: z.string().trim().min(1).max(200),
+      whatsappNumber: z.string().trim().min(1).max(30),
+      dob: z.string().trim().min(1).max(20),
+      timeOfBirth: z.string().trim().max(20).optional(),
+      timeUnknown: z.boolean().optional(),
+      email: z.string().trim().max(200).optional(),
+    }).optional(),
+  }),
 ]);
 
 // Creates a pending payment intent, then a matching Razorpay Payment Link,
@@ -102,7 +115,7 @@ paymentsRouter.post('/orders', async (req, res) => {
     if (slot.bookedByUserId) return fail(res, 409, 'ALREADY_BOOKED', 'This slot has already been booked');
     if (slot.scheduledAt <= Date.now()) return fail(res, 422, 'VALIDATION_ERROR', 'This slot is no longer available');
     amount = slot.price;
-    payload = { slotId: slot.id };
+    payload = { slotId: slot.id, bookingDetails: parsed.data.bookingDetails ?? null };
   } else {
     amount = parsed.data.amount;
     payload = { amount };

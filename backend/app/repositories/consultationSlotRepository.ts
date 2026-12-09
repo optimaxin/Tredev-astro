@@ -11,6 +11,7 @@ export interface ConsultationSlot {
   bookedByUserId: string | null;
   bookedAt: number | null;
   createdAt: number;
+  bookingDetails: Record<string, unknown> | null;
 }
 
 export interface MyConsultationSlot extends ConsultationSlot {
@@ -21,12 +22,14 @@ export interface MyConsultationSlot extends ConsultationSlot {
 interface SlotRow {
   id: string; astrologer_id: number; scheduled_at: string; duration_minutes: number; type: ConsultationType;
   price: string; booked_by_user_id: string | null; booked_at: string | null; created_at: string;
+  booking_details: Record<string, unknown> | null;
 }
 
 const fromRow = (r: SlotRow): ConsultationSlot => ({
   id: r.id, astrologerId: r.astrologer_id, scheduledAt: Number(r.scheduled_at), durationMinutes: r.duration_minutes,
   type: r.type, price: Number(r.price), bookedByUserId: r.booked_by_user_id,
   bookedAt: r.booked_at === null ? null : Number(r.booked_at), createdAt: Number(r.created_at),
+  bookingDetails: r.booking_details ?? null,
 });
 
 export async function listUpcomingSlots(astrologerId: number, now: number): Promise<ConsultationSlot[]> {
@@ -47,7 +50,7 @@ export async function findSlot(id: string): Promise<ConsultationSlot | undefined
   return row ? fromRow(row) : undefined;
 }
 
-export async function insertSlot(s: Omit<ConsultationSlot, 'bookedByUserId' | 'bookedAt'>): Promise<ConsultationSlot> {
+export async function insertSlot(s: Omit<ConsultationSlot, 'bookedByUserId' | 'bookedAt' | 'bookingDetails'>): Promise<ConsultationSlot> {
   const row = await queryOne<SlotRow>(
     `INSERT INTO consultation_slots (id, astrologer_id, scheduled_at, duration_minutes, type, price, created_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
@@ -67,11 +70,13 @@ export async function deleteUnbookedSlot(id: string): Promise<boolean> {
 // Atomic claim — the WHERE guards against two payments racing for the same
 // slot; only the first UPDATE finds it still unbooked and returns a row.
 // Callers (fulfillPayment) refund to wallet when this returns undefined.
-export async function claimSlot(id: string, userId: string, now: number): Promise<ConsultationSlot | undefined> {
+export async function claimSlot(
+  id: string, userId: string, now: number, bookingDetails: Record<string, unknown> | null = null
+): Promise<ConsultationSlot | undefined> {
   const row = await queryOne<SlotRow>(
-    `UPDATE consultation_slots SET booked_by_user_id = $2, booked_at = $3
+    `UPDATE consultation_slots SET booked_by_user_id = $2, booked_at = $3, booking_details = $4
      WHERE id = $1 AND booked_by_user_id IS NULL RETURNING *`,
-    [id, userId, now]
+    [id, userId, now, bookingDetails ? JSON.stringify(bookingDetails) : null]
   );
   return row ? fromRow(row) : undefined;
 }

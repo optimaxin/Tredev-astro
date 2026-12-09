@@ -57,13 +57,13 @@ function dataToForm(p: ApiRaghavData['profile']): ProfileForm {
   };
 }
 
-// A separate 'raghav' section (toggleable per staff account, unlike the
-// ADMIN-only Featured Astrologer panel that picks WHO this is) — content
-// management for whichever astrologer is currently Featured: their
-// profile/bio, a photo gallery, and their scheduled 1:1 "meetings" (the same
+// A separate 'raghav' section (toggleable per staff account) — content
+// management for Raghav's real astrologer account (resolved server-side by
+// his fixed email, see admin.routes.ts's requireRaghavAstrologerRow): his
+// profile/bio, a photo gallery, and his scheduled 1:1 "meetings" (the same
 // consultation_slots the Astrologers page's generic slot routes use, scoped
-// here automatically to the Featured astrologer so a 'raghav'-only staff
-// account never needs general astrologer-management access).
+// here automatically to Raghav so a 'raghav'-only staff account never needs
+// general astrologer-management access).
 export default function RaghavPage() {
   const { t, logAdminAction } = useAppContext();
   const [data, setData] = useState<ApiRaghavData | null>(null);
@@ -263,8 +263,7 @@ export default function RaghavPage() {
       <div className={styles.pageHeader}>
         <div className={styles.pageTitle}>{t('admin_sidebar_raghav')}</div>
         <div className={styles.pageSub}>
-          Manage the Featured Astrologer's own profile, photo gallery, and scheduled meetings. Who this is gets
-          picked separately in Admin's Featured Astrologer panel.
+          Manage Raghav's own profile, photo gallery, and scheduled meetings.
         </div>
       </div>
 
@@ -272,7 +271,7 @@ export default function RaghavPage() {
       {loadError && <p style={{ color: 'var(--adm-danger)', fontSize: '0.85rem' }}>{loadError}</p>}
 
       {!loading && !data && !loadError && (
-        <EmptyState title="No Featured Astrologer set yet" description="Ask an ADMIN to pick one in Featured Astrologer before managing their content here." />
+        <EmptyState title="Raghav's account hasn't been created yet" description="Create it in Admin → Astrologers with the email raghav@tredevaastro.com — this page will manage it automatically once it exists." />
       )}
 
       {data && profileForm && (
@@ -395,12 +394,22 @@ export default function RaghavPage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {data.slots.map(s => (
-                  <div key={s.id} className={styles.drawerField}>
-                    <span className={styles.drawerFieldLabel}>
-                      {formatDateTime(s.scheduledAt)} · {s.durationMinutes}min · {s.type} · ₹{s.price}
-                      {s.bookedByUserId && <span style={{ marginLeft: 8, color: 'var(--adm-success)' }}>Booked</span>}
-                    </span>
-                    <AdminButton variant="danger" onClick={() => handleDeleteSlot(s.id)}>Delete</AdminButton>
+                  <div key={s.id} style={{ display: 'flex', flexDirection: 'column' }}>
+                    <div className={styles.drawerField}>
+                      <span className={styles.drawerFieldLabel}>
+                        {formatDateTime(s.scheduledAt)} · {s.durationMinutes}min · {s.type} · ₹{s.price}
+                        {s.bookedByUserId && <span style={{ marginLeft: 8, color: 'var(--adm-success)' }}>Booked</span>}
+                      </span>
+                      <AdminButton variant="danger" onClick={() => handleDeleteSlot(s.id)}>Delete</AdminButton>
+                    </div>
+                    {s.bookingDetails && (
+                      <div style={{ fontSize: '0.78rem', color: 'var(--adm-text-muted)', padding: '2px 0 8px' }}>
+                        {s.bookingDetails.fullName} · {s.bookingDetails.gender} · DOB {s.bookingDetails.dob}
+                        {s.bookingDetails.timeUnknown ? ' (time unknown)' : s.bookingDetails.timeOfBirth ? ` ${s.bookingDetails.timeOfBirth}` : ''}
+                        {' · '}{s.bookingDetails.placeOfBirth} · WhatsApp {s.bookingDetails.whatsappNumber}
+                        {s.bookingDetails.email ? ` · ${s.bookingDetails.email}` : ''}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>

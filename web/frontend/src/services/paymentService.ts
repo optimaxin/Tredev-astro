@@ -34,7 +34,11 @@ export type ReportPurchaseIntent = { purpose: 'REPORT_PURCHASE'; reportId: numbe
 export type WalletRechargeIntent = { purpose: 'WALLET_RECHARGE'; amount: number };
 export type ConsultationIntent = { purpose: 'CONSULTATION'; astrologerId: number; category: string; type: 'chat' | 'voice' | 'video'; durationMinutes: number };
 export type ConsultationExtendIntent = { purpose: 'CONSULTATION_EXTEND'; consultationId: string; extraMinutes: number };
-export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string };
+export interface SlotBookingDetails {
+  fullName: string; gender: 'Male' | 'Female'; placeOfBirth: string; whatsappNumber: string;
+  dob: string; timeOfBirth?: string; timeUnknown?: boolean; email?: string;
+}
+export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string; bookingDetails?: SlotBookingDetails };
 export type PaymentIntent = StoreOrderIntent | ReportPurchaseIntent | WalletRechargeIntent | ConsultationIntent | ConsultationExtendIntent | SlotBookingIntent;
 
 export interface PaymentStatusResult {

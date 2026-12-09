@@ -4,6 +4,8 @@ import LocationAutocomplete from '../../components/LocationAutocomplete/Location
 import { COUNTRY_CODES, DEFAULT_COUNTRY, flagEmoji } from '../../data/countryCodes';
 import { validateRequiredEmail } from '../../utils/emailValidation';
 import { LockIcon, CheckCircleIcon, ClockIcon } from '../../components/Icons/Icons';
+import { paymentService, PaymentApiError, USER_CANCELLED, type PaymentStatusResult } from '../../services/paymentService';
+import type { ConsultationSlot } from '../../services/astrologerService';
 import styles from './RaghavCheckout.module.css';
 
 export interface CheckoutSelection {
@@ -30,8 +32,27 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigi
 
 type Errors = Partial<Record<'name' | 'gender' | 'place' | 'phone' | 'dob' | 'time' | 'email', string>>;
 
-export default function RaghavCheckout({ astroName, selection, onBack }: { astroName: string; selection: CheckoutSelection; onBack: () => void }) {
+const TYPE_LABEL: Record<ConsultationSlot['type'], string> = { chat: 'Live Chat', voice: 'Voice Call', video: 'Video' };
+
+function slotToSelection(slot: ConsultationSlot): CheckoutSelection {
+  return { title: `${TYPE_LABEL[slot.type]} Consultation`, mode: '', duration: `${slot.durationMinutes} Min`, price: slot.price };
+}
+
+export default function RaghavCheckout({
+  astroName, selection, slot, onBack, onPaid,
+}: {
+  astroName: string; onBack: () => void;
+  // Placeholder-pricing mode (no real slot yet — see RaghavBookingPage's
+  // isPlaceholder branch): nothing to actually pay for, so Pay Now just
+  // shows the "not live yet" notice below.
+  selection?: CheckoutSelection;
+  // Real-slot mode: a real, payable ConsultationSlot — Pay Now charges this
+  // via Razorpay and books it. onPaid is required in this mode.
+  slot?: ConsultationSlot;
+  onPaid?: (result: PaymentStatusResult) => void;
+}) {
   const { currentUser, setPage } = useAppContext();
+  const summary = selection ?? slotToSelection(slot!);
   const [name, setName] = React.useState(currentUser?.name ?? '');
   const [gender, setGender] = React.useState<'Male' | 'Female' | ''>('');
   const [place, setPlace] = React.useState(currentUser?.birthPlace ?? '');
@@ -45,20 +66,22 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
   const [email, setEmail] = React.useState(currentUser?.email ?? '');
   const [errors, setErrors] = React.useState<Errors>({});
   const [notice, setNotice] = React.useState(false);
+  const [paying, setPaying] = React.useState(false);
+  const [payError, setPayError] = React.useState('');
 
   const [couponInput, setCouponInput] = React.useState('');
   const [coupon, setCoupon] = React.useState<Coupon | null>(null);
   const [couponMsg, setCouponMsg] = React.useState('');
 
-  const discount = coupon ? couponDiscount(coupon, selection.price) : 0;
-  const total = Math.max(selection.price - discount, 0);
+  const discount = coupon ? couponDiscount(coupon, summary.price) : 0;
+  const total = Math.max(summary.price - discount, 0);
 
   const applyCoupon = (raw: string) => {
     const code = raw.trim().toUpperCase();
     if (!code) { setCouponMsg('Enter a coupon code.'); return; }
     const found = COUPONS.find(c => c.code === code);
     if (!found) { setCoupon(null); setCouponMsg('This coupon code is not valid.'); return; }
-    if (couponDiscount(found, selection.price) === 0) { setCoupon(null); setCouponMsg('This coupon does not apply to this order.'); return; }
+    if (couponDiscount(found, summary.price) === 0) { setCoupon(null); setCouponMsg('This coupon does not apply to this order.'); return; }
     setCoupon(found);
     setCouponInput(found.code);
     setCouponMsg(`${found.code} applied.`);
@@ -84,7 +107,7 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
     return e;
   };
 
-  const handlePay = () => {
+  const handlePay = async () => {
     const e = validate();
     setErrors(e);
     if (Object.keys(e).length > 0) {
@@ -92,9 +115,40 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
       requestAnimationFrame(() => document.querySelector('[data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
-    // Details are valid. No payment can run from here yet — see the notice.
-    setNotice(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!slot) {
+      // Placeholder-pricing mode — no real slot exists to pay for yet.
+      setNotice(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const country = COUNTRY_CODES.find(c => c.iso2 === dialIso) ?? DEFAULT_COUNTRY;
+    setPaying(true);
+    setPayError('');
+    try {
+      const result = await paymentService.pay({
+        purpose: 'SLOT_BOOKING',
+        slotId: slot.id,
+        bookingDetails: {
+          fullName: name.trim(),
+          gender: gender as 'Male' | 'Female',
+          placeOfBirth: place.trim(),
+          whatsappNumber: `+${country.dialCode} ${phone.trim()}`,
+          dob,
+          timeOfBirth: timeUnknown ? undefined : `${time.trim()} ${ampm}`,
+          timeUnknown,
+          email: email.trim() || undefined,
+        },
+      });
+      onPaid?.(result);
+    } catch (err) {
+      if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
+        setPayError('Payment cancelled.');
+      } else {
+        setPayError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
+      setPaying(false);
+    }
   };
 
   const field = (key: keyof Errors) => ({ 'data-invalid': errors[key] ? 'true' : undefined });
@@ -112,6 +166,9 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
             Online payment for consultations with {astroName} isn't live yet, so nothing has been charged and your details were not saved.
             We'll open booking here as soon as it is.
           </div>
+        )}
+        {payError && (
+          <div className={styles.notice} role="status">{payError}</div>
         )}
 
         <div className={styles.grid}>
@@ -232,8 +289,8 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
 
             <div className={styles.card} style={{ padding: 'var(--space-5)' }}>
               <div className={styles.sideTitle}>Payment Summary</div>
-              <div className={styles.summaryChip}>{selection.title} · {selection.mode} · {selection.duration}</div>
-              <div className={styles.sumRow}><span>Package price</span><strong>{inr(selection.price)}</strong></div>
+              <div className={styles.summaryChip}>{summary.title}{summary.mode ? ` · ${summary.mode}` : ''} · {summary.duration}</div>
+              <div className={styles.sumRow}><span>Package price</span><strong>{inr(summary.price)}</strong></div>
               {discount > 0 && <div className={styles.sumRow}><span>Coupon ({coupon?.code})</span><strong>− {inr(discount)}</strong></div>}
               <div className={styles.total}><span>Total Payable</span><strong>{inr(total)}</strong></div>
             </div>
@@ -242,7 +299,7 @@ export default function RaghavCheckout({ astroName, selection, onBack }: { astro
       </div>
 
       <div className={styles.payBar}>
-        <button className={styles.payBtn} onClick={handlePay}>Pay now · {inr(total)} →</button>
+        <button className={styles.payBtn} disabled={paying} onClick={handlePay}>{paying ? 'Redirecting…' : `Pay now · ${inr(total)} →`}</button>
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ import { useAppContext } from '../../context/AppContext';
 import { useAstrologer, useFeaturedAstrologerId } from '../../hooks/useAstrologer';
 import { astrologerService } from '../../services/astrologerService';
 import type { AstrologerPhoto, ConsultationSlot, MyConsultationSlot, MyMeetingRequest, UiAstrologer } from '../../services/astrologerService';
-import { paymentService, PaymentApiError, USER_CANCELLED } from '../../services/paymentService';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
 import {
   ClockIcon, AcharyaIcon, CheckCircleIcon, LockIcon, ChatBubbleIcon, PhoneCallIcon, VideoCameraIcon,
@@ -113,11 +112,12 @@ function buildFaq(name: string): { q: string; a: string }[] {
   ];
 }
 
-// Shown when no real astrologer is set as Featured yet (see
-// FeaturedAstrologerPage.tsx) — a placeholder presentation of the page so
-// the site isn't just a blank "not available" message while a real account
-// is being set up. Swap these details for the real ones once that account
-// exists (Admin → Astrologers → Featured Astrologer picks it up automatically).
+// Shown when Raghav's real account doesn't exist yet (see
+// Admin → Astrologers → Add Astrologer, email raghav@tredevaastro.com) — a
+// placeholder presentation of the page so the site isn't just a blank
+// "not available" message while that account is being set up. Swap these
+// details for the real ones once that account exists (the public site picks
+// it up automatically).
 const PLACEHOLDER_ASTROLOGER: UiAstrologer = {
   id: -1,
   name: 'Acharya Raghavendra',
@@ -402,15 +402,14 @@ function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean
 
 export default function RaghavBookingPage() {
   const { isLoggedIn, setShowLoginModal, setPendingAction, setPage, confirmPaymentResult } = useAppContext();
-  // The site's current Featured/Celebrity Astrologer — admin-configurable
-  // (see FeaturedAstrologerPage.tsx), not a hardcoded id. undefined = still
-  // loading which astrologer that is; null = none is currently set.
+  // Raghav's real astrologer id, resolved server-side by his fixed account
+  // email (see astrologerRepository.ts's RAGHAV_ASTROLOGER_EMAIL). undefined
+  // = still loading; null = his account doesn't exist yet.
   const featuredId = useFeaturedAstrologerId();
   const { astrologer, loading: profileLoading, notFound } = useAstrologer(featuredId);
   const [slots, setSlots] = React.useState<ConsultationSlot[] | null>(null);
   const [mySlots, setMySlots] = React.useState<MyConsultationSlot[] | null>(null);
   const [selected, setSelected] = React.useState<ConsultationSlot | null>(null);
-  const [booking, setBooking] = React.useState(false);
   const [bookError, setBookError] = React.useState('');
   // All FAQ answers are visible by default; clicking a question collapses it.
   const [closedFaq, setClosedFaq] = React.useState<Set<number>>(() => new Set());
@@ -530,25 +529,6 @@ export default function RaghavBookingPage() {
     openBooking(slot);
   };
 
-  const confirmAndPay = async () => {
-    if (!selected) return;
-    setBooking(true);
-    setBookError('');
-    try {
-      const result = await paymentService.pay({ purpose: 'SLOT_BOOKING', slotId: selected.id });
-      confirmPaymentResult(result);
-      setSelected(null);
-    } catch (e) {
-      if (e instanceof PaymentApiError && e.code === USER_CANCELLED) {
-        setBookError('Payment cancelled.');
-      } else {
-        setBookError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
-      }
-    } finally {
-      setBooking(false);
-    }
-  };
-
   if (featuredId === undefined || profileLoading) {
     return <div className={`${pageStyles.pageWrapper} ${pageStyles.darkPage}`} style={{ textAlign: 'center', padding: '140px 20px' }}>Loading…</div>;
   }
@@ -562,6 +542,17 @@ export default function RaghavBookingPage() {
 
   if (checkout) {
     return <RaghavCheckout astroName={astro.name} selection={checkout} onBack={() => setCheckout(null)} />;
+  }
+
+  if (selected) {
+    return (
+      <RaghavCheckout
+        astroName={astro.name}
+        slot={selected}
+        onBack={() => setSelected(null)}
+        onPaid={result => { confirmPaymentResult(result); setSelected(null); }}
+      />
+    );
   }
 
   const openSlots = (slots ?? []).filter(s => !s.isBooked);
@@ -743,6 +734,7 @@ export default function RaghavBookingPage() {
             initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
           >
             <h3 className={pageStyles.contentSectionTitle}>Your Meeting Requests</h3>
+            {bookError && <p style={{ color: '#c0392b', fontSize: 'var(--text-sm)', marginTop: 'var(--space-3)' }}>{bookError}</p>}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
               {myRequestsWithRaghav.map(r => {
                 const { day, time } = formatSlotTime(r.requestedAt);
@@ -1000,38 +992,6 @@ export default function RaghavBookingPage() {
                   </div>
                 </>
               )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Booking confirmation panel */}
-      <AnimatePresence>
-        {selected && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-4)' }}
-            onClick={() => !booking && setSelected(null)}
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }}
-              style={{ background: 'var(--surface)', borderRadius: 'var(--radius-xl)', maxWidth: '420px', width: '100%', padding: 'var(--space-6)' }}
-              onClick={e => e.stopPropagation()}
-            >
-              <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)', marginBottom: 'var(--space-4)' }}>Confirm Your Booking</h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                <div>With <strong style={{ color: 'var(--text-primary)' }}>{astro.name}</strong></div>
-                <div>{formatSlotTime(selected.scheduledAt).day} at {formatSlotTime(selected.scheduledAt).time}</div>
-                <div>{TYPE_META[selected.type].label} · {selected.durationMinutes} minutes</div>
-                <div style={{ fontSize: 'var(--text-lg)', color: 'var(--gold-primary)', marginTop: 'var(--space-2)' }}>₹{selected.price}</div>
-              </div>
-              {bookError && <p style={{ color: '#c0392b', fontSize: 'var(--text-sm)', marginTop: 'var(--space-3)' }}>{bookError}</p>}
-              <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-5)' }}>
-                <button className="btn btn-gold" style={{ flex: 1 }} disabled={booking} onClick={confirmAndPay}>
-                  {booking ? 'Redirecting…' : `Pay ₹${selected.price} & Book`}
-                </button>
-                <button className="btn" disabled={booking} onClick={() => setSelected(null)}>Cancel</button>
-              </div>
             </motion.div>
           </motion.div>
         )}

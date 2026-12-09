@@ -116,8 +116,9 @@ export function renderInvoiceEmailHtml(opts: {
   walletBalance: number;
   previousWalletBalance?: number;
   siteOrigin: string;
+  intro?: string;
 }): string {
-  const { toName, title, invoiceId, dateStr, lines, total, walletBalance, previousWalletBalance } = opts;
+  const { toName, title, invoiceId, dateStr, lines, total, walletBalance, previousWalletBalance, intro } = opts;
   const rows = lines.map(l => `
     <tr>
       <td style="padding:8px 0;border-bottom:1px solid #e5e0d8;">${escapeHtml(l.label)}</td>
@@ -134,7 +135,7 @@ export function renderInvoiceEmailHtml(opts: {
       </div>
       <h2 style="font-size:1.1rem;margin:0 0 4px;">Invoice — ${escapeHtml(title)}</h2>
       <div style="font-size:0.8rem;color:#68717A;margin-bottom:20px;">Invoice #${escapeHtml(invoiceId)} &middot; ${escapeHtml(dateStr)}</div>
-      <p style="margin:0 0 16px;font-size:0.95rem;">Dear ${escapeHtml(toName)}, thank you for your payment. Here is your invoice:</p>
+      <p style="margin:0 0 16px;font-size:0.95rem;">${intro ? escapeHtml(intro) : `Dear ${escapeHtml(toName)}, thank you for your payment. Here is your invoice:`}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:0.9rem;margin-bottom:8px;">
         ${rows}
         <tr><td style="padding:12px 0 4px;font-weight:700;font-size:1rem;">Total Paid</td><td style="padding:12px 0 4px;text-align:right;font-weight:700;font-size:1rem;">₹${total.toLocaleString('en-IN')}</td></tr>

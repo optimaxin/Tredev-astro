@@ -36,6 +36,7 @@ interface ConsultationExtendPayload {
 
 interface SlotBookingPayload {
   slotId: string;
+  bookingDetails?: Record<string, unknown> | null;
 }
 
 // Called once a payment has actually flipped CREATED -> PAID (see
@@ -168,17 +169,20 @@ export async function fulfillPayment(payment: PaymentRow): Promise<void> {
       // created and now. claimSlot's UPDATE...WHERE booked_by_user_id IS
       // NULL is the atomic guard; losing that race means a refund, not a
       // silently-kept charge for a slot this user doesn't actually have.
-      const claimed = await claimSlot(p.slotId, payment.user_id, Date.now());
+      const claimed = await claimSlot(p.slotId, payment.user_id, Date.now(), p.bookingDetails ?? null);
       if (!claimed) { await creditWallet(payment.user_id, payment.amount); return; }
       const slotUser = await findUserById(payment.user_id);
       if (slotUser) {
+        const astro = await findAstrologerById(claimed.astrologerId);
+        const dateStr = new Date(claimed.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
         await sendInvoiceEmail({
           user: { email: slotUser.email, name: slotUser.name },
-          title: 'Slot Booking',
+          title: `Appointment Confirmed — ${astro?.name ?? 'Astrologer'}`,
           invoiceId: payment.id,
-          lines: [{ label: 'Consultation slot booking', amount: payment.amount }],
+          lines: [{ label: `${claimed.type} consultation with ${astro?.name ?? 'Astrologer'} (${claimed.durationMinutes} min)`, amount: payment.amount }],
           total: payment.amount,
           walletBalance: slotUser.wallet_balance,
+          intro: `Dear ${slotUser.name}, congratulations! Your appointment with ${astro?.name ?? 'the astrologer'} on ${dateStr} has been booked.`,
         });
       }
       return;

@@ -98,6 +98,10 @@ export interface ApiRaghavSlot {
   bookedByUserId: string | null;
   bookedAt: number | null;
   createdAt: number;
+  bookingDetails: {
+    fullName: string; gender: 'Male' | 'Female'; placeOfBirth: string; whatsappNumber: string;
+    dob: string; timeOfBirth?: string; timeUnknown?: boolean; email?: string;
+  } | null;
 }
 
 // The public-shaped profile (GET /raghav returns toPublicAstrologerProfile,
@@ -197,11 +201,6 @@ export const ADMIN_SECTIONS = [
   'overview', 'applications', 'astrologers', 'users', 'consultations', 'reports', 'orders', 'pricing', 'blog', 'shlok', 'notifications', 'audit', 'tokens', 'evaluation', 'settings', 'call-recordings', 'banners', 'pooja', 'emails', 'leads', 'content', 'raghav',
 ] as const;
 export type AdminSectionKey = typeof ADMIN_SECTIONS[number];
-
-export interface ApiFeaturedAstrologer {
-  astrologerId: number | null;
-  astrologerName: string | null;
-}
 
 export interface ApiAuditEntry {
   id: string;
@@ -871,12 +870,6 @@ export const adminService = {
     request<{ ok: boolean }>(`/content/${encodeURIComponent(key)}`, { method: 'PUT', body: JSON.stringify({ value }) }),
   resetContentOverride: (key: string) =>
     request<{ ok: boolean }>(`/content/${encodeURIComponent(key)}`, { method: 'DELETE' }),
-
-  // ADMIN-only (see admin.routes.ts's adminOnly gate, not requireSection) —
-  // never toggleable for STAFF, same precedent as the Staff section itself.
-  getFeaturedAstrologer: () => request<ApiFeaturedAstrologer>('/featured-astrologer'),
-  setFeaturedAstrologer: (astrologerId: number | null) =>
-    request<ApiFeaturedAstrologer>('/featured-astrologer', { method: 'PATCH', body: JSON.stringify({ astrologerId }) }),
 
   listStaff: () => request<ApiStaffMember[]>('/staff'),
   addStaffMember: (name: string, email: string, password: string, role: 'STAFF' | 'ADMIN') =>
