@@ -12,6 +12,11 @@ import {
 } from '../../components/Icons/Icons';
 import type { IconProps } from '../../components/Icons/Icons';
 import pageStyles from '../PageRenderer.module.css';
+import { PillGroup, MODE_OPTIONS, DURATION_OPTIONS, PRICE_TABLE } from './RaghavPricingOptions';
+import type { Mode, Duration } from './RaghavPricingOptions';
+import RaghavCheckout from './RaghavCheckout';
+import SpotlightMarquee from './SpotlightMarquee';
+import type { CheckoutSelection } from './RaghavCheckout';
 
 // A dedicated page for one specific astrologer's real, pay-up-front
 // scheduled slots — distinct from the generic ConsultationBookingPage's
@@ -196,10 +201,14 @@ function SlotList({ dayGroups, onPick }: { dayGroups: { day: string; slots: Cons
 // real ConsultationSlot does — so placeholder mode gets the same visual
 // instead of a bare text box, with no fabricated numbers).
 function PricingCard({
-  astro, type, info, durationLabel, price, footerNote, onBook, variant = 'standard',
+  astro, type, info, durationLabel, price, footerNote, onBook, variant = 'standard', selectable = false,
 }: {
+  // Placeholder mode: shows Mode + Duration pills and
+  // prices from RaghavPricingOptions' PRICE_TABLE. Real-slot cards keep their
+  // fixed duration/price straight from the backend.
+  selectable?: boolean;
   astro: UiAstrologer; type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] };
-  durationLabel: string; price: number; footerNote: string; onBook: () => void;
+  durationLabel: string; price: number; footerNote: string; onBook: (sel?: { mode: string; duration: string; price: number }) => void;
   // 'photo' = the wide, image-led card (used for the one format that gets
   // the "feature slot" in the bento layout) — big portrait up top instead
   // of a small avatar, "Price Starting from" + "Consult Now" instead of a
@@ -207,6 +216,10 @@ function PricingCard({
   variant?: 'standard' | 'photo';
 }) {
   const TypeIcon = TYPE_META[type].Icon;
+  const [mode, setMode] = React.useState<Mode>('Normal');
+  const [duration, setDuration] = React.useState<Duration>('30 Min');
+  const priceRow = PRICE_TABLE[type];
+  const shownPrice = selectable && priceRow ? priceRow[mode][duration] : price;
 
   if (variant === 'photo') {
     return (
@@ -235,11 +248,20 @@ function PricingCard({
               </li>
             ))}
           </ul>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}>Consultation Details:</div>
+          {selectable ? (
+            <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', marginTop: 'var(--space-4)', marginBottom: 'var(--space-3)' }}>
+              <PillGroup label="Mode" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+              <PillGroup label="Duration" options={DURATION_OPTIONS} value={duration} onChange={setDuration} />
+            </div>
+          ) : (
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}>Consultation Details:</div>
+          )}
           <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
-              <ClockIcon size={13} /> {durationLabel}
-            </span>
+            {!selectable && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
+                <ClockIcon size={13} /> {durationLabel}
+              </span>
+            )}
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
               <TypeIcon size={13} /> {TYPE_META[type].label}
             </span>
@@ -247,13 +269,13 @@ function PricingCard({
           <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
             <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Price Starting From</div>
-              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>₹{price.toLocaleString('en-IN')}</div>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{selectable ? 'Price' : 'Price Starting From'}</div>
+              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>₹{shownPrice.toLocaleString('en-IN')}</div>
             </div>
             <motion.button
               className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
               whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-              onClick={onBook}
+              onClick={() => onBook(selectable ? { mode, duration, price: shownPrice } : undefined)}
             >
               Consult Now
             </motion.button>
@@ -277,10 +299,17 @@ function PricingCard({
       <div style={{ height: '2px', background: 'var(--gold-primary)', opacity: 0.35, margin: 'var(--space-4) 0' }} />
       <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
       <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', margin: 'var(--space-5) 0' }}>
-        <div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
-          <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{durationLabel}</span>
-        </div>
+        {selectable && priceRow ? (
+          <>
+            <PillGroup label="Mode" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+            <PillGroup label="Duration" options={DURATION_OPTIONS} value={duration} onChange={setDuration} />
+          </>
+        ) : (
+          <div>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
+            <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{durationLabel}</span>
+          </div>
+        )}
         <div>
           <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Consultation Type:</div>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
@@ -299,11 +328,11 @@ function PricingCard({
       </ul>
       <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
-        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{price.toLocaleString('en-IN')}</div>
+        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{shownPrice.toLocaleString('en-IN')}</div>
         <motion.button
           className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
           whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-          onClick={onBook}
+          onClick={() => onBook(selectable ? { mode, duration, price: shownPrice } : undefined)}
         >
           Book Now
         </motion.button>
@@ -318,24 +347,25 @@ function PricingCard({
 // reference page, instead of 3 identical boxes in a row. Falls back to an
 // even row when fewer than 3 formats currently have anything to show.
 function ConsultationGrid({
-  astro, cards, onBook,
+  astro, cards, onBook, selectable = false,
 }: {
+  selectable?: boolean;
   astro: UiAstrologer;
   cards: { type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] }; durationLabel: string; price: number; footerNote: string }[];
-  onBook: (type: string) => void;
+  onBook: (type: string, sel?: { mode: string; duration: string; price: number }) => void;
 }) {
   if (cards.length === 3) {
     const [a, b, c] = cards;
     return (
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto auto', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
         <div style={{ gridColumn: 1, gridRow: 1 }}>
-          <PricingCard astro={astro} type={a.type} info={a.info} durationLabel={a.durationLabel} price={a.price} footerNote={a.footerNote} onBook={() => onBook(a.type)} />
+          <PricingCard astro={astro} type={a.type} info={a.info} durationLabel={a.durationLabel} price={a.price} footerNote={a.footerNote} onBook={sel => onBook(a.type, sel)} selectable={selectable} />
         </div>
         <div style={{ gridColumn: 1, gridRow: 2 }}>
-          <PricingCard astro={astro} type={b.type} info={b.info} durationLabel={b.durationLabel} price={b.price} footerNote={b.footerNote} onBook={() => onBook(b.type)} />
+          <PricingCard astro={astro} type={b.type} info={b.info} durationLabel={b.durationLabel} price={b.price} footerNote={b.footerNote} onBook={sel => onBook(b.type, sel)} selectable={selectable} />
         </div>
         <div style={{ gridColumn: 2, gridRow: '1 / span 2' }}>
-          <PricingCard astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={() => onBook(c.type)} variant="photo" />
+          <PricingCard astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={sel => onBook(c.type, sel)} variant="photo" selectable={selectable} />
         </div>
       </div>
     );
@@ -343,7 +373,7 @@ function ConsultationGrid({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
       {cards.map(c => (
-        <PricingCard key={c.type} astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={() => onBook(c.type)} />
+        <PricingCard key={c.type} astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={sel => onBook(c.type, sel)} selectable={selectable} />
       ))}
     </div>
   );
@@ -382,7 +412,8 @@ export default function RaghavBookingPage() {
   const [selected, setSelected] = React.useState<ConsultationSlot | null>(null);
   const [booking, setBooking] = React.useState(false);
   const [bookError, setBookError] = React.useState('');
-  const [openFaq, setOpenFaq] = React.useState<number | null>(0);
+  // All FAQ answers are visible by default; clicking a question collapses it.
+  const [closedFaq, setClosedFaq] = React.useState<Set<number>>(() => new Set());
   // The dedicated "pick a slot" window — opened by the hero CTA and the
   // problem-category cards, instead of just scrolling to the inline
   // Available Slots section further down the page.
@@ -393,6 +424,8 @@ export default function RaghavBookingPage() {
   // every format.
   const [typeFilter, setTypeFilter] = React.useState<string | null>(null);
   const [photos, setPhotos] = React.useState<AstrologerPhoto[] | null>(null);
+  // Set when someone hits Book Now / Consult Now on a placeholder-mode card — shows the checkout screen.
+  const [checkout, setCheckout] = React.useState<CheckoutSelection | null>(null);
 
   // Request-a-custom-time flow — shown inside the booking window when
   // nothing in the pre-made slot list works for the user. Goes to staff for
@@ -527,6 +560,10 @@ export default function RaghavBookingPage() {
   const isPlaceholder = notFound || !astrologer;
   const astro = astrologer ?? PLACEHOLDER_ASTROLOGER;
 
+  if (checkout) {
+    return <RaghavCheckout astroName={astro.name} selection={checkout} onBack={() => setCheckout(null)} />;
+  }
+
   const openSlots = (slots ?? []).filter(s => !s.isBooked);
   const dayGroups = groupByDay(typeFilter ? openSlots.filter(s => s.type === typeFilter) : openSlots);
   // One card per format that actually has an open slot right now — price/
@@ -585,7 +622,11 @@ export default function RaghavBookingPage() {
                 className="btn btn-gold"
                 style={{ marginTop: 'var(--space-6)' }}
                 whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-                onClick={() => openBookingWindow()}
+                onClick={() => {
+                  const el = document.getElementById('raghav-slots');
+                  // Offset clears the floating nav so the section heading isn't tucked under it.
+                  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
+                }}
               >
                 Schedule a Session →
               </motion.button>
@@ -593,19 +634,35 @@ export default function RaghavBookingPage() {
 
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.1 }}
-              style={{ flex: '0 0 auto', width: '200px', height: '200px', borderRadius: '50%', position: 'relative', margin: '0 auto' }}
+              style={{ flex: '0 0 auto', width: '380px', maxWidth: '100%', aspectRatio: '369 / 388', position: 'relative', margin: '0 auto', alignSelf: 'flex-end', marginBottom: 'calc(var(--space-10) * -1)' }}
             >
-              <motion.div
-                animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
-                style={{ position: 'absolute', inset: '-14px', borderRadius: '50%', background: 'conic-gradient(from 0deg, var(--gold-primary), transparent 30%, transparent 70%, var(--gold-primary))', opacity: 0.5 }}
-              />
-              <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', overflow: 'hidden', background: 'rgba(255,255,255,0.08)', border: '3px solid rgba(255,255,255,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                {astro.avatar ? (
-                  <img src={astro.avatar} alt={astro.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                ) : (
-                  <span style={{ fontFamily: 'var(--font-serif)', fontSize: '4rem', color: 'var(--gold-primary)' }}>{astro.name.charAt(0)}</span>
-                )}
+              {/* Rotating chakra halo behind Raghav's head only */}
+              <div style={{ position: 'absolute', left: '51%', top: '31%', width: '62%', aspectRatio: '1', transform: 'translate(-50%, -50%)', pointerEvents: 'none' }}>
+              <motion.svg
+                viewBox="-100 -100 200 200" aria-hidden="true"
+                animate={{ rotate: 360 }} transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+                style={{ width: '100%', height: '100%', display: 'block' }}
+              >
+                <g fill="none" stroke="#e0a83a" strokeLinecap="round">
+                  <circle r="96" strokeWidth="1.2" opacity="0.7" />
+                  <circle r="88" strokeWidth="0.6" opacity="0.5" strokeDasharray="1.5 3.5" />
+                  <circle r="62" strokeWidth="1" opacity="0.6" />
+                  <circle r="18" strokeWidth="1.2" opacity="0.7" />
+                  {Array.from({ length: 24 }).map((_, i) => (
+                    <g key={i} transform={`rotate(${i * 15})`}>
+                      <line x1="0" y1="-18" x2="0" y2="-62" strokeWidth="0.9" opacity="0.65" />
+                      <circle cx="0" cy="-92" r="2" fill="#e0a83a" stroke="none" opacity="0.8" />
+                      <path d="M-5 -62 Q0 -76 5 -62" strokeWidth="0.8" opacity="0.6" />
+                    </g>
+                  ))}
+                </g>
+              </motion.svg>
               </div>
+              {/* Background-removed portrait, sitting flush on the hero's bottom edge */}
+              <img
+                src="/images/raghav/raghav-hero-cutout.png" alt={astro.name}
+                style={{ position: 'relative', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom', display: 'block' }}
+              />
             </motion.div>
           </div>
         </div>
@@ -636,24 +693,15 @@ export default function RaghavBookingPage() {
           <h3 className={pageStyles.contentSectionTitle}>What Would You Like Clarity On?</h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
             {PROBLEM_CATEGORIES.map(p => (
-              <motion.div
-                key={p.title}
-                whileHover={{ y: -4, boxShadow: '0 10px 24px rgba(0,0,0,0.12)' }}
-                whileTap={{ scale: 0.98 }}
-                style={{ ...card, padding: 0, overflow: 'hidden', cursor: 'pointer' }}
-                onClick={() => openBookingWindow()}
-                role="button"
-                tabIndex={0}
-              >
+              <div key={p.title} style={{ ...card, padding: 0, overflow: 'hidden' }}>
                 <div style={{ height: '110px', background: p.gradient, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <p.Icon size={34} style={{ color: '#fff' }} />
                 </div>
                 <div style={{ padding: 'var(--space-5)' }}>
                   <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>{p.title}</div>
                   <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', marginTop: 'var(--space-2)', lineHeight: 1.5 }}>{p.body}</p>
-                  <span style={{ display: 'inline-block', marginTop: 'var(--space-3)', fontSize: 'var(--text-xs)', color: 'var(--gold-primary)' }}>Book for this →</span>
                 </div>
-              </motion.div>
+              </div>
             ))}
           </div>
         </motion.div>
@@ -743,7 +791,12 @@ export default function RaghavBookingPage() {
                 price: type === 'chat' ? astro.price : type === 'voice' ? astro.callPrice : astro.videoPrice,
                 footerNote: "Opens once this astrologer's account is set up",
               }))}
-              onBook={type => openBookingWindow(type)}
+              onBook={(type, sel) => {
+                if (!sel) { openBookingWindow(type); return; }
+                setCheckout({ title: TYPE_CARD_INFO[type].title, ...sel });
+                window.scrollTo({ top: 0 });
+              }}
+              selectable
             />
           ) : slots === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
@@ -788,39 +841,14 @@ export default function RaghavBookingPage() {
         {/* Spotlight — a photo gallery staff push from Admin → Raghav →
             Photos (see astrologerPhotoRepository.ts); falls back to a fixed
             placeholder set until any are pushed, same convention as
-            PLACEHOLDER_ASTROLOGER above. A bento-style grid (varied tile
-            sizes, a slight fixed rotation per tile that straightens on
-            hover) instead of a flat uniform grid — reads as a scattered
-            pinboard of real moments, not a stock photo strip. */}
+            PLACEHOLDER_ASTROLOGER above. Shown as a continuously sliding
+            horizontal strip (see SpotlightMarquee) that pauses on hover. */}
         <motion.div
           style={{ marginBottom: 'var(--space-10)' }}
           initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.55 }}
         >
           <h3 className={pageStyles.contentSectionTitle}>Spotlight</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gridAutoRows: '150px', gap: 'var(--space-4)', marginTop: 'var(--space-5)' }}>
-            {(photos && photos.length > 0 ? photos.map(p => p.url) : PLACEHOLDER_PHOTOS).map((url, i) => {
-              const big = i % 5 === 0;
-              const rotation = [-3, 2.5, -2, 3, -1.5][i % 5];
-              return (
-                <motion.div
-                  key={url + i}
-                  style={{
-                    gridColumn: big ? 'span 2' : 'span 1',
-                    gridRow: big ? 'span 2' : 'span 1',
-                    borderRadius: 'var(--radius-lg)',
-                    overflow: 'hidden',
-                    boxShadow: '0 8px 22px rgba(0,0,0,0.14)',
-                    cursor: 'pointer',
-                  }}
-                  initial={{ rotate: rotation }}
-                  whileHover={{ scale: 1.05, rotate: 0, boxShadow: '0 16px 34px rgba(0,0,0,0.22)', zIndex: 2 }}
-                  transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-                >
-                  <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} loading="lazy" />
-                </motion.div>
-              );
-            })}
-          </div>
+          <SpotlightMarquee urls={photos && photos.length > 0 ? photos.map(p => p.url) : PLACEHOLDER_PHOTOS} />
         </motion.div>
 
         {/* Reviews — real ones once the astrologer has them; a generic
@@ -852,7 +880,7 @@ export default function RaghavBookingPage() {
           <h3 className={pageStyles.contentSectionTitle}>Frequently Asked Questions</h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)', marginTop: 'var(--space-4)' }}>
             {faq.map((f, i) => (
-              <FaqItem key={f.q} q={f.q} a={f.a} open={openFaq === i} onToggle={() => setOpenFaq(openFaq === i ? null : i)} />
+              <FaqItem key={f.q} q={f.q} a={f.a} open={!closedFaq.has(i)} onToggle={() => setClosedFaq(prev => { const next = new Set(prev); if (next.has(i)) next.delete(i); else next.add(i); return next; })} />
             ))}
           </div>
         </motion.div>

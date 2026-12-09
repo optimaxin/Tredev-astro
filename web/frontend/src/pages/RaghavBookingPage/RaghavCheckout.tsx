@@ -1,0 +1,249 @@
+import React from 'react';
+import { useAppContext } from '../../context/AppContext';
+import LocationAutocomplete from '../../components/LocationAutocomplete/LocationAutocomplete';
+import { COUNTRY_CODES, DEFAULT_COUNTRY, flagEmoji } from '../../data/countryCodes';
+import { validateRequiredEmail } from '../../utils/emailValidation';
+import { LockIcon, CheckCircleIcon, ClockIcon } from '../../components/Icons/Icons';
+import styles from './RaghavCheckout.module.css';
+
+export interface CheckoutSelection {
+  title: string;      // e.g. "Live Chat Consultation"
+  mode: string;       // Normal | Urgent
+  duration: string;   // 30 Min | 1 Hour
+  price: number;      // ₹
+}
+
+// Coupons offered on this screen. EMPTY ON PURPOSE: there is no coupon system
+// in the backend yet, so nothing is invented here. Add real ones as
+// { code, description, percentOff, maxOff?, minOrder? } once they exist —
+// and the backend must re-verify the discount before charging anything.
+interface Coupon { code: string; description: string; percentOff: number; maxOff?: number; minOrder?: number }
+const COUPONS: Coupon[] = [];
+
+function couponDiscount(c: Coupon, price: number): number {
+  if (c.minOrder && price < c.minOrder) return 0;
+  const raw = Math.round((price * c.percentOff) / 100);
+  return c.maxOff ? Math.min(raw, c.maxOff) : raw;
+}
+
+const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+type Errors = Partial<Record<'name' | 'gender' | 'place' | 'phone' | 'dob' | 'time' | 'email', string>>;
+
+export default function RaghavCheckout({ astroName, selection, onBack }: { astroName: string; selection: CheckoutSelection; onBack: () => void }) {
+  const { currentUser, setPage } = useAppContext();
+  const [name, setName] = React.useState(currentUser?.name ?? '');
+  const [gender, setGender] = React.useState<'Male' | 'Female' | ''>('');
+  const [place, setPlace] = React.useState(currentUser?.birthPlace ?? '');
+  const [placePicked, setPlacePicked] = React.useState(false);
+  const [dialIso, setDialIso] = React.useState(DEFAULT_COUNTRY.iso2);
+  const [phone, setPhone] = React.useState('');
+  const [dob, setDob] = React.useState('');
+  const [time, setTime] = React.useState('');
+  const [ampm, setAmpm] = React.useState<'AM' | 'PM'>('AM');
+  const [timeUnknown, setTimeUnknown] = React.useState(false);
+  const [email, setEmail] = React.useState(currentUser?.email ?? '');
+  const [errors, setErrors] = React.useState<Errors>({});
+  const [notice, setNotice] = React.useState(false);
+
+  const [couponInput, setCouponInput] = React.useState('');
+  const [coupon, setCoupon] = React.useState<Coupon | null>(null);
+  const [couponMsg, setCouponMsg] = React.useState('');
+
+  const discount = coupon ? couponDiscount(coupon, selection.price) : 0;
+  const total = Math.max(selection.price - discount, 0);
+
+  const applyCoupon = (raw: string) => {
+    const code = raw.trim().toUpperCase();
+    if (!code) { setCouponMsg('Enter a coupon code.'); return; }
+    const found = COUPONS.find(c => c.code === code);
+    if (!found) { setCoupon(null); setCouponMsg('This coupon code is not valid.'); return; }
+    if (couponDiscount(found, selection.price) === 0) { setCoupon(null); setCouponMsg('This coupon does not apply to this order.'); return; }
+    setCoupon(found);
+    setCouponInput(found.code);
+    setCouponMsg(`${found.code} applied.`);
+  };
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if (!name.trim()) e.name = 'Please enter your full name.';
+    if (!gender) e.gender = 'Please select a gender.';
+    if (!place.trim() || !placePicked) e.place = 'Search and select your place of birth.';
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 6 || digits.length > 15) e.phone = 'Enter a valid WhatsApp number.';
+    if (!dob) e.dob = 'Please enter your date of birth.';
+    else if (new Date(dob).getTime() > Date.now()) e.dob = 'Date of birth cannot be in the future.';
+    if (!timeUnknown) {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+      if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2]) > 59) e.time = 'Enter time as HH:MM (e.g. 07:30).';
+    }
+    if (email.trim()) {
+      const emailIssue = validateRequiredEmail(email);
+      if (emailIssue) e.email = emailIssue;
+    }
+    return e;
+  };
+
+  const handlePay = () => {
+    const e = validate();
+    setErrors(e);
+    if (Object.keys(e).length > 0) {
+      setNotice(false);
+      requestAnimationFrame(() => document.querySelector('[data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+      return;
+    }
+    // Details are valid. No payment can run from here yet — see the notice.
+    setNotice(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const field = (key: keyof Errors) => ({ 'data-invalid': errors[key] ? 'true' : undefined });
+  const inputCls = (key: keyof Errors) => `${styles.input} ${errors[key] ? styles.inputError : ''}`;
+  const err = (key: keyof Errors) => (errors[key] ? <div className={styles.error}>{errors[key]}</div> : null);
+  const country = COUNTRY_CODES.find(c => c.iso2 === dialIso) ?? DEFAULT_COUNTRY;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.inner}>
+        <button className={styles.back} onClick={onBack}>← Back to consultations</button>
+
+        {notice && (
+          <div className={styles.notice} role="status">
+            Online payment for consultations with {astroName} isn't live yet, so nothing has been charged and your details were not saved.
+            We'll open booking here as soon as it is.
+          </div>
+        )}
+
+        <div className={styles.grid}>
+          <div>
+            <div className={styles.card}>
+              <h2 className={styles.title}>Details Required for your Consultation with {astroName}</h2>
+              <div className={styles.fields}>
+                <div {...field('name')}>
+                  <label className={styles.label} htmlFor="rc-name">Full Name<span className={styles.req}>*</span></label>
+                  <input id="rc-name" className={inputCls('name')} value={name} onChange={e => setName(e.target.value)} placeholder="Full Name" autoComplete="name" />
+                  {err('name')}
+                </div>
+
+                <div {...field('gender')}>
+                  <span className={styles.label}>Gender<span className={styles.req}>*</span></span>
+                  <div className={styles.genderRow} role="radiogroup" aria-label="Gender">
+                    {(['Male', 'Female'] as const).map(g => (
+                      <label key={g} className={styles.radio}>
+                        <input type="radio" name="rc-gender" checked={gender === g} onChange={() => setGender(g)} /> {g}
+                      </label>
+                    ))}
+                  </div>
+                  {err('gender')}
+                </div>
+
+                <div {...field('place')}>
+                  <label className={styles.label} htmlFor="rc-place">Place of Birth<span className={styles.req}>*</span></label>
+                  <LocationAutocomplete
+                    id="rc-place" value={place} required
+                    onChange={v => { setPlace(v); setPlacePicked(false); }}
+                    onSelect={r => { setPlace(r.displayName); setPlacePicked(true); }}
+                    placeholder="Search and select place of birth"
+                    className={inputCls('place')}
+                  />
+                  {err('place')}
+                </div>
+
+                <div {...field('phone')}>
+                  <label className={styles.label} htmlFor="rc-phone">WhatsApp Number<span className={styles.req}>*</span></label>
+                  <div className={styles.phoneRow}>
+                    <select className={styles.input} value={dialIso} onChange={e => setDialIso(e.target.value)} aria-label="Country code">
+                      {COUNTRY_CODES.map(c => <option key={c.iso2} value={c.iso2}>{flagEmoji(c.iso2)} +{c.dialCode}</option>)}
+                    </select>
+                    <input id="rc-phone" className={inputCls('phone')} value={phone} inputMode="tel" autoComplete="tel-national"
+                      onChange={e => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))} placeholder="WhatsApp Number" />
+                  </div>
+                  <div className={styles.hint}>Your session details will be sent to +{country.dialCode} on WhatsApp.</div>
+                  {err('phone')}
+                </div>
+
+                <div {...field('dob')}>
+                  <label className={styles.label} htmlFor="rc-dob">Date of Birth<span className={styles.req}>*</span></label>
+                  <input id="rc-dob" type="date" className={inputCls('dob')} value={dob} max={new Date().toISOString().slice(0, 10)} onChange={e => setDob(e.target.value)} />
+                  {err('dob')}
+                </div>
+
+                <div {...field('time')}>
+                  <label className={styles.label} htmlFor="rc-time">Time of Birth<span className={styles.req}>*</span></label>
+                  <div className={styles.timeRow}>
+                    <input id="rc-time" className={inputCls('time')} value={time} disabled={timeUnknown} placeholder="HH:MM" inputMode="numeric" maxLength={5}
+                      onChange={e => setTime(e.target.value.replace(/[^\d:]/g, ''))} />
+                    <div className={styles.ampm}>
+                      {(['AM', 'PM'] as const).map(v => (
+                        <button key={v} type="button" aria-pressed={ampm === v} disabled={timeUnknown} onClick={() => setAmpm(v)}>{v}</button>
+                      ))}
+                    </div>
+                  </div>
+                  <label className={styles.check}>
+                    <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)} /> I don't know accurate time
+                  </label>
+                  {err('time')}
+                </div>
+
+                <div className={styles.full} {...field('email')}>
+                  <label className={styles.label} htmlFor="rc-email">Email Address</label>
+                  <input id="rc-email" type="email" className={inputCls('email')} value={email} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" autoComplete="email" />
+                  {err('email')}
+                </div>
+              </div>
+
+              <p className={styles.terms}>
+                By clicking "Pay Now", I agree to the <button type="button" onClick={() => setPage('terms')}>Terms and Conditions.</button>
+              </p>
+            </div>
+
+            <div className={styles.trust}>
+              <span><LockIcon size={16} /> Secure checkout</span>
+              <span><CheckCircleIcon size={16} /> Private &amp; confidential</span>
+              <span><ClockIcon size={16} /> Personal 1:1 session</span>
+            </div>
+          </div>
+
+          <aside className={styles.side}>
+            <div className={styles.card} style={{ padding: 'var(--space-5)' }}>
+              <div className={styles.sideTitle}>Apply Coupon</div>
+              <div className={styles.couponRow}>
+                <input className={styles.input} value={couponInput} onChange={e => setCouponInput(e.target.value)} placeholder="Enter coupon code"
+                  onKeyDown={e => { if (e.key === 'Enter') applyCoupon(couponInput); }} aria-label="Coupon code" />
+                <button className={styles.applyBtn} onClick={() => applyCoupon(couponInput)}>Apply</button>
+              </div>
+              {couponMsg && <div className={`${styles.couponMsg} ${coupon ? styles.couponOk : styles.error}`}>{couponMsg}</div>}
+
+              {COUPONS.length > 0 && (
+                <>
+                  <div className={styles.sideTitle} style={{ marginTop: 'var(--space-5)' }}>Available Coupons</div>
+                  {COUPONS.map(c => (
+                    <div key={c.code} className={styles.coupon}>
+                      <div>
+                        <div className={styles.couponCode}>{c.code}</div>
+                        <div className={styles.couponDesc}>{c.description}</div>
+                      </div>
+                      <button className={styles.applyBtn} style={{ padding: '6px 14px' }} onClick={() => applyCoupon(c.code)}>Apply</button>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+
+            <div className={styles.card} style={{ padding: 'var(--space-5)' }}>
+              <div className={styles.sideTitle}>Payment Summary</div>
+              <div className={styles.summaryChip}>{selection.title} · {selection.mode} · {selection.duration}</div>
+              <div className={styles.sumRow}><span>Package price</span><strong>{inr(selection.price)}</strong></div>
+              {discount > 0 && <div className={styles.sumRow}><span>Coupon ({coupon?.code})</span><strong>− {inr(discount)}</strong></div>}
+              <div className={styles.total}><span>Total Payable</span><strong>{inr(total)}</strong></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+
+      <div className={styles.payBar}>
+        <button className={styles.payBtn} onClick={handlePay}>Pay now · {inr(total)} →</button>
+      </div>
+    </div>
+  );
+}
