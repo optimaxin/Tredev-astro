@@ -1,3 +1,4 @@
+import BrandLoader from '../../components/BrandLoader/BrandLoader';
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../../context/AppContext';
@@ -366,7 +367,7 @@ export default function PoojaSection() {
           {tab === 'recorded' && (
             <motion.div key="recorded" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               {videos === null ? (
-                <p style={{ color: 'var(--text-muted)' }}>Loading videos…</p>
+                <BrandLoader variant="inline" label="Loading videos…" />
               ) : videos.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No recorded poojas yet — check back soon.</p>
               ) : (
@@ -419,7 +420,7 @@ export default function PoojaSection() {
             <motion.div key="group" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               {joinError && <p style={{ color: '#c0392b', marginBottom: 'var(--space-4)' }}>{joinError}</p>}
               {sessions === null ? (
-                <p style={{ color: 'var(--text-muted)' }}>Loading sessions…</p>
+                <BrandLoader variant="inline" label="Loading sessions…" />
               ) : sessions.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No group poojas scheduled right now — check back soon.</p>
               ) : (
@@ -483,7 +484,7 @@ export default function PoojaSection() {
           {tab === 'library' && (
             <motion.div key="library" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
               {books === null ? (
-                <p style={{ color: 'var(--text-muted)' }}>Loading library…</p>
+                <BrandLoader variant="inline" label="Loading library…" />
               ) : books.length === 0 ? (
                 <p style={{ color: 'var(--text-muted)' }}>No books added yet — check back soon.</p>
               ) : (

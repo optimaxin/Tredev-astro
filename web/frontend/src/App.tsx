@@ -16,6 +16,7 @@ import ActiveSessionBanner from './components/ActiveSessionBanner/ActiveSessionB
 import KundliChatWidget from './sections/KundliSection/KundliChatWidget';
 import { trackingService } from './services/trackingService';
 import { useSeo } from './seo/useSeo';
+import BrandLoader from './components/BrandLoader/BrandLoader';
 
 // The Kundli page's own chat widget already knows the freshly-generated
 // chart's exact birth details; it renders itself there. Elsewhere on the
@@ -25,7 +26,7 @@ import { useSeo } from './seo/useSeo';
 const KUNDLI_PAGES = new Set(['free-kundli', 'kundli-result']);
 
 function AppContent() {
-  const { theme, language, page, selectedId, currentUser } = useAppContext();
+  const { theme, language, page, selectedId, currentUser, authLoading } = useAppContext();
 
   const hasBirthDetails = !!(
     currentUser?.birthDate &&
@@ -67,6 +68,14 @@ function AppContent() {
   // Per-page <title>, description, canonical, robots, OG/Twitter and JSON-LD;
   // the admin/staff/astrologer panels are always noindex.
   useSeo(page, selectedId, isWorkspaceConsole);
+
+  // A returning, signed-in visitor's session is restored in the background.
+  // Until it resolves we can't know whether to show the public site or a
+  // workspace console, so show the branded loader instead of flashing the
+  // wrong one. Visitors with no saved session (and crawlers) skip this.
+  if (authLoading && localStorage.getItem('auth_refresh_token')) {
+    return <BrandLoader variant="screen" label="Restoring your session…" />;
+  }
 
   if (isWorkspaceConsole) {
     return (

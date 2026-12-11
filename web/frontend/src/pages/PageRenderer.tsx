@@ -11,6 +11,7 @@ import { useAstrologer } from '../hooks/useAstrologer';
 import { authService, ApiRequestError } from '../services/authService';
 import PasswordInput from '../components/PasswordInput/PasswordInput';
 import { useSeoOverride } from '../seo/useSeo';
+import BrandLoader from '../components/BrandLoader/BrandLoader';
 import styles from './PageRenderer.module.css';
 
 // Import landing sections
@@ -71,7 +72,7 @@ import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/pay
 
 export default function PageRenderer() {
   return (
-    <Suspense fallback={<div style={{ minHeight: '60vh' }} aria-busy="true" />}>
+    <Suspense fallback={<BrandLoader variant="page" />}>
       <PageContent />
     </Suspense>
   );
@@ -459,7 +460,6 @@ function AstrologerProfilePage({ id }: { id: any }) {
   } : notFound ? { noindex: true } : null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isFav, setIsFav] = useState(false);
-  const [favBusy, setFavBusy] = useState(false);
 
   useEffect(() => {
     if (!astrologer) return;
@@ -467,22 +467,42 @@ function AstrologerProfilePage({ id }: { id: any }) {
     if (isLoggedIn) astrologerService.isFavorite(astrologer.id).then(r => setIsFav(r.favorited)).catch(() => {});
   }, [astrologer?.id, isLoggedIn]);
 
-  const toggleFavorite = async () => {
+  // Optimistic: the heart flips the instant it's tapped; the request runs in
+  // the background and the flip is undone (with a note) only if it fails.
+  // Rapid taps are coalesced — each tap just sets the desired state, and a
+  // single request loop reconciles the server to the latest one.
+  const favWanted = React.useRef(false);
+  const favInFlight = React.useRef(false);
+  const [favError, setFavError] = useState('');
+  const toggleFavorite = () => {
     if (!astrologer) return;
     if (!isLoggedIn) { setPendingAction('astrologers'); setShowLoginModal(true); return; }
-    setFavBusy(true);
-    try {
-      if (isFav) await astrologerService.removeFavorite(astrologer.id);
-      else await astrologerService.addFavorite(astrologer.id);
-      setIsFav(!isFav);
-    } catch {
-      // best-effort — leave state unchanged on failure
-    } finally {
-      setFavBusy(false);
-    }
+    setFavError('');
+    const before = isFav;
+    favWanted.current = !isFav;
+    setIsFav(favWanted.current);
+    if (favInFlight.current) return;
+    favInFlight.current = true;
+    (async () => {
+      let confirmed = before;
+      try {
+        while (confirmed !== favWanted.current) {
+          const target = favWanted.current;
+          if (target) await astrologerService.addFavorite(astrologer.id);
+          else await astrologerService.removeFavorite(astrologer.id);
+          confirmed = target;
+        }
+      } catch {
+        favWanted.current = confirmed;
+        setIsFav(confirmed);
+        setFavError('Could not update your saved list. Please try again.');
+      } finally {
+        favInFlight.current = false;
+      }
+    })();
   };
 
-  if (loading) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} style={{ textAlign: 'center', padding: '100px 20px' }}>Loading...</div>;
+  if (loading) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} ><BrandLoader variant="page" /></div>;
   if (notFound || !astrologer) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} style={{ textAlign: 'center', padding: '100px 20px' }}>Astrologer not found.</div>;
 
   return (
@@ -544,11 +564,12 @@ function AstrologerProfilePage({ id }: { id: any }) {
             <button
               className="btn btn-outline-gold"
               style={{ width: '100%', marginTop: '10px' }}
-              disabled={favBusy}
+              aria-pressed={isFav}
               onClick={toggleFavorite}
             >
               {isFav ? '♥ Saved' : '♡ Save Astrologer'}
             </button>
+            {favError && <p role="alert" style={{ color: 'var(--color-error, #c0392b)', fontSize: 'var(--text-xs)', marginTop: 6 }}>{favError}</p>}
           </div>
 
           {/* Content Card */}
@@ -645,7 +666,7 @@ function ConsultationBookingPage({ id }: { id: any }) {
     return () => { cancelled = true; };
   }, [currentUser?.birthDate, currentUser?.birthTime, currentUser?.birthLatitude, currentUser?.birthLongitude, currentUser?.birthTimezoneOffsetMinutes]);
 
-  if (astrologerLoading) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} style={{ textAlign: 'center', padding: '100px 20px' }}>Loading...</div>;
+  if (astrologerLoading) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} ><BrandLoader variant="page" /></div>;
   if (notFound || !astrologer) return <div className={`${styles.pageWrapper} ${styles.darkPage}`} style={{ textAlign: 'center', padding: '100px 20px' }}>Astrologer not found.</div>;
 
   const live = publicStates[astrologer.id];
@@ -1464,7 +1485,7 @@ function ReportDetailPage({ id }: { id: any }) {
   if (!report) {
     return (
       <div className={`${styles.pageWrapper} ${styles.ivoryPage}`}>
-        <div className={styles.container} style={{ textAlign: 'center' }}>Loading report...</div>
+        <div className={styles.container}><BrandLoader variant="page" label="Opening your report…" /></div>
       </div>
     );
   }
@@ -2209,7 +2230,7 @@ function MyReportsPage({ nested = false }: { nested?: boolean } = {}) {
           <div className={styles.divider}>✦ ❖ ✦</div>
         </div>
 
-        {loading && <p style={{ textAlign: 'center' }}>Loading...</p>}
+        {loading && <BrandLoader variant="inline" label="Loading…" />}
         {error && <p style={{ color: '#d64545', textAlign: 'center' }}>{error}</p>}
         {!loading && !error && purchases.length === 0 && (
           <p style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>You haven't purchased a report yet.</p>
@@ -2312,7 +2333,7 @@ function MyConsultationsPage({ nested = false }: { nested?: boolean } = {}) {
           <div className={styles.divider}>✦ ❖ ✦</div>
         </div>
 
-        {loading && <p style={{ textAlign: 'center' }}>Loading...</p>}
+        {loading && <BrandLoader variant="inline" label="Loading…" />}
         {error && <p style={{ color: '#d64545', textAlign: 'center' }}>{error}</p>}
         {!loading && !error && consultations.length === 0 && (
           <p style={{ textAlign: 'center', color: 'var(--color-text-muted)' }}>You haven't booked a consultation yet.</p>
@@ -2431,7 +2452,7 @@ function BlogDetailPage({ id }: { id: any }) {
   if (!post) {
     return (
       <div className={`${styles.pageWrapper} ${styles.ivoryPage}`}>
-        <div className={styles.container} style={{ textAlign: 'center' }}>Loading article...</div>
+        <div className={styles.container}><BrandLoader variant="page" label="Opening the article…" /></div>
       </div>
     );
   }
@@ -2512,12 +2533,19 @@ function SavedAstrologersPanel({ onView }: { onView: (id: number) => void }) {
   };
   useEffect(load, []);
 
+  // Optimistic: the row disappears immediately and is put back (in its old
+  // position) if the server rejects the removal.
   const handleRemove = async (astrologerId: number) => {
-    await astrologerService.removeFavorite(astrologerId);
+    const snapshot = favorites;
     setFavorites(prev => prev.filter(a => a.id !== astrologerId));
+    try {
+      await astrologerService.removeFavorite(astrologerId);
+    } catch {
+      setFavorites(snapshot);
+    }
   };
 
-  if (loading) return <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Loading...</p>;
+  if (loading) return <BrandLoader variant="inline" label="Loading your saved astrologers…" />;
 
   if (favorites.length === 0) {
     return (
@@ -2657,7 +2685,7 @@ function ProfileDashboardPage() {
               ) : myKundliError ? (
                 <p style={{ textAlign: 'center', color: '#c0392b' }}>{myKundliError}</p>
               ) : !myKundli ? (
-                <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Loading your Kundli chart…</p>
+                <BrandLoader variant="inline" label="Loading your Kundli chart…" />
               ) : (() => {
                 const chartPlanets = toChartPlanets(myKundli.kundli, myKundli.bhavChalit);
                 const grahaRows = chartPlanets.filter(p => p.id !== 'asc');
@@ -2745,7 +2773,7 @@ function ProfileDashboardPage() {
               ) : myKundliError ? (
                 <p style={{ textAlign: 'center', color: '#c0392b' }}>{myKundliError}</p>
               ) : !myKundli ? (
-                <p style={{ textAlign: 'center', color: 'var(--text-muted)' }}>Loading your Kundli chart…</p>
+                <BrandLoader variant="inline" label="Loading your Kundli chart…" />
               ) : (
                 <div className={styles.chartPageGrid} style={{ gridTemplateColumns: '1fr' }}>
                   <div className={styles.ancientCard} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>

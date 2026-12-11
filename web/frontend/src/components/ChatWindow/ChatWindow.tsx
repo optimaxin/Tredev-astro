@@ -1,3 +1,4 @@
+import BrandLoader from '../BrandLoader/BrandLoader';
 import { useEffect, useRef, useState } from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { useRealtime } from '../../realtime/RealtimeContext';
@@ -164,7 +165,7 @@ export default function ChatWindow({ consultationId, otherPartyName, allowMediaU
 
       <div className={styles.messages} ref={messagesRef}>
         {loading ? (
-          <p className={styles.empty}>Loading conversation…</p>
+          <BrandLoader variant="inline" label="Loading conversation…" />
         ) : messages.length === 0 ? (
           <p className={styles.empty}>No messages yet — say hello!</p>
         ) : null}

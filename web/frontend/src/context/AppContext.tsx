@@ -3866,26 +3866,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setCurrentUser(null);
   };
 
-  const suspendAccount = async (email: string) => {
+  // Optimistic admin account changes: the table updates instantly, the API
+  // call runs behind it, and the previous list is restored if it fails (the
+  // error still propagates so the caller can show its message). The refresh
+  // afterwards reconciles with whatever the server actually stored.
+  const applyAccountChange = async (
+    email: string,
+    patch: Partial<AuthUser>,
+    call: (id: AuthUser['id']) => Promise<unknown>,
+  ) => {
     const acc = accounts.find(a => normalizeEmail(a.email) === normalizeEmail(email));
     if (!acc) return;
-    await adminService.updateUserStatus(acc.id, 'SUSPENDED');
+    const snapshot = accounts;
+    setAccounts(prev => prev.map(a => (a.id === acc.id ? { ...a, ...patch } : a)));
+    try {
+      await call(acc.id);
+    } catch (e) {
+      setAccounts(snapshot);
+      throw e;
+    }
     await refreshAdminData();
   };
 
-  const restoreAccount = async (email: string) => {
-    const acc = accounts.find(a => normalizeEmail(a.email) === normalizeEmail(email));
-    if (!acc) return;
-    await adminService.updateUserStatus(acc.id, 'ACTIVE');
-    await refreshAdminData();
-  };
+  const suspendAccount = (email: string) =>
+    applyAccountChange(email, { status: 'SUSPENDED' }, id => adminService.updateUserStatus(id, 'SUSPENDED'));
 
-  const updateAccountRole = async (email: string, role: Role) => {
-    const acc = accounts.find(a => normalizeEmail(a.email) === normalizeEmail(email));
-    if (!acc) return;
-    await adminService.updateUserRole(acc.id, role);
-    await refreshAdminData();
-  };
+  const restoreAccount = (email: string) =>
+    applyAccountChange(email, { status: 'ACTIVE' }, id => adminService.updateUserStatus(id, 'ACTIVE'));
+
+  const updateAccountRole = (email: string, role: Role) =>
+    applyAccountChange(email, { role }, id => adminService.updateUserRole(id, role));
 
   const updateMyProfile = async (patch: { name?: string; currentPassword?: string; newPassword?: string }) => {
     const updated = await adminService.updateMe(patch);

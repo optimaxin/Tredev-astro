@@ -1,3 +1,4 @@
+import BrandLoader from '../components/BrandLoader/BrandLoader';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { useAppContext } from '../context/AppContext';
 import { adminService } from '../services/adminService';
@@ -110,7 +111,7 @@ export default function AdminConsole() {
           <AdminHeader onMenuClick={() => setMobileOpen(true)} />
           <div className={styles.content}>
             <div className={styles.contentInner}>
-              <Suspense fallback={<div className={styles.loadingPad}>Loading…</div>}>
+              <Suspense fallback={<div className={styles.loadingPad}><BrandLoader variant="page" label="Loading…" /></div>}>
                 {renderSection()}
               </Suspense>
             </div>

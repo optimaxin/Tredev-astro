@@ -1,3 +1,4 @@
+import BrandLoader from '../BrandLoader/BrandLoader';
 import React from 'react';
 import { useAppContext } from '../../context/AppContext';
 import { astrologerService } from '../../services/astrologerService';
@@ -60,7 +61,7 @@ export default function ConsultDropdown({ onClose, onViewAll }: { onClose: () =>
       <div style={{ flex: '1 1 55%', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
         <div style={{ fontSize: '10px', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 'var(--space-1)' }}>Top Astrologers</div>
         {top === null ? (
-          <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Loading…</p>
+          <BrandLoader variant="inline" />
         ) : top.length === 0 ? (
           <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>No astrologers available right now.</p>
         ) : top.map(a => (
