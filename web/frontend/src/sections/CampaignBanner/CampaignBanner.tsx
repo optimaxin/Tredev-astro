@@ -237,9 +237,9 @@ function StaticCampaignBanner() {
         {/* Left peek slide */}
         <motion.div
           className={`${styles.peekCard} ${styles.peekLeft}`}
-          animate={{ opacity: 0.4, scale: 0.88, x: 0 }}
+          animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-          style={{ background: prevSlide.bgColor }}
+          style={{ '--peek-tint': prevSlide.accentColor } as React.CSSProperties}
           aria-hidden="true"
         >
           <div className={styles.peekContent}>
@@ -344,9 +344,9 @@ function StaticCampaignBanner() {
         {/* Right peek slide */}
         <motion.div
           className={`${styles.peekCard} ${styles.peekRight}`}
-          animate={{ opacity: 0.4, scale: 0.88, x: 0 }}
+          animate={{ opacity: 1, scale: 1, x: 0 }}
           transition={{ duration: 0.5, ease: [0.25, 0.46, 0.45, 0.94] }}
-          style={{ background: nextSlide.bgColor }}
+          style={{ '--peek-tint': nextSlide.accentColor } as React.CSSProperties}
           aria-hidden="true"
         >
           <div className={styles.peekContent}>
