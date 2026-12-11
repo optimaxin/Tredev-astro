@@ -269,6 +269,17 @@ html[lang='mr'] .section-explore-link {
   letter-spacing: 0.02em;
 }
 
+/* Any letter-spacing at all splits Indic scripts apart: Devanagari/Bengali
+   letters hang from a shared top line (shirorekha / matra line) and conjuncts
+   are single shaped clusters, so tracking breaks the line and detaches
+   letters. Wide tracking is set in ~40 component stylesheets for Latin
+   labels, so neutralise it once here for every Indic UI language. */
+html:is([lang='hi'], [lang='mr'], [lang='bn'], [lang='ta'], [lang='te']) *,
+html:is([lang='hi'], [lang='mr'], [lang='bn'], [lang='ta'], [lang='te']) *::before,
+html:is([lang='hi'], [lang='mr'], [lang='bn'], [lang='ta'], [lang='te']) *::after {
+  letter-spacing: 0 !important;
+}
+
 /* ---------- Scrollbar ---------- */
 ::-webkit-scrollbar { width: 6px; }
 ::-webkit-scrollbar-track { background: var(--bg-primary); }

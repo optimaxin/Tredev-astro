@@ -689,3 +689,24 @@
     text-align: center;
   }
 }
+
+/* Language selector on the Panchang card — same pill as the Change Location
+   button, but a native <select> so all six languages fit in one control. */
+.langSelect {
+  appearance: none;
+  -webkit-appearance: none;
+  text-align: center;
+  text-align-last: center;
+  padding-right: var(--space-4);
+}
+.langSelect option {
+  background: var(--surface-elevated);
+  color: var(--text-primary);
+}
+
+/* Letter-spacing detaches the headline bar / vowel signs of Indic scripts. The
+   site-wide reset keys off <html lang>, but this card can be switched to a
+   different language than the site, so it has to reset on its own lang too. */
+.panchangDash:not([lang='en']) * {
+  letter-spacing: 0 !important;
+}

@@ -8,32 +8,12 @@ import type { PanchangResult } from '../../services/calculatorService';
 import { contentService } from '../../services/contentService';
 import type { DailyShlok } from '../../services/contentService';
 import { istHourFraction } from '../../utils/istTime';
-import { HINDI_WEEKDAY, HINDI_RASHI, HINDI_NAKSHATRA, HINDI_TITHI, HINDI_YOGA, HINDI_KARANA, hindiTime24, panchangDayLabel, hindiOr, formatPanchangTransition, isValidInterval } from '../../utils/panchangHindi';
+import { hindiTime24, isValidInterval } from '../../utils/panchangHindi';
+import { PANCHANG_LANGS, panchangDayLabel, formatPanchangTransition, panchangLocale, pn, toPanchangLang } from '../../utils/panchangI18n';
+import type { PanchangLang } from '../../utils/panchangI18n';
+import { panchangText } from '../../utils/panchangText';
 import PanchangSharePoster from './PanchangSharePoster';
 import styles from './Panchang.module.css';
-
-// Field labels for the dashboard card — this card (unlike the rest of the
-// site's t()-driven copy) was always hardcoded in Hindi, so these live here
-// rather than in AppContext's TRANSLATIONS table.
-const PANCHANG_LABEL = {
-  tithi: { hi: 'तिथि', en: 'Tithi' },
-  nakshatra: { hi: 'नक्षत्र', en: 'Nakshatra' },
-  moonRashi: { hi: 'चंद्र राशि', en: 'Moon Rashi' },
-  vara: { hi: 'वार', en: 'Weekday' },
-  yoga: { hi: 'योग', en: 'Yoga' },
-  karana: { hi: 'करण', en: 'Karana' },
-  sunrise: { hi: 'सूर्योदय', en: 'Sunrise' },
-  sunset: { hi: 'सूर्यास्त', en: 'Sunset' },
-  moonrise: { hi: 'चंद्रोदय', en: 'Moonrise' },
-  moonset: { hi: 'चंद्रास्त', en: 'Moonset' },
-  sunRashi: { hi: 'सूर्य राशि', en: 'Sun Rashi' },
-  abhijit: { hi: 'अभिजीत मुहूर्त', en: 'Abhijit Muhurat' },
-  vijaya: { hi: 'विजय मुहूर्त', en: 'Vijaya Muhurat' },
-  amritKaal: { hi: 'अमृत काल', en: 'Amrit Kaal' },
-  sarvarthaSiddhi: { hi: 'सर्वार्थ सिद्धि योग', en: 'Sarvartha Siddhi Yoga' },
-  rahuKaal: { hi: 'राहु काल', en: 'Rahu Kaal' },
-  yamagandaKaal: { hi: 'यमगंड काल', en: 'Yamaganda Kaal' },
-};
 
 function todayDateString(): string {
   return new Date().toISOString().slice(0, 10);
@@ -45,7 +25,7 @@ function todayDateString(): string {
 // Set-to-(next)Rise, so the marker always reflects the real current time
 // instead of parking at one end all night. Also names the current Prahar —
 // each of day and night classically divides into 4 equal Prahars.
-function SunArc({ sunriseHour, sunsetHour, moonPhase, isHindi }: { sunriseHour: number; sunsetHour: number; moonPhase: number; isHindi: boolean }) {
+function SunArc({ sunriseHour, sunsetHour, moonPhase, lang }: { sunriseHour: number; sunsetHour: number; moonPhase: number; lang: PanchangLang }) {
   const currentHour = istHourFraction(new Date().toISOString());
   const dayLength = Math.max(0.01, sunsetHour - sunriseHour);
   const nightLength = Math.max(0.01, 24 - dayLength);
@@ -55,9 +35,7 @@ function SunArc({ sunriseHour, sunsetHour, moonPhase, isHindi }: { sunriseHour: 
     ? (currentHour - sunriseHour) / dayLength
     : (((currentHour >= sunsetHour ? currentHour - sunsetHour : currentHour + 24 - sunsetHour)) / nightLength);
   const praharNumber = Math.min(4, Math.floor(progress * 4) + 1);
-  const praharLabel = isHindi
-    ? (isDay ? `दिन का ${praharNumber} प्रहर` : `रात्रि का ${praharNumber} प्रहर`)
-    : `${isDay ? 'Day' : 'Night'} Prahar ${praharNumber}`;
+  const praharLabel = panchangText(lang)[isDay ? 'praharDay' : 'praharNight'].replace('{n}', String(praharNumber));
 
   const angle = Math.PI * Math.min(1, Math.max(0, progress));
   const cx = 20 + Math.cos(Math.PI - angle) * 80;
@@ -141,17 +119,15 @@ function SunArc({ sunriseHour, sunsetHour, moonPhase, isHindi }: { sunriseHour: 
 
 export default function Panchang() {
   const { isLoggedIn, setShowLoginModal, setPendingAction, pendingAction, t, currentUser, theme, language: siteLanguage } = useAppContext();
-  // Starts in sync with the site-wide language picker (Hindi selected there
-  // -> this card opens in Hindi too), but stays a separate bit of local
-  // state so the dedicated English/हिंदी button below can still flip just
-  // this card on its own. `translate="no"` on the card (see the render
-  // below) still matters regardless — a visitor's own browser translate
-  // feature would otherwise re-translate this card's real Hindi as if it
-  // were garbled English.
-  const [panchangLang, setPanchangLang] = useState<'en' | 'hi'>(siteLanguage === 'hi' ? 'hi' : 'en');
-  useEffect(() => { setPanchangLang(siteLanguage === 'hi' ? 'hi' : 'en'); }, [siteLanguage]);
-  const isHindi = panchangLang === 'hi';
-  const language = panchangLang; // hindiOr()'s existing signature just wants a plain language string
+  // Starts in sync with the site-wide language picker (any of the six site
+  // languages), but stays a separate bit of local state so the language
+  // selector on this card can still change just this card on its own.
+  // `translate="no"` on the card (see the render below) still matters for the
+  // non-English languages — a visitor's own browser translate feature would
+  // otherwise re-translate this card's real text as if it were garbled English.
+  const [lang, setLang] = useState<PanchangLang>(toPanchangLang(siteLanguage));
+  useEffect(() => { setLang(toPanchangLang(siteLanguage)); }, [siteLanguage]);
+  const T = panchangText(lang);
   const [location, setLocation] = useState('New Delhi, India');
   const [inputValue, setInputValue] = useState('');
   const [showInput, setShowInput] = useState(false);
@@ -216,7 +192,7 @@ export default function Panchang() {
       const nav = navigator as Navigator & { canShare?: (data: { files: File[] }) => boolean; share?: (data: { files: File[]; title?: string }) => Promise<void> };
       if (nav.canShare?.({ files: [file] }) && nav.share) {
         try {
-          await nav.share({ files: [file], title: isHindi ? 'पावन पंचांग' : 'Sacred Panchang' });
+          await nav.share({ files: [file], title: T.sacredPanchang });
         } catch (shareErr) {
           // Dismissing the share sheet rejects with AbortError. That's the
           // user saying no, not a failure — telling them the image couldn't
@@ -244,7 +220,7 @@ export default function Panchang() {
     } finally {
       setSharing(false);
     }
-  }, [data, isHindi, theme]);
+  }, [data, T, theme]);
 
   const loadFor = useCallback((place: string, date: string) => {
     setChanging(true);
@@ -310,7 +286,6 @@ export default function Panchang() {
   const fullTithiNumber = data ? (data.tithi.paksha === 'Shukla' ? data.tithi.number : data.tithi.number + 15) : 1;
   const moonPhase = ((fullTithiNumber - 0.5) * 12) / 360; // 0 = new moon, 0.5 = full moon — derived from the real tithi, not hardcoded
 
-  const L = (key: keyof typeof PANCHANG_LABEL) => PANCHANG_LABEL[key][isHindi ? 'hi' : 'en'];
   // A window that crosses midnight (the Tithi range regularly does) reads as
   // a same-day few-minute gap without something marking that the end time is
   // actually the next day — "7:09 AM to 7:46 AM" looks like a 37-minute
@@ -320,19 +295,21 @@ export default function Panchang() {
   // way, and all of them compare real instants rather than clock strings.
   const toRange = (start: string, end: string) => {
     if (!isValidInterval(start, end)) return '—';
-    const from = formatPanchangTransition(start, selectedDate, isHindi);
-    const to = formatPanchangTransition(end, selectedDate, isHindi);
+    const from = formatPanchangTransition(start, selectedDate, lang);
+    const to = formatPanchangTransition(end, selectedDate, lang);
     // En dash rather than the word "to" in English: same meaning, two
     // characters shorter, which is what lets the muhurat pills sit two per
-    // row on a phone without their text wrapping. Hindi keeps "से" — "–"
-    // between two Devanagari-formatted times reads as a typo there.
-    return `${from} ${isHindi ? 'से' : '–'} ${to}`;
+    // row on a phone without their text wrapping. The other languages keep
+    // their own word for "to" — "–" between two non-Latin-formatted times
+    // reads as a typo there.
+    return `${from} ${T.rangeTo} ${to}`;
   };
   // Staff's shlok for this date when there is one, otherwise the line this
   // card has always carried.
-  const shlokLine = (isHindi ? shlok?.textHi : shlok?.textEn)
-    || (isHindi ? 'ॐ सर्वे भवन्तु सुखिनः' : 'Om Sarve Bhavantu Sukhinah');
-  const paksha = data ? (isHindi ? (data.tithi.paksha === 'Shukla' ? 'शुक्ल' : 'कृष्ण') : data.tithi.paksha) : '';
+  // Staff only write the shlok in English and Devanagari, so the other
+  // languages show the Devanagari text (it is Sanskrit) rather than English.
+  const shlokLine = (lang === 'en' ? shlok?.textEn : (shlok?.textHi || shlok?.textEn)) || T.defaultShlok;
+  const paksha = data ? pn(lang, 'paksha', data.tithi.paksha) : '';
   // The 3 fields people glance at first, called out as bigger hero chips
   // above the denser field grid instead of competing equally with everything else.
   // Sub-block under the Tithi tile — the tithi shown is the one active RIGHT
@@ -346,46 +323,44 @@ export default function Panchang() {
   const tithiSub = data && isValidInterval(data.tithi.start, data.tithi.end) ? (
     <span className={styles.panchangDashTithiRange}>
       <span className={styles.panchangDashTithiRangeCol}>
-        <span>{panchangDayLabel(data.tithi.start, selectedDate, isHindi)}</span>
+        <span>{panchangDayLabel(data.tithi.start, selectedDate, lang)}</span>
         <span>{hindiTime24(data.tithi.start)}</span>
       </span>
       <span className={styles.panchangDashTithiRangeArrow} aria-hidden="true">→</span>
       <span className={styles.panchangDashTithiRangeCol}>
-        <span>{panchangDayLabel(data.tithi.end, selectedDate, isHindi)}</span>
+        <span>{panchangDayLabel(data.tithi.end, selectedDate, lang)}</span>
         <span>{hindiTime24(data.tithi.end)}</span>
       </span>
     </span>
   ) : '—';
   const HERO_FIELDS = data ? [
-    { icon: '☽', label: L('tithi'), value: `${hindiOr(language, HINDI_TITHI, data.tithi.name)} (${paksha})`, sub: tithiSub as React.ReactNode },
-    { icon: '✦', label: L('nakshatra'), value: hindiOr(language, HINDI_NAKSHATRA, data.nakshatra.name), sub: undefined as React.ReactNode },
-    { icon: '☾', label: L('moonRashi'), value: hindiOr(language, HINDI_RASHI, data.moonRashi), sub: undefined as React.ReactNode },
+    { icon: '☽', label: T.tithi, value: `${pn(lang, 'tithi', data.tithi.name)} (${paksha})`, sub: tithiSub as React.ReactNode },
+    { icon: '✦', label: T.nakshatra, value: pn(lang, 'nakshatra', data.nakshatra.name), sub: undefined as React.ReactNode },
+    { icon: '☾', label: T.moonRashi, value: pn(lang, 'rashi', data.moonRashi), sub: undefined as React.ReactNode },
   ] : [];
   const HINDI_FIELDS = data ? [
-    { icon: '◈', label: L('vara'), value: hindiOr(language, HINDI_WEEKDAY, data.vara) },
-    { icon: '◎', label: L('yoga'), value: hindiOr(language, HINDI_YOGA, data.yoga) },
+    { icon: '◈', label: T.vara, value: pn(lang, 'weekday', data.vara) },
+    { icon: '◎', label: T.yoga, value: pn(lang, 'yoga', data.yoga) },
     // A day runs through several karanas — this tile shows the one prevailing
     // at the instant the angas were read (now, or sunrise for a browsed date),
     // so the label says which rather than implying it covers the whole day.
     {
       icon: '✧',
-      label: data.angaReference === 'now'
-        ? (isHindi ? 'करण (वर्तमान)' : 'Karana (current)')
-        : (isHindi ? 'करण (सूर्योदय पर)' : 'Karana (at sunrise)'),
-      value: hindiOr(language, HINDI_KARANA, data.karana),
+      label: data.angaReference === 'now' ? T.karanaNow : T.karanaSunrise,
+      value: pn(lang, 'karana', data.karana),
     },
-    { icon: '☉', label: L('sunRashi'), value: hindiOr(language, HINDI_RASHI, data.sunRashi) },
+    { icon: '☉', label: T.sunRashi, value: pn(lang, 'rashi', data.sunRashi) },
   ] : [];
-  const brandTagline = isHindi ? 'आपका आकाश। आपकी कहानी।' : 'Your Sky. Your Story.';
+  const brandTagline = T.tagline;
   const SHUBH_FIELDS = data ? [
-    { label: L('abhijit'), value: data.abhijitMuhurat ? toRange(data.abhijitMuhurat.start, data.abhijitMuhurat.end) : null },
-    { label: L('vijaya'), value: data.vijayaMuhurat ? toRange(data.vijayaMuhurat.start, data.vijayaMuhurat.end) : null },
-    { label: L('amritKaal'), value: data.amritKaal ? toRange(data.amritKaal.start, data.amritKaal.end) : null },
-    { label: L('sarvarthaSiddhi'), value: data.sarvarthaSiddhiYoga ? (isHindi ? 'आज है' : 'Today') : null },
+    { label: T.abhijit, value: data.abhijitMuhurat ? toRange(data.abhijitMuhurat.start, data.abhijitMuhurat.end) : null },
+    { label: T.vijaya, value: data.vijayaMuhurat ? toRange(data.vijayaMuhurat.start, data.vijayaMuhurat.end) : null },
+    { label: T.amritKaal, value: data.amritKaal ? toRange(data.amritKaal.start, data.amritKaal.end) : null },
+    { label: T.sarvarthaSiddhi, value: data.sarvarthaSiddhiYoga ? T.sarvarthaToday : null },
   ].filter(f => f.value) : [];
   const ASHUBH_FIELDS = data ? [
-    { label: L('rahuKaal'), value: data.rahuKaal ? toRange(data.rahuKaal.start, data.rahuKaal.end) : null },
-    { label: L('yamagandaKaal'), value: data.yamagandaKaal ? toRange(data.yamagandaKaal.start, data.yamagandaKaal.end) : null },
+    { label: T.rahuKaal, value: data.rahuKaal ? toRange(data.rahuKaal.start, data.rahuKaal.end) : null },
+    { label: T.yamagandaKaal, value: data.yamagandaKaal ? toRange(data.yamagandaKaal.start, data.yamagandaKaal.end) : null },
   ].filter(f => f.value) : [];
 
   return (
@@ -410,30 +385,33 @@ export default function Panchang() {
         >
           {/* Left: Header + Sun/Moon Visual */}
           <div className={styles.left}>
-            <button
-              type="button"
-              className={`${styles.changeLocationBtn} ${styles.langToggleBtn}`}
-              onClick={() => setPanchangLang(isHindi ? 'en' : 'hi')}
-              title="Switch Panchang language"
+            {/* One selector for all six site languages (was an English/Hindi toggle). */}
+            <select
+              className={`${styles.changeLocationBtn} ${styles.langToggleBtn} ${styles.langSelect}`}
+              value={lang}
+              onChange={e => setLang(toPanchangLang(e.target.value))}
+              title={T.switchLang}
+              aria-label={T.switchLang}
+              translate="no"
             >
-              {isHindi ? 'English' : 'हिंदी'}
-            </button>
+              {PANCHANG_LANGS.map(l => <option key={l.code} value={l.code}>{l.label}</option>)}
+            </select>
             <div className={styles.arcWrap}>
               <SunArc
                 sunriseHour={data?.sunrise ? istHourFraction(data.sunrise) : 6}
                 sunsetHour={data?.sunset ? istHourFraction(data.sunset) : 18}
                 moonPhase={moonPhase}
-                isHindi={isHindi}
+                lang={lang}
               />
             </div>
 
-            <p className={styles.date}>{data ? `${hindiOr(language, HINDI_WEEKDAY, data.vara)}, ${new Date(data.date + 'T00:00:00Z').toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : (isHindi ? 'लोड हो रहा है...' : 'Loading...')}</p>
+            <p className={styles.date}>{data ? `${pn(lang, 'weekday', data.vara)}, ${new Date(data.date + 'T00:00:00Z').toLocaleDateString(panchangLocale(lang), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}` : T.loading}</p>
 
             {/* Date picker — check any day's Panchang, not just today */}
             <div className={styles.locationWrap} style={{ marginTop: '4px' }}>
-              <AncientDatePicker className={styles.cityInput} value={selectedDate} onChange={handleDateChange} placeholder={isHindi ? 'तिथि चुनें' : 'Select Date'} />
+              <AncientDatePicker className={styles.cityInput} value={selectedDate} onChange={handleDateChange} placeholder={T.selectDate} />
               {selectedDate !== todayDateString() && (
-                <button className={styles.cancelBtn} onClick={() => handleDateChange(todayDateString())} title={isHindi ? 'आज पर वापस जाएँ' : 'Back to today'}>{isHindi ? 'आज' : 'Today'}</button>
+                <button className={styles.cancelBtn} onClick={() => handleDateChange(todayDateString())} title={T.backToToday}>{T.today}</button>
               )}
             </div>
 
@@ -456,7 +434,7 @@ export default function Panchang() {
                   <input
                     type="text"
                     className={styles.cityInput}
-                    placeholder={isHindi ? 'शहर का नाम दर्ज करें...' : 'Enter city name...'}
+                    placeholder={T.enterCity}
                     value={inputValue}
                     onChange={e => setInputValue(e.target.value)}
                     onKeyDown={e => e.key === 'Enter' && inputValue && applyLocation()}
@@ -467,7 +445,7 @@ export default function Panchang() {
                     onClick={applyLocation}
                     disabled={!inputValue}
                   >
-                    {isHindi ? 'लागू करें' : 'Apply'}
+                    {T.apply}
                   </button>
                   <button
                     className={styles.cancelBtn}
@@ -476,7 +454,7 @@ export default function Panchang() {
                     ✕
                   </button>
                   <div className={styles.cityHints}>
-                    {isHindi ? 'कोई भी शहर अब काम करता है — जैसे मुंबई, बैंगलोर, चेन्नई, कोलकाता, वाराणसी' : 'Any city works now — e.g. Mumbai, Bangalore, Chennai, Kolkata, Varanasi'}
+                    {T.cityHint}
                   </div>
                 </motion.div>
               ) : (
@@ -487,7 +465,7 @@ export default function Panchang() {
                   exit={{ opacity: 0 }}
                   onClick={handleChangeLocation}
                 >
-                  {isHindi ? 'स्थान बदलें' : 'Change Location'}
+                  {T.changeLocation}
                 </motion.button>
               )}
             </AnimatePresence>
@@ -508,22 +486,22 @@ export default function Panchang() {
               transition={{ duration: 0.4 }}
             >
               {/* translate="no" only while this card is showing its own real
-                  Devanagari — Google would otherwise re-translate it as if it
-                  were English and mangle it. In English it translates with
-                  the rest of the page like normal content. */}
-              <div className={styles.panchangDash} ref={cardRef} lang={isHindi ? 'hi' : 'en'} translate={isHindi ? 'no' : undefined}>
+                  non-English text — Google would otherwise re-translate it as
+                  if it were English and mangle it. In English it translates
+                  with the rest of the page like normal content. */}
+              <div className={styles.panchangDash} ref={cardRef} lang={lang} translate={lang === 'en' ? undefined : 'no'}>
                 <img src="/logo.png" alt="" aria-hidden="true" className={styles.panchangDashWatermark} />
                 <div className={styles.panchangDashContent}>
                 <div className={styles.panchangDashBrandBlock}>
                   <img src="/logo.png" alt="" aria-hidden="true" className={styles.panchangDashBrandLogo} />
-                  <p className={styles.panchangDashBrandName}>TredevaAstro</p>
+                  <p className={styles.panchangDashBrandName}>{T.brand}</p>
                   <p className={styles.panchangDashBrandTagline}>{brandTagline}</p>
                 </div>
 
                 <div className={styles.panchangDashHeader}>
                   <div>
-                    <p className={styles.panchangDashDate}>{data ? hindiOr(language, HINDI_WEEKDAY, data.vara) : '...'}</p>
-                    <p className={styles.panchangDashBrand}>{isHindi ? 'पावन पंचांग' : 'Sacred Panchang'}{currentUser ? ` · ${currentUser.name}` : ''}</p>
+                    <p className={styles.panchangDashDate}>{data ? pn(lang, 'weekday', data.vara) : '...'}</p>
+                    <p className={styles.panchangDashBrand}>{T.sacredPanchang}{currentUser ? ` · ${currentUser.name}` : ''}</p>
                   </div>
                   <img src="/images/acharya.png" alt="" aria-hidden="true" className={styles.panchangDashFigure} />
                 </div>
@@ -553,17 +531,17 @@ export default function Panchang() {
 
                 <div className={styles.panchangDashRiseSetRow}>
                   <div className={styles.panchangDashRiseSetBox}>
-                    <span className={styles.panchangDashRiseSetTitle}>☀ {isHindi ? 'सूर्योदय एवं सूर्यास्त' : 'Sunrise & Sunset'}</span>
+                    <span className={styles.panchangDashRiseSetTitle}>☀ {T.sunriseSunset}</span>
                     <div className={styles.panchangDashRiseSetPair}>
-                      <div><span className={styles.panchangDashDetailLabel}>{L('sunrise')}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.sunrise) : '—'}</span></div>
-                      <div><span className={styles.panchangDashDetailLabel}>{L('sunset')}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.sunset) : '—'}</span></div>
+                      <div><span className={styles.panchangDashDetailLabel}>{T.sunrise}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.sunrise) : '—'}</span></div>
+                      <div><span className={styles.panchangDashDetailLabel}>{T.sunset}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.sunset) : '—'}</span></div>
                     </div>
                   </div>
                   <div className={styles.panchangDashRiseSetBox}>
-                    <span className={styles.panchangDashRiseSetTitle}>☾ {isHindi ? 'चंद्रोदय एवं चंद्रास्त' : 'Moonrise & Moonset'}</span>
+                    <span className={styles.panchangDashRiseSetTitle}>☾ {T.moonriseMoonset}</span>
                     <div className={styles.panchangDashRiseSetPair}>
-                      <div><span className={styles.panchangDashDetailLabel}>{L('moonrise')}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.moonrise) : '—'}</span></div>
-                      <div><span className={styles.panchangDashDetailLabel}>{L('moonset')}</span><span className={styles.panchangDashDetailValue}>{data?.moonset ? hindiTime24(data.moonset) : (isHindi ? 'नहीं' : 'None')}</span></div>
+                      <div><span className={styles.panchangDashDetailLabel}>{T.moonrise}</span><span className={styles.panchangDashDetailValue}>{data ? hindiTime24(data.moonrise) : '—'}</span></div>
+                      <div><span className={styles.panchangDashDetailLabel}>{T.moonset}</span><span className={styles.panchangDashDetailValue}>{data?.moonset ? hindiTime24(data.moonset) : T.none}</span></div>
                     </div>
                   </div>
                 </div>
@@ -585,16 +563,16 @@ export default function Panchang() {
                     the IST note stay, so a custom line can't quietly drop
                     the timezone the whole card is computed in. */}
                 <p className={styles.panchangDashFooter}>
-                  {shlokLine} · Tredeva Astro · {isHindi ? 'भारतीय समयानुसार (IST)' : 'Indian Standard Time (IST)'}
+                  {shlokLine} · {T.brand} · {T.istNote}
                 </p>
                 </div>
               </div>
 
               <button className={styles.shareButton} onClick={shareCard} disabled={!data || sharing}>
-                <span aria-hidden="true">↗</span> {sharing ? (isHindi ? 'तैयार हो रहा है...' : 'Preparing...') : (isHindi ? 'पंचांग शेयर करें' : 'Share Panchang')}
+                <span aria-hidden="true">↗</span> {sharing ? T.preparing : T.share}
               </button>
 
-              {data && <PanchangSharePoster data={data} isHindi={isHindi} location={location} theme={theme} posterRef={posterRef} shlok={shlokLine} />}
+              {data && <PanchangSharePoster data={data} lang={lang} location={location} theme={theme} posterRef={posterRef} shlok={shlokLine} />}
             </motion.div>
           </AnimatePresence>
         </motion.div>

@@ -101,11 +101,7 @@ export default function ContentPage() {
 
       <input
         className={styles.formInput}
-<<<<<<< HEAD
         placeholder={'Search site text (e.g. "hero", "reports", or a key like nav_reports)…'}
-=======
-        placeholder='Search site text (e.g. "hero", "reports", or a key like nav_reports)…'
->>>>>>> be0123cd179c9eef6208241219ad0fb6f95e2784
         value={search}
         onChange={e => setSearch(e.target.value)}
         style={{ marginBottom: 16, maxWidth: 420 }}

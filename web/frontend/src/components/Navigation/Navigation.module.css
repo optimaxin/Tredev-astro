@@ -83,6 +83,9 @@
   font-size: 1.25rem;
   font-weight: 500;
   letter-spacing: 0.03em;
+  /* Letter-spacing is zeroed for Indic scripts (see globals.css), so open up
+     the gap between the two brand words instead. No effect on English. */
+  word-spacing: 0.25em;
   color: var(--text-primary);
 }
 
