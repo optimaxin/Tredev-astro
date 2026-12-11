@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { paymentService, PaymentApiError } from '../../services/paymentService';
+import { paymentService, PaymentApiError, USER_CANCELLED } from '../../services/paymentService';
+import { useAppContext } from '../../context/AppContext';
 import { WalletIcon } from '../Icons/Icons';
 import modalStyles from '../PaymentResultModal/PaymentResultModal.module.css';
 
@@ -13,6 +14,7 @@ const PRESETS = [50, 100, 200, 500, 1000];
 // ConsultationWaitingPage) rather than as its own page, since recharging is
 // always a quick in-context action, not a destination.
 export default function RechargeWalletModal({ onClose }: { onClose: () => void }) {
+  const { confirmPaymentResult } = useAppContext();
   const [amount, setAmount] = React.useState(PRESETS[1]);
   const [paying, setPaying] = React.useState(false);
   const [error, setError] = React.useState('');
@@ -21,12 +23,13 @@ export default function RechargeWalletModal({ onClose }: { onClose: () => void }
     setPaying(true);
     setError('');
     try {
-      await paymentService.pay({ purpose: 'WALLET_RECHARGE', amount });
-      // Redirects the whole tab to the gateway — reaching here means it
-      // failed before that redirect even happened.
+      const result = await paymentService.pay({ purpose: 'WALLET_RECHARGE', amount });
+      confirmPaymentResult(result);
+      onClose();
     } catch (e) {
-      setError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
       setPaying(false);
+      if (e instanceof PaymentApiError && e.code === USER_CANCELLED) { setError('Payment cancelled.'); return; }
+      setError(e instanceof PaymentApiError ? e.message : 'Could not start payment. Please try again.');
     }
   };
 
@@ -66,7 +69,7 @@ export default function RechargeWalletModal({ onClose }: { onClose: () => void }
 
         <div className={modalStyles.actions}>
           <button type="button" className="btn btn-gold" disabled={paying} onClick={recharge}>
-            {paying ? 'Redirecting…' : `Recharge ₹${amount}`}
+            {paying ? 'Opening payment…' : `Recharge ₹${amount}`}
           </button>
           <button type="button" className="btn btn-outline-light" onClick={onClose} disabled={paying}>Cancel</button>
         </div>

@@ -5,7 +5,8 @@ import { requireAuth, requireRole } from '../middleware/auth.ts';
 import bcrypt from 'bcryptjs';
 import { createUser, findUserByEmail, findUserById, listAllUsers, setFreeAiChatSeconds, updatePasswordHash, updateUserName, updateUserRole, updateUserStatus } from '../repositories/userRepository.ts';
 import { toPublicUser } from '../models/user.ts';
-import { deactivateAstrologerByUserId, deleteAstrologerCascade, findAstrologerById, findAstrologerByIdRaw, findAstrologerByUserId, listAllAstrologersRaw, setAstrologerActive, updateAstrologerProfile, updateBoostPayoutOverride } from '../repositories/astrologerRepository.ts';
+import { deactivateAstrologerByUserId, deleteAstrologerCascade, findAstrologerById, findAstrologerByIdRaw, findAstrologerByUserEmail, findAstrologerByUserId, listAllAstrologersRaw, RAGHAV_ASTROLOGER_EMAIL, setAstrologerActive, setFeaturedReview, updateAstrologerProfile, updateBoostPayoutOverride } from '../repositories/astrologerRepository.ts';
+import { findReviewById } from '../repositories/reviewRepository.ts';
 import { bus } from '../websocket/bus.ts';
 import { toPublicAstrologerProfile } from '../models/astrologer.ts';
 import { countCompletedByAstrologerAndType, countForUser, countInProgress, findAllForAstrologer, findAllForUser, listAllConsultations, listRecentWithAstrologerName } from '../repositories/consultationRepository.ts';
@@ -16,7 +17,7 @@ import { listPageViewsForUser, listRecentRegisteredPageViews, listRecentAnonymou
 import { register, requestPasswordReset, AuthError } from '../services/authService.ts';
 import { createBlogPost, deleteBlogPost } from '../repositories/blogRepository.ts';
 import { toPublicBlogPost } from '../models/blogPost.ts';
-import { deleteShlok, listShloks, upsertShlok } from '../repositories/dailyShlokRepository.ts';
+import { bulkUpsertShloks, deleteShlok, listShloks, upsertShlok } from '../repositories/dailyShlokRepository.ts';
 import { toPublicDailyShlok } from '../models/dailyShlok.ts';
 import { createBroadcast, deactivateBroadcast, listAllBroadcasts } from '../repositories/broadcastRepository.ts';
 import { toPublicBroadcast } from '../models/broadcast.ts';
@@ -65,6 +66,8 @@ import {
   listAllPoojaSessions, listPoojaBooks, listPoojaVideos,
 } from '../repositories/poojaRepository.ts';
 import { deleteUnbookedSlot, insertSlot, listAllSlotsForAstrologer } from '../repositories/consultationSlotRepository.ts';
+import { deleteAstrologerPhoto, insertAstrologerPhoto, listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
+import { approveMeetingRequest, findMeetingRequest, listRequestsForAstrologerWithUser, rejectMeetingRequest } from '../repositories/meetingRequestRepository.ts';
 import { listAstrologyReports, findAstrologyReportById, createAstrologyReport, updateAstrologyReport, deleteAstrologyReport } from '../repositories/astrologyReportRepository.ts';
 import type { AstrologyReportInput } from '../repositories/astrologyReportRepository.ts';
 import { createReportChangeRequest, listPendingReportChangeRequests, findReportChangeRequestById, decideReportChangeRequest } from '../repositories/reportChangeRequestRepository.ts';
@@ -408,6 +411,9 @@ adminRouter.get('/astrologers/status', requireSection('astrologers'), async (_re
       boostPayoutOverridePercent,
       effectiveBoostPayoutSharePercent: boostPayoutOverridePercent ?? defaultPayoutShare,
       commissionPercent: raw?.commission_percent ?? 100,
+      payoutModel: raw?.payout_model ?? 'COMMISSION',
+      monthlySalary: raw?.monthly_salary ?? 0,
+      featuredReviewId: raw?.featured_review_id ?? null,
       isActive: (raw?.is_active ?? 1) === 1,
     };
   }));
@@ -423,6 +429,9 @@ adminRouter.get('/astrologers/status', requireSection('astrologers'), async (_re
     boostPayoutOverridePercent: a.boost_payout_override_percent,
     effectiveBoostPayoutSharePercent: a.boost_payout_override_percent ?? defaultPayoutShare,
     commissionPercent: a.commission_percent,
+    payoutModel: a.payout_model,
+    monthlySalary: a.monthly_salary,
+    featuredReviewId: a.featured_review_id,
     isActive: false,
   }));
   res.json({ success: true, data: [...data, ...removed] });
@@ -514,6 +523,11 @@ const editAstrologerSchema = z.object({
   // sets the rate (chat/call/videoPrice) AND this cut together, so e.g. a
   // ₹25/min astrologer at 10% shows ₹2.5/min earned, not the full ₹25.
   commissionPercent: z.number().int().min(1).max(100).optional(),
+  // Staff picks one payout model per astrologer — commission_percent above
+  // (per-consultation %) or a flat monthlySalary instead. Both optional, same
+  // "older caller leaves it alone" reasoning as commissionPercent.
+  payoutModel: z.enum(['COMMISSION', 'SALARY']).optional(),
+  monthlySalary: z.number().min(0).max(10_000_000).optional(),
 });
 
 adminRouter.patch('/astrologers/:id', requireSection('astrologers'), async (req, res) => {
@@ -524,7 +538,7 @@ adminRouter.patch('/astrologers/:id', requireSection('astrologers'), async (req,
   const row = await updateAstrologerProfile(id, parsed.data);
   if (!row) return fail(res, 404, 'NOT_FOUND', 'Astrologer not found');
   await audit(req, 'astrologer.profile.update', row.name);
-  res.json({ success: true, data: { ...toPublicAstrologerProfile(row), commissionPercent: row.commission_percent } });
+  res.json({ success: true, data: { ...toPublicAstrologerProfile(row), commissionPercent: row.commission_percent, payoutModel: row.payout_model, monthlySalary: row.monthly_salary } });
 });
 
 const activeSchema = z.object({ active: z.boolean() });
@@ -543,6 +557,27 @@ adminRouter.patch('/astrologers/:id/active', requireSection('astrologers'), asyn
   bus.emitTyped('astrologer:catalog_changed', { astrologerId: id });
   await audit(req, parsed.data.active ? 'astrologer.restore' : 'astrologer.remove', row.name);
   res.json({ success: true, data: { id: row.id, isActive: row.is_active === 1 } });
+});
+
+const featuredReviewSchema = z.object({ reviewId: z.string().min(1).nullable() });
+
+// Staff picks which real review (if any) shows on this astrologer's public
+// card — see the row's own featured_review_id comment. Validates the review
+// actually belongs to this astrologer (not just any review id) before
+// setting it, since nothing else here re-checks that at read time.
+adminRouter.patch('/astrologers/:id/featured-review', requireSection('astrologers'), async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return fail(res, 422, 'VALIDATION_ERROR', 'id must be an integer');
+  const parsed = featuredReviewSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  if (parsed.data.reviewId !== null) {
+    const review = await findReviewById(parsed.data.reviewId);
+    if (!review || review.astrologer_id !== id) return fail(res, 422, 'VALIDATION_ERROR', 'That review does not belong to this astrologer');
+  }
+  const row = await setFeaturedReview(id, parsed.data.reviewId);
+  if (!row) return fail(res, 404, 'NOT_FOUND', 'Astrologer not found');
+  await audit(req, 'astrologer.featured_review.update', row.name);
+  res.json({ success: true, data: { id: row.id, featuredReviewId: row.featured_review_id } });
 });
 
 // Real, permanent delete — distinct from Remove above (is_active flip).
@@ -605,7 +640,7 @@ adminRouter.post('/astrologers', requireSection('astrologers'), async (req, res)
   // the process restarts — see registerNewAstrologer's own comment.
   await registerNewAstrologer(finalRow);
   await audit(req, 'astrologer.create', email);
-  res.json({ success: true, data: { ...toPublicAstrologerProfile(finalRow), commissionPercent: finalRow.commission_percent } });
+  res.json({ success: true, data: { ...toPublicAstrologerProfile(finalRow), commissionPercent: finalRow.commission_percent, payoutModel: finalRow.payout_model, monthlySalary: finalRow.monthly_salary } });
 });
 
 // ── 1:1 scheduled slots (consultation_slots) ─────────────────────────────
@@ -641,6 +676,137 @@ adminRouter.delete('/astrologers/:astroId/slots/:id', requireSection('astrologer
   if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
   await audit(req, 'Deleted 1:1 slot', String(req.params.id));
   res.json({ success: true, data: { ok: true } });
+});
+
+// ── "Raghav" — the Featured/Celebrity Astrologer's own content ──────────
+// A separate 'raghav' section (not 'astrologers') so a staff account can be
+// scoped to JUST managing this one persona's profile/photos/meetings,
+// without the broader power to edit or create any astrologer. Always acts
+// on Raghav's real astrologer account, always resolved by its fixed email
+// (see Admin → Astrologers → Add Astrologer) rather than an admin-picked
+// setting — nothing to configure first.
+async function requireRaghavAstrologerRow(res: import('express').Response) {
+  const row = await findAstrologerByUserEmail(RAGHAV_ASTROLOGER_EMAIL);
+  if (!row) { fail(res, 404, 'NOT_FOUND', `Raghav's account hasn't been created yet — create it in Admin → Astrologers with email ${RAGHAV_ASTROLOGER_EMAIL}.`); return null; }
+  return row;
+}
+
+adminRouter.get('/raghav', requireSection('raghav'), async (_req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const [photos, slots] = await Promise.all([listAstrologerPhotos(row.id), listAllSlotsForAstrologer(row.id)]);
+  res.json({ success: true, data: { profile: toPublicAstrologerProfile(row), photos, slots } });
+});
+
+adminRouter.patch('/raghav/profile', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const parsed = editAstrologerSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const updated = await updateAstrologerProfile(row.id, parsed.data);
+  await audit(req, 'raghav.profile.update', row.name);
+  res.json({ success: true, data: toPublicAstrologerProfile(updated!) });
+});
+
+const photoSchema = z.object({
+  url: z.string().trim().min(1).max(2_000_000), // base64 data URL or a plain link — same convention as banners
+  caption: z.string().trim().max(200).nullable().default(null),
+});
+
+adminRouter.post('/raghav/photos', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const parsed = photoSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const photo = await insertAstrologerPhoto({ id: randomUUID(), astrologerId: row.id, url: parsed.data.url, caption: parsed.data.caption, createdAt: Date.now() });
+  await audit(req, 'raghav.photo.add', row.name);
+  res.status(201).json({ success: true, data: photo });
+});
+
+adminRouter.delete('/raghav/photos/:photoId', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const deleted = await deleteAstrologerPhoto(String(req.params.photoId), row.id);
+  if (!deleted) return fail(res, 404, 'NOT_FOUND', 'Photo not found');
+  await audit(req, 'raghav.photo.delete', row.name);
+  res.json({ success: true, data: { ok: true } });
+});
+
+adminRouter.post('/raghav/slots', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const parsed = createSlotSchema.omit({ astrologerId: true }).safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const slot = await insertSlot({ id: randomUUID(), astrologerId: row.id, createdAt: Date.now(), ...parsed.data });
+  await audit(req, 'raghav.slot.add', slot.id);
+  res.status(201).json({ success: true, data: slot });
+});
+
+adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const deleted = await deleteUnbookedSlot(String(req.params.slotId));
+  if (!deleted) return fail(res, 409, 'ALREADY_BOOKED', 'Slot not found or already booked — booked slots cannot be deleted');
+  await audit(req, 'raghav.slot.delete', String(req.params.slotId));
+  res.json({ success: true, data: { ok: true } });
+});
+
+// ── Meeting requests ─────────────────────────────────────────────────────
+// Users propose their own date/time (see astrologers.routes.ts's
+// POST /:id/meeting-requests); staff here either approve one — which
+// creates a real consultation_slots row the user can then pay for, same
+// SLOT_BOOKING flow as any other slot — or reject it outright.
+
+adminRouter.get('/raghav/meeting-requests', requireSection('raghav'), async (_req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  res.json({ success: true, data: await listRequestsForAstrologerWithUser(row.id) });
+});
+
+const approveMeetingRequestSchema = z.object({
+  scheduledAt: z.number().int().positive(),
+  durationMinutes: z.number().int().min(5).max(180),
+  price: z.number().int().positive(),
+  staffNote: z.string().trim().max(500).optional(),
+});
+
+adminRouter.post('/raghav/meeting-requests/:id/approve', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const request = await findMeetingRequest(String(req.params.id));
+  if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
+  if (request.status !== 'PENDING') return fail(res, 409, 'ALREADY_DECIDED', 'This request has already been decided');
+  const parsed = approveMeetingRequestSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+
+  const slot = await insertSlot({
+    id: randomUUID(), astrologerId: row.id, scheduledAt: parsed.data.scheduledAt,
+    durationMinutes: parsed.data.durationMinutes, type: request.type, price: parsed.data.price, createdAt: Date.now(),
+  });
+  const updated = await approveMeetingRequest(request.id, slot.id, parsed.data.staffNote || null, Date.now());
+  if (!updated) {
+    // Someone else decided this request in the gap above — don't leave the
+    // slot we just created orphaned with nothing pointing at it.
+    await deleteUnbookedSlot(slot.id);
+    return fail(res, 409, 'ALREADY_DECIDED', 'This request was just decided by someone else');
+  }
+  await audit(req, 'raghav.meeting_request.approve', request.id);
+  res.json({ success: true, data: updated });
+});
+
+const rejectMeetingRequestSchema = z.object({ staffNote: z.string().trim().max(500).optional() });
+
+adminRouter.post('/raghav/meeting-requests/:id/reject', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const request = await findMeetingRequest(String(req.params.id));
+  if (!request || request.astrologerId !== row.id) return fail(res, 404, 'NOT_FOUND', 'Meeting request not found');
+  const parsed = rejectMeetingRequestSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const updated = await rejectMeetingRequest(request.id, parsed.data.staffNote || null, Date.now());
+  if (!updated) return fail(res, 409, 'ALREADY_DECIDED', 'This request has already been decided');
+  await audit(req, 'raghav.meeting_request.reject', request.id);
+  res.json({ success: true, data: updated });
 });
 
 // Same audit surface as /users/:id/activity, mirrored for the Astrologers
@@ -735,6 +901,7 @@ adminRouter.get('/leads', requireSection('leads'), async (_req, res) => {
       userId: l.user_id,
       userName: l.user_name,
       userEmail: l.user_email,
+      leadPhone: l.lead_phone,
       visitCount: l.visit_count,
       firstSeen: l.first_seen,
       lastSeen: l.last_seen,
@@ -792,11 +959,15 @@ const createBannerSchema = z.object({
   mediaType: z.enum(['image', 'video']),
   mediaData: z.string().min(1),
   linkUrl: z.string().url().nullable().default(null),
+  heading: z.string().trim().min(1).max(120).nullable().default(null),
+  ctaText: z.string().trim().min(1).max(40).nullable().default(null),
   expiresAt: z.number().int().positive().nullable().default(null),
 });
 
 const editBannerSchema = z.object({
   linkUrl: z.string().url().nullable().optional(),
+  heading: z.string().trim().min(1).max(120).nullable().optional(),
+  ctaText: z.string().trim().min(1).max(40).nullable().optional(),
   expiresAt: z.number().int().positive().nullable().optional(),
 });
 
@@ -1194,6 +1365,24 @@ adminRouter.put('/daily-shlok', requireSection('shlok'), async (req, res) => {
   res.json({ success: true, data: toPublicDailyShlok(row) });
 });
 
+const bulkDailyShlokSchema = z.object({
+  shloks: z.array(z.object({
+    textEn: z.string().trim().min(3).max(300),
+    textHi: z.string().trim().min(3).max(300),
+  })).min(1).max(31),
+});
+
+// Staff loads a whole batch (up to 31) in one go — shuffled and spread one
+// per day starting today, so the Panchang card shows a different shlok every
+// day without anyone picking a date for each one by hand.
+adminRouter.post('/daily-shlok/bulk', requireSection('shlok'), async (req, res) => {
+  const parsed = bulkDailyShlokSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const rows = await bulkUpsertShloks(parsed.data.shloks);
+  await audit(req, 'shlok.bulk_load', `${rows.length} days`);
+  res.json({ success: true, data: rows.map(toPublicDailyShlok) });
+});
+
 adminRouter.delete('/daily-shlok/:date', requireSection('shlok'), async (req, res) => {
   const date = String(req.params.date);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail(res, 422, 'VALIDATION_ERROR', 'date must be YYYY-MM-DD');
@@ -1208,13 +1397,20 @@ adminRouter.get('/broadcasts', requireSection('notifications'), async (_req, res
   res.json({ success: true, data: (await listAllBroadcasts()).map(toPublicBroadcast) });
 });
 
-const broadcastSchema = z.object({ message: z.string().trim().min(1).max(500) });
+const broadcastSchema = z.object({
+  message: z.string().trim().min(1).max(500),
+  // Who this broadcast targets — any combination of the three sendable
+  // audiences. ADMIN is always added server-side (not staff-pickable) so an
+  // admin reviewing Active Broadcasts always sees everything they've sent,
+  // same as before targeting existed.
+  audiences: z.array(z.enum(['USER', 'STAFF', 'ASTROLOGIST'])).min(1, 'Pick at least one audience'),
+});
 
 adminRouter.post('/broadcasts', requireSection('notifications'), async (req, res) => {
   const parsed = broadcastSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
-  const row = await createBroadcast(parsed.data.message, req.user!.id);
-  await audit(req, 'broadcast.create', parsed.data.message.slice(0, 80));
+  const row = await createBroadcast(parsed.data.message, req.user!.id, [...parsed.data.audiences, 'ADMIN']);
+  await audit(req, 'broadcast.create', `${parsed.data.message.slice(0, 80)} -> ${parsed.data.audiences.join(',')}`);
   res.status(201).json({ success: true, data: toPublicBroadcast(row) });
 });
 

@@ -52,6 +52,6 @@ export interface Order {
 
 export const orderService = {
   // Placing an order moved to paymentService.pay({ purpose: 'STORE_ORDER', ... })
-  // — a real Cashfree payment now gates it (see payments.routes.ts).
+  // — a real Razorpay payment now gates it (see payments.routes.ts).
   listMine: () => request<Order[]>('/mine'),
 };

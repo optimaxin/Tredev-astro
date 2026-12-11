@@ -23,6 +23,7 @@ export interface ApiAstrologerProfile {
   experienceYears: number;
   consultationCount: number;
   activeOfferPercent: number;
+  featuredReview: { text: string; rating: number; authorName: string } | null;
 }
 
 export interface UiAstrologer {
@@ -35,11 +36,20 @@ export interface UiAstrologer {
   consultations: number;
   languages: string[];
   price: number;
+  // Voice/video are genuinely different rates from chat (price) — kept
+  // separate rather than assuming one flat per-minute rate for every format.
+  // See ConsultationBookingPage's format cards, which used to just show
+  // `price` (the chat rate) mislabeled under Voice/Video Call too.
+  callPrice: number;
+  videoPrice: number;
   avatar: string;
   about: string;
   category: string[];
   specialization: string[];
   activeOfferPercent: number;
+  // Staff-curated (see admin's Astrologers page) — null means nothing to
+  // show, not "not loaded yet".
+  featuredReview: { text: string; rating: number; authorName: string } | null;
 }
 
 function adapt(p: ApiAstrologerProfile): UiAstrologer {
@@ -53,11 +63,14 @@ function adapt(p: ApiAstrologerProfile): UiAstrologer {
     consultations: p.consultationCount,
     languages: p.languages,
     price: p.chatPrice,
+    callPrice: p.callPrice,
+    videoPrice: p.videoPrice,
     avatar: p.avatar,
     about: p.bio,
     category: p.categories,
     specialization: p.expertise,
     activeOfferPercent: p.activeOfferPercent,
+    featuredReview: p.featuredReview,
   };
 }
 
@@ -107,6 +120,14 @@ export interface NewAstrologerApplication {
   phoneIdToken: string;
 }
 
+export interface AstrologerPhoto {
+  id: string;
+  astrologerId: number;
+  url: string;
+  caption: string | null;
+  createdAt: number;
+}
+
 export interface ConsultationSlot {
   id: string;
   astrologerId: number;
@@ -126,6 +147,26 @@ export interface MyConsultationSlot {
   durationMinutes: number;
   type: 'chat' | 'voice' | 'video';
   price: number;
+}
+
+export interface MeetingRequest {
+  id: string;
+  astrologerId: number;
+  userId: string;
+  requestedAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  note: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  confirmedSlotId: string | null;
+  staffNote: string | null;
+  createdAt: number;
+  decidedAt: number | null;
+}
+
+export interface MyMeetingRequest extends MeetingRequest {
+  astrologerName: string;
+  astrologerTitle: string;
 }
 
 export interface Review {
@@ -154,6 +195,16 @@ export const astrologerService = {
     return { data: (body.data as ApiAstrologerProfile[]).map(adapt), total: body.pagination.total };
   },
 
+  // The site's current Featured/Celebrity Astrologer — admin-configurable
+  // (see Admin's own Featured Astrologer panel), not a hardcoded id. null
+  // means none is set; callers should degrade gracefully, not assume one.
+  async getFeaturedId(): Promise<number | null> {
+    const res = await fetch(`${API_URL}/api/astrologers/featured`);
+    const body = await res.json();
+    if (!body.success) return null;
+    return body.data.astrologerId as number | null;
+  },
+
   async get(id: number): Promise<UiAstrologer | null> {
     const res = await fetch(`${API_URL}/api/astrologers/catalog/${id}`);
     if (res.status === 404) return null;
@@ -163,7 +214,7 @@ export const astrologerService = {
   },
 
   // Unadapted — the admin edit form needs fields (consultationTypes,
-  // callPrice, videoPrice, categories) that UiAstrologer/`adapt` drops.
+  // categories) that UiAstrologer/`adapt` drops.
   async getRaw(id: number): Promise<ApiAstrologerProfile | null> {
     const res = await fetch(`${API_URL}/api/astrologers/catalog/${id}`);
     if (res.status === 404) return null;
@@ -182,6 +233,22 @@ export const astrologerService = {
     return body.data as ConsultationSlot[];
   },
   listMySlots: () => authedRequest<MyConsultationSlot[]>('/api/astrologers/slots/mine'),
+
+  // ── Meeting requests — propose your own date/time instead of picking
+  // from the pre-made slots above; a staff member reviews it before any
+  // real, payable slot exists (see RaghavBookingPage's request flow). ─────
+  requestMeeting: (astrologerId: number, input: { requestedAt: number; durationMinutes: number; type: 'chat' | 'voice' | 'video'; note?: string }) =>
+    authedRequest<MeetingRequest>(`/api/astrologers/${astrologerId}/meeting-requests`, { method: 'POST', body: JSON.stringify(input) }),
+  listMyMeetingRequests: () => authedRequest<MyMeetingRequest[]>('/api/astrologers/meeting-requests/mine'),
+
+  // Public photo gallery (see admin's Raghav page) — [] for an astrologer
+  // with none yet, so callers fall back to their own placeholder images.
+  async listPhotos(astrologerId: number): Promise<AstrologerPhoto[]> {
+    const res = await fetch(`${API_URL}/api/astrologers/${astrologerId}/photos`);
+    const body = await res.json();
+    if (!body.success) return [];
+    return body.data as AstrologerPhoto[];
+  },
 
   // ── Reviews ──────────────────────────────────────────────────────────
   listReviews: (astrologerId: number) => authedRequest<Review[]>(`/api/astrologers/${astrologerId}/reviews`),

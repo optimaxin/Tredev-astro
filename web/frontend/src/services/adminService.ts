@@ -3,6 +3,7 @@
 // server-side, this file just attaches whatever token is currently stored.
 
 import { API_URL } from './apiUrl';
+import { getAccessToken } from './tokenRefresh';
 
 export class AdminApiError extends Error {
   code: string;
@@ -12,8 +13,12 @@ export class AdminApiError extends Error {
   }
 }
 
+// Proactively refreshes a token about to expire (see tokenRefresh.ts) —
+// without this, an admin left on one console page past the 15min access-
+// token TTL got a raw "Invalid or expired access token" on every single
+// panel until they manually reloaded the page.
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem('auth_access_token');
+  const token = await getAccessToken();
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/admin${path}`, {
@@ -48,9 +53,14 @@ export interface ApiAstrologerProfile {
   experienceYears: number;
   consultationCount: number;
   commissionPercent: number;
+  // Staff-selectable payout model — see AstrologerProfilePatch's own comment.
+  payoutModel: 'COMMISSION' | 'SALARY';
+  monthlySalary: number;
   // Percentage discount currently active for this astrologer (0 = none).
   // The backend's astrologer model returns it; AstrologersPage reads it.
   activeOfferPercent: number;
+  // Staff-curated card review — see ApiAstrologerStatus's own comment.
+  featuredReview: { text: string; rating: number; authorName: string } | null;
 }
 
 export interface ApiAstrologerRevenue {
@@ -70,6 +80,79 @@ export interface ApiAstrologerRevenue {
   platformShare: number;
 }
 
+export interface ApiRaghavPhoto {
+  id: string;
+  astrologerId: number;
+  url: string;
+  caption: string | null;
+  createdAt: number;
+}
+
+export interface ApiRaghavSlot {
+  id: string;
+  astrologerId: number;
+  scheduledAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  price: number;
+  bookedByUserId: string | null;
+  bookedAt: number | null;
+  createdAt: number;
+  bookingDetails: {
+    fullName: string; gender: 'Male' | 'Female'; placeOfBirth: string; whatsappNumber: string;
+    dob: string; timeOfBirth?: string; timeUnknown?: boolean; email?: string;
+  } | null;
+}
+
+// The public-shaped profile (GET /raghav returns toPublicAstrologerProfile,
+// same as the catalog/booking page) — deliberately NOT this file's own
+// admin-only ApiAstrologerProfile (which carries commissionPercent/
+// payoutModel/monthlySalary that this route never returns).
+export interface ApiRaghavProfile {
+  id: number;
+  name: string;
+  title: string;
+  bio: string;
+  avatar: string;
+  languages: string[];
+  categories: string[];
+  expertise: string[];
+  consultationTypes: string[];
+  chatPrice: number;
+  callPrice: number;
+  videoPrice: number;
+  rating: number;
+  reviewCount: number;
+  experienceYears: number;
+  consultationCount: number;
+  activeOfferPercent: number;
+  featuredReview: { text: string; rating: number; authorName: string } | null;
+}
+
+export interface ApiRaghavData {
+  profile: ApiRaghavProfile;
+  photos: ApiRaghavPhoto[];
+  slots: ApiRaghavSlot[];
+}
+
+export interface ApiMeetingRequest {
+  id: string;
+  astrologerId: number;
+  userId: string;
+  requestedAt: number;
+  durationMinutes: number;
+  type: 'chat' | 'voice' | 'video';
+  note: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  confirmedSlotId: string | null;
+  staffNote: string | null;
+  createdAt: number;
+  decidedAt: number | null;
+  userName: string;
+  userEmail: string;
+  userPhone: string | null;
+}
+
 export interface AstrologerProfilePatch {
   title: string;
   bio: string;
@@ -86,6 +169,9 @@ export interface AstrologerProfilePatch {
   // is the platform's cut. Optional so an older caller that doesn't set it
   // leaves the astrologer's existing commission untouched.
   commissionPercent?: number;
+  // Staff-selectable payout model — see ApiAstrologerStatus's own comment.
+  payoutModel?: 'COMMISSION' | 'SALARY';
+  monthlySalary?: number;
 }
 
 export interface NewAstrologer extends AstrologerProfilePatch {
@@ -112,7 +198,7 @@ export interface ApiUserRecord {
 // and 'evaluation' entirely; a STAFF account could never be granted those
 // sections even though the backend has always supported it.
 export const ADMIN_SECTIONS = [
-  'overview', 'applications', 'astrologers', 'users', 'consultations', 'reports', 'orders', 'pricing', 'blog', 'shlok', 'notifications', 'audit', 'tokens', 'evaluation', 'settings', 'call-recordings', 'banners', 'pooja', 'emails', 'leads', 'content',
+  'overview', 'applications', 'astrologers', 'users', 'consultations', 'reports', 'orders', 'pricing', 'blog', 'shlok', 'notifications', 'audit', 'tokens', 'evaluation', 'settings', 'call-recordings', 'banners', 'pooja', 'emails', 'leads', 'content', 'raghav',
 ] as const;
 export type AdminSectionKey = typeof ADMIN_SECTIONS[number];
 
@@ -220,11 +306,18 @@ export interface ApiDailyShlok {
   textHi: string;
 }
 
+// The three sendable audiences — ADMIN is never staff-pickable (always
+// added server-side, see admin.routes.ts's POST /broadcasts), same as
+// 'staff' being omitted from ADMIN_SECTIONS: an admin always sees every
+// broadcast they've sent, regardless of who else it targets.
+export type BroadcastAudience = 'USER' | 'STAFF' | 'ASTROLOGIST';
+
 export interface ApiBroadcast {
   id: number;
   message: string;
   createdAt: number;
   active: boolean;
+  audiences: (BroadcastAudience | 'ADMIN')[];
 }
 
 export interface ApiOrder {
@@ -297,6 +390,7 @@ export interface ApiLead {
   userId: string | null;
   userName: string | null;
   userEmail: string | null;
+  leadPhone: string | null;
   visitCount: number;
   firstSeen: number;
   lastSeen: number;
@@ -400,6 +494,14 @@ export interface ApiAstrologerStatus extends Partial<Omit<ApiAstrologerProfile, 
   effectiveBoostPayoutSharePercent: number;
   // What % of the per-minute price this astrologer actually earns.
   commissionPercent: number;
+  // Staff-selectable: 'COMMISSION' (the per-consultation % above applies) or
+  // 'SALARY' (monthlySalary is a flat amount instead, informational only —
+  // there's no automated payroll run anywhere in this app).
+  payoutModel: 'COMMISSION' | 'SALARY';
+  monthlySalary: number;
+  // Which of this astrologer's real reviews (if any) is currently featured
+  // on their public card — see the Edit drawer's own Featured Review picker.
+  featuredReviewId: string | null;
   // Whether this astrologer is live in the bookable catalog — false means
   // staff has "Removed" them (see the Remove/Restore button); their past
   // consultation/review history is untouched either way.
@@ -663,10 +765,34 @@ export const adminService = {
   createAstrologer: (body: NewAstrologer) =>
     request<ApiAstrologerProfile>('/astrologers', { method: 'POST', body: JSON.stringify(body) }),
   getAstrologerRevenue: () => request<ApiAstrologerRevenue[]>('/astrologers/revenue'),
+  // Staff-curated card review — null clears it (back to "no card review").
+  setFeaturedReview: (id: number, reviewId: string | null) =>
+    request<{ id: number; featuredReviewId: string | null }>(`/astrologers/${id}/featured-review`, { method: 'PATCH', body: JSON.stringify({ reviewId }) }),
   // "Remove" (active: false) / "Restore" (active: true) — a flag flip, not a
   // delete; see backend's setAstrologerActive for why.
   setAstrologerActive: (id: number, active: boolean) =>
     request<{ id: number; isActive: boolean }>(`/astrologers/${id}/active`, { method: 'PATCH', body: JSON.stringify({ active }) }),
+
+  // "Raghav" — the Featured Astrologer's own content (profile/photos/
+  // meetings), gated by its own 'raghav' section — always acts on whichever
+  // astrologer is currently Featured (set via the separate, ADMIN-only
+  // Featured Astrologer panel); null `data` means none is set yet.
+  getRaghav: () => request<ApiRaghavData | null>('/raghav'),
+  updateRaghavProfile: (patch: AstrologerProfilePatch) =>
+    request<ApiRaghavProfile>('/raghav/profile', { method: 'PATCH', body: JSON.stringify(patch) }),
+  addRaghavPhoto: (url: string, caption: string | null) =>
+    request<ApiRaghavPhoto>('/raghav/photos', { method: 'POST', body: JSON.stringify({ url, caption }) }),
+  deleteRaghavPhoto: (photoId: string) =>
+    request<{ ok: boolean }>(`/raghav/photos/${photoId}`, { method: 'DELETE' }),
+  addRaghavSlot: (slot: { scheduledAt: number; durationMinutes: number; type: 'chat' | 'voice' | 'video'; price: number }) =>
+    request<ApiRaghavSlot>('/raghav/slots', { method: 'POST', body: JSON.stringify(slot) }),
+  deleteRaghavSlot: (slotId: string) =>
+    request<{ ok: boolean }>(`/raghav/slots/${slotId}`, { method: 'DELETE' }),
+  listRaghavMeetingRequests: () => request<ApiMeetingRequest[]>('/raghav/meeting-requests'),
+  approveRaghavMeetingRequest: (id: string, input: { scheduledAt: number; durationMinutes: number; price: number; staffNote?: string }) =>
+    request<ApiMeetingRequest>(`/raghav/meeting-requests/${id}/approve`, { method: 'POST', body: JSON.stringify(input) }),
+  rejectRaghavMeetingRequest: (id: string, staffNote?: string) =>
+    request<ApiMeetingRequest>(`/raghav/meeting-requests/${id}/reject`, { method: 'POST', body: JSON.stringify({ staffNote }) }),
 
   // Permanent delete — distinct from setAstrologerActive above. Rejects
   // (409, surfaced via AdminApiError.message) for any astrologer with real
@@ -699,6 +825,10 @@ export const adminService = {
   listDailyShloks: () => request<ApiDailyShlok[]>('/daily-shlok'),
   saveDailyShlok: (shlok: ApiDailyShlok) => request<ApiDailyShlok>('/daily-shlok', { method: 'PUT', body: JSON.stringify(shlok) }),
   deleteDailyShlok: (date: string) => request<{ ok: boolean }>(`/daily-shlok/${date}`, { method: 'DELETE' }),
+  // Loads up to 31 at once — shuffled and spread one per day starting today
+  // (see admin.routes.ts's POST /daily-shlok/bulk).
+  bulkSaveDailyShloks: (shloks: { textEn: string; textHi: string }[]) =>
+    request<ApiDailyShlok[]>('/daily-shlok/bulk', { method: 'POST', body: JSON.stringify({ shloks }) }),
 
   listReportPurchases: (page = 1, limit = 100) => request<ApiReportPurchase[]>(`/report-purchases?page=${page}&limit=${limit}`),
 
@@ -718,7 +848,8 @@ export const adminService = {
     request<{ ok: boolean }>(`/reports/change-requests/${id}/decide`, { method: 'POST', body: JSON.stringify({ approve }) }),
 
   listBroadcasts: () => request<ApiBroadcast[]>('/broadcasts'),
-  createBroadcast: (message: string) => request<ApiBroadcast>('/broadcasts', { method: 'POST', body: JSON.stringify({ message }) }),
+  createBroadcast: (message: string, audiences: BroadcastAudience[]) =>
+    request<ApiBroadcast>('/broadcasts', { method: 'POST', body: JSON.stringify({ message, audiences }) }),
   deleteBroadcast: (id: number) => request<{ ok: boolean }>(`/broadcasts/${id}`, { method: 'DELETE' }),
 
   listOrders: (page = 1, limit = 100) => request<ApiOrder[]>(`/orders?page=${page}&limit=${limit}`),
@@ -856,9 +987,9 @@ export const adminService = {
 
   // ── Homepage banners ─────────────────────────────────────────────────
   listBanners: () => request<ApiBanner[]>('/banners'),
-  createBanner: (banner: { mediaType: 'image' | 'video'; mediaData: string; linkUrl: string | null; expiresAt: number | null }) =>
+  createBanner: (banner: { mediaType: 'image' | 'video'; mediaData: string; linkUrl: string | null; heading: string | null; ctaText: string | null; expiresAt: number | null }) =>
     request<ApiBanner>('/banners', { method: 'POST', body: JSON.stringify(banner) }),
-  updateBanner: (id: string, patch: { linkUrl?: string | null; expiresAt?: number | null }) =>
+  updateBanner: (id: string, patch: { linkUrl?: string | null; heading?: string | null; ctaText?: string | null; expiresAt?: number | null }) =>
     request<ApiBanner>(`/banners/${id}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteBanner: (id: string) => request<{ ok: true }>(`/banners/${id}`, { method: 'DELETE' }),
 
@@ -884,6 +1015,8 @@ export interface ApiBanner {
   mediaType: 'image' | 'video';
   mediaData: string;
   linkUrl: string | null;
+  heading: string | null;
+  ctaText: string | null;
   createdAt: number;
   expiresAt: number | null;
 }

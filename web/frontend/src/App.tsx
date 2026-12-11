@@ -15,6 +15,7 @@ import BroadcastBanner from './components/BroadcastBanner/BroadcastBanner';
 import ActiveSessionBanner from './components/ActiveSessionBanner/ActiveSessionBanner';
 import KundliChatWidget from './sections/KundliSection/KundliChatWidget';
 import { trackingService } from './services/trackingService';
+import { useSeo } from './seo/useSeo';
 
 // The Kundli page's own chat widget already knows the freshly-generated
 // chart's exact birth details; it renders itself there. Elsewhere on the
@@ -24,7 +25,7 @@ import { trackingService } from './services/trackingService';
 const KUNDLI_PAGES = new Set(['free-kundli', 'kundli-result']);
 
 function AppContent() {
-  const { theme, language, page, currentUser } = useAppContext();
+  const { theme, language, page, selectedId, currentUser } = useAppContext();
 
   const hasBirthDetails = !!(
     currentUser?.birthDate &&
@@ -62,6 +63,10 @@ function AppContent() {
   // these roles at all times (login, session restore, and browser back/
   // forward all funnel through it), so this check alone is always accurate.
   const isWorkspaceConsole = isWorkspaceRole(currentUser?.role) && WORKSPACE_PAGES.includes(page);
+
+  // Per-page <title>, description, canonical, robots, OG/Twitter and JSON-LD;
+  // the admin/staff/astrologer panels are always noindex.
+  useSeo(page, selectedId, isWorkspaceConsole);
 
   if (isWorkspaceConsole) {
     return (

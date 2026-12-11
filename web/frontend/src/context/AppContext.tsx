@@ -4,7 +4,9 @@ import { authService, ApiRequestError } from '../services/authService';
 import type { ApiUser, RegisterBirthDetails } from '../services/authService';
 import { adminService } from '../services/adminService';
 import { paymentService } from '../services/paymentService';
+import type { PaymentStatusResult } from '../services/paymentService';
 import { contentService } from '../services/contentService';
+import { pathFor, resolvePath } from '../seo/routes';
 
 export interface BirthProfile {
   name: string;
@@ -329,11 +331,15 @@ interface AppContextValue {
   setPage: (p: string) => void;
   selectedId: number | string | null;
   setSelectedId: (id: number | string | null) => void;
-  // Last completed/declined Cashfree payment — set right before navigating to
+  // Last completed/declined Razorpay payment — set right before navigating to
   // the 'payment-status' page (see paymentService.pay() call sites in
   // PageRenderer.tsx), so that page has something to render.
   paymentResult: PaymentResultInfo | null;
   setPaymentResult: (r: PaymentResultInfo | null) => void;
+  // Call after a paymentService.pay() promise resolves — applies the right
+  // per-purpose side effect (cart clear, wallet refresh, etc.) and sets
+  // paymentResult so PaymentResultModal shows the outcome.
+  confirmPaymentResult: (result: PaymentStatusResult) => void;
   // Cart state
   cart: CartItem[];
   addToCart: (item: CartItem) => void;
@@ -360,6 +366,11 @@ interface AppContextValue {
   logout: () => void;
   pendingAction: string | null;
   setPendingAction: (a: string | null) => void;
+  // Set only right after landing on a password-reset email link (see the
+  // `resetPasswordToken` state above) — AuthPage reads this once to jump
+  // straight to its "set a new password" step, then clears it.
+  resetPasswordToken: string | null;
+  clearResetPasswordToken: () => void;
   showLoginModal: boolean;
   setShowLoginModal: (v: boolean) => void;
   // Admin account data — real backend (backend/app/api/admin.routes.ts)
@@ -425,7 +436,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'Free Kundli',
     nav_calculators: 'Calculators',
     nav_reports: 'Reports',
-    nav_premium_report: 'Premium Report',
     nav_panchang: 'Panchang',
     nav_academy: 'Academy',
     nav_store: 'Store',
@@ -579,7 +589,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"Apne Aakash Ko Samjhiye"',
     hero_subhead: 'Personalized Vedic astrology, expert guidance, intelligent insights and timeless Jyotish wisdom.',
     hero_cta_kundli: 'Generate Free Kundli',
-    hero_cta_consult: 'Consult an Astrologist',
+    hero_cta_consult: 'Consult with Raghavendra',
     hero_trust_acharyas: 'Verified Acharyas',
     hero_trust_jyotish: 'Personalized Jyotish',
 
@@ -686,6 +696,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     cat_vastu: 'Vastu Shastra',
     cat_family: 'Family & Heritage',
     cat_pooja: 'Pooja & Rituals',
+
     // Astrologers.tsx's "All" filter pill deliberately does NOT reuse cat_all
     // above — that key means "All Remedies" (Store's own "All" category) and
     // was leaking onto this unrelated page's All pill before this existed.
@@ -781,11 +792,15 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_terms_of_service: 'Terms of Service',
     footer_safety: 'Safety',
     footer_contact_us: 'Contact Us',
+<<<<<<< HEAD
     footer_copyright: '© 2026 OptiMaxin Software Solutions Private Limited. All rights reserved.',
+=======
+    footer_copyright: '© 2026 TredevaAstro. Powered by OptiMaxin Software Solutions Private Limited. All rights reserved.',
+>>>>>>> be0123cd179c9eef6208241219ad0fb6f95e2784
     footer_privacy_short: 'Privacy',
     footer_terms_short: 'Terms',
     footer_cookies_short: 'Cookies',
-    footer_legal_note: 'Astrology is for entertainment and spiritual guidance. Not a substitute for professional advice.',
+    footer_legal_note: 'Astrology is for spiritual guidance.',
 
     // Login Modal
     login_heading_signin_prefix: 'Sign in to continue ',
@@ -873,6 +888,8 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     admin_sidebar_astrologers: 'Astrologers',
     admin_sidebar_users: 'Users',
     admin_sidebar_staff: 'Staff',
+    admin_sidebar_featured_astrologer: 'Featured Astrologer',
+    admin_sidebar_raghav: 'Raghav',
     admin_sidebar_consultations: 'Consultations',
     admin_sidebar_reports: 'Reports',
     admin_sidebar_orders: 'Report Order',
@@ -1260,7 +1277,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'मुफ़्त कुंडली',
     nav_calculators: 'कैलकुलेटर',
     nav_reports: 'रिपोर्ट्स',
-    nav_premium_report: 'प्रीमियम रिपोर्ट',
     nav_panchang: 'पंचांग',
     nav_academy: 'गुरुकुल',
     nav_store: 'स्टोर',
@@ -1413,7 +1429,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"अपने आकाश को समझें"',
     hero_subhead: 'व्यक्तिगत वैदिक ज्योतिष, विशेषज्ञ मार्गदर्शन, बुद्धिमान अंतर्दृष्टि और कालातीत ज्योतिष ज्ञान।',
     hero_cta_kundli: 'मुफ़्त कुंडली बनाएं',
-    hero_cta_consult: 'आचार्य से बात करें',
+    hero_cta_consult: 'राघवेंद्र से परामर्श करें',
     hero_trust_acharyas: 'सत्यापित आचार्य',
     hero_trust_jyotish: 'व्यक्तिगत ज्योतिष',
     hero_trust_secure: 'निजी और सुरक्षित',
@@ -1599,11 +1615,11 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_privacy_policy: 'गोपनीयता नीति',
     footer_terms_of_service: 'सेवा की शर्तें',
     footer_contact_us: 'संपर्क करें',
-    footer_copyright: '© 2026 त्रिदेव ज्योतिष। सर्वाधिकार सुरक्षित।',
+    footer_copyright: '© 2026 त्रिदेव ज्योतिष। OptiMaxin Software Solutions Private Limited द्वारा संचालित। सर्वाधिकार सुरक्षित।',
     footer_privacy_short: 'गोपनीयता',
     footer_terms_short: 'शर्तें',
     footer_cookies_short: 'कुकीज़',
-    footer_legal_note: 'ज्योतिष मनोरंजन और आध्यात्मिक मार्गदर्शन हेतु है। यह पेशेवर सलाह का विकल्प नहीं है।',
+    footer_legal_note: 'ज्योतिष आध्यात्मिक मार्गदर्शन हेतु है।',
 
     // Login Modal
     login_heading_signin_prefix: 'अपनी यात्रा जारी रखने के लिए साइन इन करें ',
@@ -1980,7 +1996,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'मुफ़्त कुंडली',
     nav_calculators: 'कॅल्क्युलेटर',
     nav_reports: 'अहवाल',
-    nav_premium_report: 'प्रीमियम अहवाल',
     nav_panchang: 'पंचांग',
     nav_academy: 'गुरुकुल',
     nav_store: 'स्टोअर',
@@ -2118,7 +2133,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"आपले आकाश समजून घ्या"',
     hero_subhead: 'वैयक्तिकृत वैदिक ज्योतिष, तज्ञ मार्गदर्शन, बुद्धिमान अंतर्दृष्टी आणि शाश्वत ज्योतिष ज्ञान.',
     hero_cta_kundli: 'मोफत कुंडली बनवा',
-    hero_cta_consult: 'आचार्यांचा सल्ला घ्या',
+    hero_cta_consult: 'राघवेंद्र यांचा सल्ला घ्या',
     hero_trust_acharyas: 'सत्यापित आचार्य',
     hero_trust_jyotish: 'वैयक्तिकृत ज्योतिष',
     hero_trust_secure: 'खाजगी आणि सुरक्षित',
@@ -2284,11 +2299,11 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_privacy_policy: 'गोपनीयता धोरण',
     footer_terms_of_service: 'सेवा अटी',
     footer_contact_us: 'संपर्क करा',
-    footer_copyright: '© 2026 त्रिदेव ज्योतिष. सर्व हक्क राखीव.',
+    footer_copyright: '© 2026 त्रिदेव ज्योतिष. OptiMaxin Software Solutions Private Limited द्वारा समर्थित. सर्व हक्क राखीव.',
     footer_privacy_short: 'गोपनीयता',
     footer_terms_short: 'अटी',
     footer_cookies_short: 'कुकीज',
-    footer_legal_note: 'ज्योतिष हे मनोरंजन आणि आध्यात्मिक मार्गदर्शनासाठी आहे. ही व्यावसायिक सल्ल्याची जागा घेत नाही.',
+    footer_legal_note: 'ज्योतिष हे आध्यात्मिक मार्गदर्शनासाठी आहे.',
 
     // Login Modal
     login_heading_signin_prefix: 'तुमचा प्रवास सुरू ठेवण्यासाठी साइन इन करा ',
@@ -2665,7 +2680,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'কোষ্ঠী',
     nav_calculators: 'ক্যালকুলেটর',
     nav_reports: 'রিপোর্ট',
-    nav_premium_report: 'প্রিমিয়াম রিপোর্ট',
     nav_panchang: 'পঞ্জিকা',
     nav_academy: 'গুরুকুল',
     nav_store: 'স্টোর',
@@ -2800,7 +2814,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"নিজের আকাশকে জানুন"',
     hero_subhead: 'ব্যক্তিগতকৃত বৈদিক জ্যোতিষশাস্ত্র, বিশেষজ্ঞের পরামর্শ, বুদ্ধিদীপ্ত অন্তর্দৃষ্টি এবং কালজয়ী জ্যোতিষ জ্ঞান।',
     hero_cta_kundli: 'ফ্রি কোষ্ঠী তৈরি করুন',
-    hero_cta_consult: 'আচার্যের পরামর্শ নিন',
+    hero_cta_consult: 'রাঘবেন্দ্রের পরামর্শ নিন',
     hero_trust_acharyas: 'যাচাইকৃত আচার্যগণ',
     hero_trust_jyotish: 'ব্যক্তিগতকৃত জ্যোতিষ',
     hero_trust_secure: 'ব্যক্তিগত ও সুরক্ষিত',
@@ -2940,7 +2954,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'ஜாதகம்',
     nav_calculators: 'கணக்கீடுகள்',
     nav_reports: 'அறிக்கைகள்',
-    nav_premium_report: 'பிரீமியம் அறிக்கை',
     nav_panchang: 'பஞ்சாங்கம்',
     nav_academy: 'குருகுலம்',
     nav_store: 'கடை',
@@ -3075,7 +3088,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"உங்கள் வானத்தைப் புரிந்து கொள்ளுங்கள்"',
     hero_subhead: 'தனிப்பயனாக்கப்பட்ட வேத ஜோதிடம், நிபுணர் வழிகாட்டுதல், புத்திசாலித்தனமான நுண்ணறிவு மற்றும் காலமற்ற ஜோதிட ஞானம்.',
     hero_cta_kundli: 'இலவச ஜாதகம் பெறுக',
-    hero_cta_consult: 'ஆச்சார்யாவை அணுகுங்கள்',
+    hero_cta_consult: 'ராகவேந்திராவை அணுகுங்கள்',
     hero_trust_acharyas: 'சரிபார்க்கப்பட்ட ஆச்சார்யாக்கள்',
     hero_trust_jyotish: 'தனிப்பயனாக்கப்பட்ட ஜோதிடம்',
     hero_trust_secure: 'தனிப்பட்ட மற்றும் பாதுகாப்பானது',
@@ -3215,7 +3228,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     nav_kundli: 'జాతకం',
     nav_calculators: 'క్యాలిక్యులేటర్లు',
     nav_reports: 'নিవేదికలు',
-    nav_premium_report: 'ప్రీమియం నివేదిక',
     nav_panchang: 'పంచాంగం',
     nav_academy: 'గురుకులం',
     nav_store: 'స్టోర్',
@@ -3350,7 +3362,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     hero_hindi_eyebrow: '"మీ ఆకాశాన్ని అర్థం చేసుకోండి"',
     hero_subhead: 'వ్యక్తిగతీకరించిన వైదిక జ్యోతిష్యం, నిపుణుల మార్గదర్శకత్వం, మేధోపరమైన అంతర్దృష్టులు మరియు శాశ్వత జ్యోతిష్య జ్ఞానం.',
     hero_cta_kundli: 'ఉచిత జాతకం పొందండి',
-    hero_cta_consult: 'ఆచార్యులను సంప్రదించండి',
+    hero_cta_consult: 'రాఘవేంద్రను సంప్రదించండి',
     hero_trust_acharyas: 'ధృవీకరించబడిన ఆచార్యులు',
     hero_trust_jyotish: 'వ్యక్తిగతీకరించిన జ్యోతిష్యం',
     hero_trust_secure: 'వ్యక్తిగత & సురక్షితం',
@@ -3513,22 +3525,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [astrologerFilter, setAstrologerFilter] = useState('All');
 
   // Navigation & Cart States
-  // Every other "page" here is pure in-memory state with no real URL (see
-  // the pushState/replaceState calls below, which pass '' for every page
-  // except this one) — this app has no router. Giving every page a real URL
-  // would be a much bigger, riskier change to this shared mechanism, so this
-  // is deliberately narrow: just the one page staff specifically asked for
-  // a real, shareable/bookmarkable link for. wrangler.jsonc's
-  // `not_found_handling: "single-page-application"` already makes a fresh
-  // load of this path work (serves index.html instead of a 404).
-  const APPLY_ASTROLOGER_PATH = '/apply-astrologer';
+  // The app has no router: `page` (+ selectedId) is React state. Each page
+  // still gets a real, crawlable URL — src/seo/routes.ts maps page <-> path —
+  // and we keep that URL in sync with pushState below, so every page is
+  // shareable, bookmarkable and indexable. wrangler.jsonc's
+  // `not_found_handling: "single-page-application"` serves index.html for a
+  // fresh load of any of these paths (the build also pre-renders an HTML
+  // shell with correct <head> metadata for each static route).
+  const initialLocation = React.useMemo(() => resolvePath(window.location.pathname), []);
   const [page, setPageState] = useState(() => {
     if (window.history.state && window.history.state.page) return window.history.state.page;
-    if (window.location.pathname === APPLY_ASTROLOGER_PATH) return 'apply-astrologer';
-    return 'home';
+    if (new URLSearchParams(window.location.search).get('reset_token')) return 'auth';
+    return initialLocation.page;
   });
+  // A password-reset email link lands on `/?reset_token=...` (same
+  // query-param-on-root pattern as the payment-return flow below — this app
+  // has no server-side SPA rewrite, so '/' is the only path guaranteed to
+  // resolve on a fresh load). Read once at mount, before AuthPage's own
+  // effect scrubs the query string; null once consumed/cleared.
+  const [resetPasswordToken, setResetPasswordTokenState] = useState<string | null>(
+    () => new URLSearchParams(window.location.search).get('reset_token')
+  );
+  const clearResetPasswordToken = () => {
+    setResetPasswordTokenState(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('reset_token');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+  };
   const [selectedId, setSelectedIdState] = useState<number | string | null>(() => {
-    return (window.history.state && window.history.state.selectedId) || null;
+    if (window.history.state && window.history.state.page) return window.history.state.selectedId || null;
+    return initialLocation.selectedId;
   });
   const [paymentResult, setPaymentResult] = useState<PaymentResultInfo | null>(null);
   // Was plain in-memory state — any reload silently wiped whatever someone
@@ -3556,8 +3582,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const handlePopState = (event: PopStateEvent) => {
       const state = event.state;
       isPopStateRef.current = true;
-      let nextPage = (state && typeof state.page === 'string') ? state.page : 'home';
-      let nextSelectedId = state?.selectedId ?? null;
+      // An entry with no saved state (e.g. a URL typed/pasted earlier in the
+      // session) is resolved from its path instead of always falling to home.
+      const fromPath = resolvePath(window.location.pathname);
+      let nextPage = (state && typeof state.page === 'string') ? state.page : fromPath.page;
+      let nextSelectedId = state?.selectedId ?? (state ? null : fromPath.selectedId);
       let nextConcern = state?.concern ?? null;
       // A workspace-role user (ADMIN/STAFF/ASTROLOGIST) must never see the
       // public site — correct here, before the state ever commits, so a
@@ -3579,7 +3608,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.addEventListener('popstate', handlePopState);
 
     if (!window.history.state) {
-      window.history.replaceState({ page, selectedId, concern }, '', page === 'apply-astrologer' ? APPLY_ASTROLOGER_PATH : '/');
+      window.history.replaceState({ page, selectedId, concern }, '', pathFor(page, selectedId) ?? window.location.pathname);
     }
 
     return () => {
@@ -3600,7 +3629,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    window.history.pushState({ page, selectedId, concern }, '', page === 'apply-astrologer' ? APPLY_ASTROLOGER_PATH : '/');
+    window.history.pushState({ page, selectedId, concern }, '', pathFor(page, selectedId) ?? window.location.pathname);
   }, [page, selectedId, concern]);
 
   // Theme State — DEFAULT IS LIGHT
@@ -4095,93 +4124,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const clearCart = () => persistCart([]);
 
-  // Picks up after a gateway's hosted payment page (see paymentService.pay's
-  // redirect) redirects the browser back to `/?payment_id=...`
-  // (payments.routes.ts sets that as the return_url) — this is a fresh page
-  // load, not a client-side navigation, so it's the only place that can see
-  // the returning query param. Runs once on mount, confirms the real outcome
-  // with the backend (never trusts the redirect alone), scrubs the query
-  // param so a refresh doesn't re-fire, and sets paymentResult so
-  // PaymentResultModal (rendered globally in App.tsx) can show it.
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const paymentId = params.get('payment_id');
-    if (!paymentId) return;
-
-    // A full browser round-trip to the gateway and back resets every bit of
-    // React state (this is a brand-new page load, not a SPA navigation) —
-    // `page` would otherwise fall back to 'home'. paymentService.pay()
-    // stashes where the user actually was, in localStorage (survives a full
-    // reload, unlike React state), right before redirecting away.
-    let restoredPage: string | undefined;
-    let restoredSelectedId: number | string | null = null;
-    try {
-      const raw = localStorage.getItem('pending_payment_return');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        restoredPage = parsed.page;
-        restoredSelectedId = parsed.selectedId ?? null;
-      }
-    } catch {
-      // Malformed/missing — just falls through to whatever page loaded.
+  // Called by every paymentService.pay() call site once its promise settles
+  // — there's no redirect-and-come-back anymore (Checkout.js's popup stays
+  // on this same page), so this replaces what used to be a mount-effect
+  // reading `?payment_id=...` back from a fresh page load. Applies the same
+  // per-purpose side effects as before (cart clear, wallet refresh, skip the
+  // generic popup for a consultation that has its own waiting-room
+  // confirmation) and sets paymentResult so PaymentResultModal (rendered
+  // globally in App.tsx) can show it.
+  const confirmPaymentResult = (result: PaymentStatusResult) => {
+    const { status, purpose, amount } = result;
+    if (status === 'PAID') {
+      if (purpose === 'STORE_ORDER') clearCart();
+      // Credited server-side already (fulfillment.ts) — this just syncs the
+      // header's displayed balance with that real outcome, same best-effort
+      // pattern refreshWalletBalance already uses.
+      if (purpose === 'WALLET_RECHARGE') refreshWalletBalance();
+      // A consultation is booked server-side only once the payment clears
+      // (see fulfillment.ts's CONSULTATION case) — the waiting page itself
+      // (driven by the realtime socket's userSync) is the real confirmation,
+      // so skip the generic success popup and go straight there instead of
+      // showing it over the booking page. A top-up (CONSULTATION_EXTEND)
+      // started from 'consultation-waiting' already, so there's nothing
+      // extra to navigate — just skip the generic popup so it doesn't cover
+      // the resumed chat/call.
+      if (purpose === 'CONSULTATION' || purpose === 'CONSULTATION_EXTEND') { setPage('consultation-waiting'); return; }
+      setPaymentResult({ status: 'success', purpose, amount });
+      return;
     }
-    localStorage.removeItem('pending_payment_return');
-    if (restoredPage) {
-      setPage(restoredPage);
-      setSelectedId(restoredSelectedId);
-    }
-
-    const url = new URL(window.location.href);
-    url.searchParams.delete('payment_id');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-
-    // The gateway can take a few seconds to actually mark the payment PAID
-    // after redirecting back (webhook/settlement lag) — a single immediate
-    // check can catch it still 'CREATED' and wrongly look declined. Poll a
-    // few times before concluding either way.
-    const POLL_ATTEMPTS = 6;
-    const POLL_DELAY_MS = 1500;
-    (async () => {
-      for (let attempt = 0; attempt < POLL_ATTEMPTS; attempt++) {
-        try {
-          const { status, purpose, amount } = await paymentService.getStatus(paymentId);
-          if (status === 'PAID') {
-            if (purpose === 'STORE_ORDER') clearCart();
-            // Credited server-side already (fulfillment.ts) — this just
-            // syncs the header's displayed balance with that real outcome,
-            // same best-effort pattern refreshWalletBalance already uses.
-            if (purpose === 'WALLET_RECHARGE') refreshWalletBalance();
-            // A consultation is booked server-side only once the payment
-            // clears (see fulfillment.ts's CONSULTATION case) — the waiting
-            // page itself (driven by the realtime socket's userSync) is the
-            // real confirmation, so skip the generic success popup and go
-            // straight there instead of showing it over the booking page.
-            // A top-up (CONSULTATION_EXTEND) already stashed 'consultation-waiting'
-            // as the page to restore to (that's where the top-up button lives),
-            // so there's nothing extra to navigate — just skip the generic
-            // popup so it doesn't cover the resumed chat/call.
-            if (purpose === 'CONSULTATION' || purpose === 'CONSULTATION_EXTEND') { setPage('consultation-waiting'); return; }
-            setPaymentResult({ status: 'success', purpose, amount });
-            return;
-          }
-          if (status === 'FAILED') {
-            setPaymentResult({ status: 'failed', purpose, amount, message: 'Your payment could not be completed.' });
-            return;
-          }
-          // status === 'CREATED' — still pending, wait and retry.
-          if (attempt < POLL_ATTEMPTS - 1) await new Promise(r => setTimeout(r, POLL_DELAY_MS));
-          else setPaymentResult({ status: 'failed', purpose, amount, message: 'Still confirming your payment — check My Orders / My Reports in a few minutes.' });
-        } catch {
-          if (attempt === POLL_ATTEMPTS - 1) {
-            setPaymentResult({ status: 'failed', purpose: 'STORE_ORDER', amount: 0, message: 'Could not confirm your payment status. Check My Orders / My Reports shortly.' });
-          } else {
-            await new Promise(r => setTimeout(r, POLL_DELAY_MS));
-          }
-        }
-      }
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setPaymentResult({ status: 'failed', purpose, amount, message: 'Your payment could not be completed.' });
+  };
 
   return (
     <AppContext.Provider value={{
@@ -4191,12 +4163,13 @@ export function AppProvider({ children }: { children: ReactNode }) {
       astrologerFilter, setAstrologerFilter,
       page, setPage,
       selectedId, setSelectedId,
-      paymentResult, setPaymentResult,
+      paymentResult, setPaymentResult, confirmPaymentResult,
       cart, addToCart, removeFromCart, clearCart,
       theme, toggleTheme,
       isLoggedIn, currentUser, authLoading, login, register, loginWithFirebase, verifyPhoneWithFirebase, saveBirthDetails, saveMyName, saveMyEmail, logout,
       walletBalance, refreshWalletBalance,
       pendingAction, setPendingAction,
+      resetPasswordToken, clearResetPasswordToken,
       showLoginModal, setShowLoginModal,
       accounts, refreshAdminData,
       auditLog, notifications,

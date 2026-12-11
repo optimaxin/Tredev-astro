@@ -18,8 +18,10 @@ export default function Hero() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const scrollToAstrologers = () => {
-    document.querySelector('#astrologers')?.scrollIntoView({ behavior: 'smooth' });
+  // Same destination as the navbar's Consult dropdown (ConsultDropdown.tsx).
+  const goToRaghavBooking = () => {
+    setPage('raghav-booking');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
@@ -94,15 +96,15 @@ export default function Hero() {
             transition={{ delay: 0.95, duration: 0.8 }}
           >
             <button
-              className={styles.btnPrimary}
+              className={styles.btnSecondary}
               onClick={goToFreeKundli}
               id="hero-create-kundli"
             >
               {t('hero_cta_kundli')}
             </button>
             <button
-              className={styles.btnSecondary}
-              onClick={scrollToAstrologers}
+              className={styles.btnPrimary}
+              onClick={goToRaghavBooking}
               id="hero-talk-astrologer"
             >
               {t('hero_cta_consult')}

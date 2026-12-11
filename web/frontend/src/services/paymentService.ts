@@ -1,7 +1,6 @@
-// Thin client for backend/app/api/payments.routes.ts, plus the Cashfree
-// Checkout JS SDK loader. Loaded from Cashfree's CDN (not an npm dependency —
-// this is the same script tag Cashfree's own docs use) so there's nothing to
-// bundle for a widget shown once, at checkout.
+// Thin client for backend/app/api/payments.routes.ts, plus the Razorpay
+// Checkout.js loader — the only payment gateway this app uses, and the only
+// payment UI: an in-page popup, never a redirect to a separate page.
 import { API_URL } from './apiUrl';
 
 export class PaymentApiError extends Error {
@@ -30,19 +29,16 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return body.data as T;
 }
 
-// Which processor actually handles the money — decided server-side from the
-// visitor's IP (see payments.routes.ts's gatewayForRequest), never a client
-// choice. Cashfree opens its own hosted page via a JS SDK; Razorpay's
-// equivalent (a Payment Link) is a plain URL, no SDK involved at all — this
-// type only describes the create-intent response, not anything sent by us.
-export type PaymentGateway = 'cashfree' | 'razorpay';
-
 export type StoreOrderIntent = { purpose: 'STORE_ORDER'; items: { productId: number; name: string; price: number; quantity: number }[]; shipping: { name: string; address: string; city: string; zip: string } };
 export type ReportPurchaseIntent = { purpose: 'REPORT_PURCHASE'; reportId: number; bundle: 'report-only' | 'report-qa' | 'report-consult' };
 export type WalletRechargeIntent = { purpose: 'WALLET_RECHARGE'; amount: number };
 export type ConsultationIntent = { purpose: 'CONSULTATION'; astrologerId: number; category: string; type: 'chat' | 'voice' | 'video'; durationMinutes: number };
 export type ConsultationExtendIntent = { purpose: 'CONSULTATION_EXTEND'; consultationId: string; extraMinutes: number };
-export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string };
+export interface SlotBookingDetails {
+  fullName: string; gender: 'Male' | 'Female'; placeOfBirth: string; whatsappNumber: string;
+  dob: string; timeOfBirth?: string; timeUnknown?: boolean; email?: string;
+}
+export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string; bookingDetails?: SlotBookingDetails };
 export type PaymentIntent = StoreOrderIntent | ReportPurchaseIntent | WalletRechargeIntent | ConsultationIntent | ConsultationExtendIntent | SlotBookingIntent;
 
 export interface PaymentStatusResult {
@@ -51,71 +47,84 @@ export interface PaymentStatusResult {
   amount: number;
 }
 
-interface CashfreeCheckout {
-  checkout: (opts: { paymentSessionId: string; redirectTarget?: '_self' | '_modal' | '_blank' }) => Promise<unknown>;
+interface RazorpayCheckoutInstance {
+  open: () => void;
+  on: (event: 'payment.failed', handler: (resp: { error?: { description?: string } }) => void) => void;
+}
+interface RazorpayCheckoutCtor {
+  new (options: Record<string, unknown>): RazorpayCheckoutInstance;
 }
 
-let cashfreeSdk: Promise<(opts: { mode: 'sandbox' | 'production' }) => CashfreeCheckout> | null = null;
+let checkoutSdk: Promise<RazorpayCheckoutCtor> | null = null;
 
-function loadCashfreeSdk() {
-  if (!cashfreeSdk) {
-    cashfreeSdk = new Promise((resolve, reject) => {
-      const existing = (window as any).Cashfree;
+function loadCheckoutSdk(): Promise<RazorpayCheckoutCtor> {
+  if (!checkoutSdk) {
+    checkoutSdk = new Promise((resolve, reject) => {
+      const existing = (window as unknown as { Razorpay?: RazorpayCheckoutCtor }).Razorpay;
       if (existing) return resolve(existing);
       const script = document.createElement('script');
-      script.src = 'https://sdk.cashfree.com/js/v3/cashfree.js';
-      script.onload = () => resolve((window as any).Cashfree);
-      script.onerror = () => reject(new Error('Could not load the payment SDK. Please check your connection.'));
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve((window as unknown as { Razorpay: RazorpayCheckoutCtor }).Razorpay);
+      script.onerror = () => reject(new PaymentApiError('SDK_LOAD_FAILED', 'Could not load the payment SDK. Please check your connection.'));
       document.head.appendChild(script);
     });
   }
-  return cashfreeSdk;
+  return checkoutSdk;
 }
 
-const DEFAULT_CASHFREE_MODE: 'sandbox' | 'production' = import.meta.env.VITE_CASHFREE_ENV === 'sandbox' ? 'sandbox' : 'production';
+// Thrown when the visitor closes the popup without completing payment —
+// distinct from every other failure so a caller can tell "changed their
+// mind" apart from "something actually went wrong" and skip showing an
+// error for the former.
+export const USER_CANCELLED = 'USER_CANCELLED';
 
-// Creates the payment intent server-side, then sends the whole browser tab
-// to the chosen gateway's own hosted payment page — Cashfree via its JS SDK
-// (redirectTarget: '_self'), Razorpay via a plain Payment Link redirect.
-// Either way this never resolves on success: the browser navigates away
-// before that can happen. Whatever comes after `await paymentService.pay(...)`
-// in a caller only ever runs for a failure that happened BEFORE the
-// redirect (e.g. the intent couldn't be created) — the actual paid/declined
-// outcome is decided later, when the gateway redirects back to
-// `/?payment_id=...` and AppContext's bootstrap effect calls getStatus() to
-// find out what happened.
-export async function payWithGateway(intent: PaymentIntent, cashfreeMode?: 'sandbox' | 'production'): Promise<void> {
-  const result = await request<{
+// Creates the payment intent server-side, then opens Razorpay's Checkout.js
+// as an in-page popup — the visitor never leaves this page. Resolves once
+// the popup's success callback fires AND the backend has verified Razorpay's
+// signature (POST /orders/:id/confirm) and fulfilled the payment; rejects on
+// any failure, or with PaymentApiError(USER_CANCELLED) if the popup is
+// closed without paying.
+export async function payWithGateway(intent: PaymentIntent): Promise<PaymentStatusResult> {
+  const order = await request<{
     paymentId: string;
-    gateway: PaymentGateway;
-    paymentSessionId?: string;
-    redirectUrl?: string;
-    cashfreeMode?: 'sandbox' | 'production';
-  }>('/orders', {
-    method: 'POST',
-    body: JSON.stringify(intent),
+    gateway: 'razorpay';
+    razorpayKeyId: string;
+    razorpayOrderId: string;
+    amountPaise: number;
+    currency: string;
+    prefill: { name: string; email: string; contact: string };
+  }>('/orders', { method: 'POST', body: JSON.stringify(intent) });
+
+  const Razorpay = await loadCheckoutSdk();
+
+  return new Promise<PaymentStatusResult>((resolve, reject) => {
+    const rzp = new Razorpay({
+      key: order.razorpayKeyId,
+      order_id: order.razorpayOrderId,
+      amount: order.amountPaise,
+      currency: order.currency,
+      name: 'TredevaAstro',
+      prefill: order.prefill,
+      theme: { color: '#b58a3b' },
+      modal: {
+        ondismiss: () => reject(new PaymentApiError(USER_CANCELLED, 'Payment cancelled.')),
+      },
+      handler: (response: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+        request<PaymentStatusResult>(`/orders/${order.paymentId}/confirm`, {
+          method: 'POST',
+          body: JSON.stringify({
+            razorpayOrderId: response.razorpay_order_id,
+            razorpayPaymentId: response.razorpay_payment_id,
+            razorpaySignature: response.razorpay_signature,
+          }),
+        }).then(resolve).catch(reject);
+      },
+    });
+    rzp.on('payment.failed', resp => {
+      reject(new PaymentApiError('PAYMENT_FAILED', resp.error?.description || 'Payment failed. Please try again.'));
+    });
+    rzp.open();
   });
-
-  // Stash where the user actually was — the upcoming redirect is a full
-  // browser navigation away and back, which wipes every bit of React state
-  // (AppContext's bootstrap effect reads this back on return to land the
-  // visitor back on the same page instead of 'home'). `window.history.state`
-  // already carries {page, selectedId, concern}, kept in sync by AppContext.
-  try {
-    const { page, selectedId } = (window.history.state || {}) as { page?: string; selectedId?: number | string | null };
-    if (page) localStorage.setItem('pending_payment_return', JSON.stringify({ page, selectedId }));
-  } catch {
-    // Best-effort — worst case the visitor lands on home after paying.
-  }
-
-  if (result.gateway === 'razorpay') {
-    window.location.href = result.redirectUrl!;
-    return;
-  }
-  const mode = result.cashfreeMode || cashfreeMode || DEFAULT_CASHFREE_MODE || 'production';
-  const Cashfree = await loadCashfreeSdk();
-  const cashfree = Cashfree({ mode });
-  await cashfree.checkout({ paymentSessionId: result.paymentSessionId!, redirectTarget: '_self' });
 }
 
 export const paymentService = {

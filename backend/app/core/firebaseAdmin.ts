@@ -5,8 +5,7 @@
 // Initialization is lazy (only on first actual use) rather than at import
 // time, so a server that hasn't been given FIREBASE_SERVICE_ACCOUNT_JSON yet
 // doesn't crash on boot — it just fails the specific request that needed
-// it, same "undefined check, clear error" pattern as cashfreeClient.ts/
-// razorpayClient.ts.
+// it, same "undefined check, clear error" pattern as razorpayClient.ts.
 import { config } from './config.ts';
 
 let app: import('firebase-admin/app').App | undefined;

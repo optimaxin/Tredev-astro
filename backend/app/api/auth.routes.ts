@@ -1,10 +1,26 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import bcrypt from 'bcryptjs';
 import { AuthError, getPublicUser, linkFirebasePhone, login, loginWithFirebase, logout, refresh, register, requestPasswordReset, resetPassword } from '../services/authService.ts';
 import { requireAuth } from '../middleware/auth.ts';
 import { rateLimit } from '../middleware/rateLimit.ts';
-import { updateBirthDetails, updateUserEmail, updateUserName } from '../repositories/userRepository.ts';
+import { findUserById, updateBirthDetails, updatePasswordHash, updateUserEmail, updateUserName } from '../repositories/userRepository.ts';
 import { MAINSTREAM_EMAIL_DOMAINS, isMainstreamEmail } from '../core/mainstreamEmailDomains.ts';
+import { findAstrologerByUserId } from '../repositories/astrologerRepository.ts';
+import { registerNewAstrologer } from '../services/realtimeStore.ts';
+
+// The realtime layer's in-memory astrologer record caches name/email off
+// the linked `users` row at the moment it was (re-)registered (see
+// realtimeStore.ts's buildAstrologerRecord) — never refreshed on its own, so
+// a name/email change here would otherwise go stale until the next deploy
+// restarts the process. getAstrologerByEmail (what every astrologer route
+// identifies the caller by) would then silently stop matching, which looks
+// like "can't go online" / "not an astrologer account" for exactly this
+// account and no one else, until a restart papers over it.
+async function resyncAstrologerRecord(userId: string) {
+  const row = await findAstrologerByUserId(userId);
+  if (row) await registerNewAstrologer(row);
+}
 
 export const authRouter = Router();
 
@@ -126,6 +142,7 @@ authRouter.patch('/me/name', requireAuth, async (req, res) => {
   const parsed = nameSchema.safeParse(req.body);
   if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
   await updateUserName(req.user!.id, parsed.data.name);
+  await resyncAstrologerRecord(req.user!.id);
   const user = await getPublicUser(req.user!.id);
   res.json({ success: true, data: user });
 });
@@ -141,8 +158,28 @@ authRouter.patch('/me/email', requireAuth, async (req, res) => {
   if (!isMainstreamEmail(parsed.data.email)) return fail(res, 422, 'VALIDATION_ERROR', 'Please use a real email address (Gmail, Outlook, Yahoo, etc.)');
   const ok = await updateUserEmail(req.user!.id, parsed.data.email);
   if (!ok) return fail(res, 409, 'EMAIL_TAKEN', 'An account with this email already exists');
+  await resyncAstrologerRecord(req.user!.id);
   const user = await getPublicUser(req.user!.id);
   res.json({ success: true, data: user });
+});
+
+// Regular USER self-service password change — the Staff/Admin side already
+// has its own near-identical route (admin.routes.ts's PATCH /me, behind
+// staffOrAdmin), but that whole router is blocked for a plain USER account,
+// so this is the sibling for everyone else, right next to /me/name and
+// /me/email above.
+const changePasswordSchema = z.object({ currentPassword: z.string().min(1), newPassword: z.string().min(8).max(200) });
+
+authRouter.patch('/me/password', requireAuth, async (req, res) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const me = await findUserById(req.user!.id);
+  if (!me) return fail(res, 404, 'NOT_FOUND', 'Account not found');
+  if (!await bcrypt.compare(parsed.data.currentPassword, me.password_hash)) {
+    return fail(res, 401, 'INVALID_PASSWORD', 'Current password is incorrect');
+  }
+  await updatePasswordHash(me.id, await bcrypt.hash(parsed.data.newPassword, 12));
+  res.json({ success: true, data: { ok: true } });
 });
 
 // ── Firebase sign-in (Google, Phone Auth) ────────────────────────────────

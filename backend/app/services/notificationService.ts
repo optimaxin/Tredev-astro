@@ -103,6 +103,7 @@ export async function sendInvoiceEmail(params: {
   total: number;
   walletBalance: number;
   previousWalletBalance?: number;
+  intro?: string;
 }): Promise<void> {
   try {
     const siteOrigin = config.clientOrigins[0];

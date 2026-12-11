@@ -264,7 +264,11 @@ export default function KundliPrintLayout({ name, dob, tob, timeUnknown = false,
 
   const gems = [result.gemstones.life, result.gemstones.lucky, result.gemstones.fortune];
   const presentYogas = result.yogas.filter(y => y.present);
-  const moonSign = result.kundli.planets.find(p => p.id === 'moon')?.rashi ?? '—';
+  // Birth time unknown: prefer the name-derived Rashi guess (see
+  // nameRashi.ts) over the computed one, same reasoning as KundliSection's
+  // own Moon Sign chip — only the display value, the rest of this chart is
+  // unaffected.
+  const moonSign = (timeUnknown && result.nameBasedRashi) || result.kundli.planets.find(p => p.id === 'moon')?.rashi || '—';
   // Sign lords straight from the backend's KP table (asc + every planet) —
   // no separate lookup table to drift out of sync with the engine.
   const signLordById = new Map(result.kp.table.map(r => [r.id, r.signLord]));

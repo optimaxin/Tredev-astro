@@ -1,0 +1,148 @@
+.page {
+  min-height: 100vh;
+  background: var(--bg-primary);
+  padding: calc(var(--nav-height) + var(--space-8)) 24px 140px;
+}
+
+.inner { max-width: 1080px; margin: 0 auto; }
+
+.back {
+  background: none; border: none; cursor: pointer; padding: 0;
+  color: var(--gold-primary); font-size: var(--text-sm); margin-bottom: var(--space-5);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+}
+
+.title {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-5);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-5) var(--space-6);
+}
+
+.full { grid-column: 1 / -1; }
+
+.label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.req { color: #d64545; margin-left: 2px; }
+
+.input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-family: inherit;
+}
+.input:focus { outline: none; border-color: var(--gold-primary); }
+.input:disabled { opacity: 0.5; cursor: not-allowed; }
+.inputError { border-color: #d64545; }
+
+.error { color: #d64545; font-size: var(--text-xs); margin-top: var(--space-1); }
+.hint { color: var(--text-muted); font-size: var(--text-xs); font-style: italic; margin-top: var(--space-1); }
+
+.genderRow {
+  display: flex; gap: var(--space-6); align-items: center;
+  padding: 12px 14px; background: var(--bg-primary);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.radio { display: inline-flex; align-items: center; gap: var(--space-2); cursor: pointer; color: var(--text-secondary); font-weight: 600; font-size: var(--text-sm); }
+.radio input { accent-color: var(--gold-primary); }
+
+.phoneRow { display: flex; gap: var(--space-2); }
+.phoneRow select { width: 110px; flex-shrink: 0; }
+
+.timeRow { display: flex; gap: var(--space-2); align-items: center; }
+.ampm { display: inline-flex; flex-shrink: 0; border: 1px solid var(--gold-primary); border-radius: var(--radius-md); overflow: hidden; }
+.ampm button {
+  border: none; cursor: pointer; padding: 10px 12px; font-size: 12px; font-weight: 600;
+  background: transparent; color: var(--text-secondary);
+}
+.ampm button[aria-pressed='true'] { background: var(--gold-primary); color: #fff; }
+.ampm button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.check { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; }
+.check input { accent-color: var(--gold-primary); }
+
+.terms { font-size: var(--text-sm); color: var(--text-secondary); margin-top: var(--space-5); }
+.terms button { background: none; border: none; padding: 0; cursor: pointer; color: var(--gold-primary); text-decoration: underline; font-size: inherit; }
+
+.trust { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-6); margin-top: var(--space-5); color: var(--gold-secondary); font-size: var(--text-sm); font-weight: 600; }
+.trust span { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+.side { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: calc(var(--nav-height) + var(--space-6)); }
+.sideTitle { font-weight: 700; color: var(--text-primary); font-size: var(--text-base); margin-bottom: var(--space-3); }
+
+.couponRow { display: flex; gap: var(--space-2); }
+.couponRow .input { flex: 1; min-width: 0; }
+.applyBtn {
+  border: none; cursor: pointer; padding: 0 20px; border-radius: var(--radius-md);
+  background: var(--gold-primary); color: #fff; font-weight: 600; font-size: var(--text-sm);
+}
+.couponMsg { font-size: var(--text-xs); margin-top: var(--space-2); }
+.couponOk { color: #2e9e5b; }
+
+.coupon {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--space-3);
+  border: 1px dashed var(--border-strong); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); margin-top: var(--space-3);
+}
+.couponCode { font-weight: 700; color: var(--gold-secondary); font-size: var(--text-sm); }
+.couponDesc { font-size: var(--text-xs); color: var(--text-secondary); }
+
+.summaryChip { font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-3); }
+.sumRow { display: flex; justify-content: space-between; color: var(--text-secondary); font-size: var(--text-sm); padding: var(--space-2) 0; }
+.sumRow strong { color: var(--text-primary); }
+.total { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); margin-top: var(--space-2); padding-top: var(--space-3); }
+.total span { font-weight: 700; color: var(--text-primary); }
+.total strong { font-family: var(--font-serif); font-size: var(--text-xl); color: var(--text-primary); }
+
+.notice {
+  background: rgba(214, 69, 69, 0.08); border: 1px solid rgba(214, 69, 69, 0.35);
+  color: var(--text-primary); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); font-size: var(--text-sm); margin-bottom: var(--space-4);
+}
+
+.payBar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+  background: var(--surface); border-top: 1px solid var(--border-subtle);
+  padding: var(--space-4) 24px; display: flex; justify-content: center;
+}
+.payBtn {
+  width: 100%; max-width: 800px; border: none; cursor: pointer;
+  padding: 16px; border-radius: var(--radius-md);
+  background: var(--gold-primary); color: #fff; font-weight: 700; font-size: var(--text-base);
+}
+
+@media (max-width: 900px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .fields { grid-template-columns: 1fr; }
+}

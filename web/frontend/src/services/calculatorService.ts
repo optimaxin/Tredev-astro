@@ -506,6 +506,12 @@ export const VARGA_LABELS_HI: Record<string, string> = {
 };
 
 export interface KundliFullResult {
+  // A name-derived Rashi guess (see backend/app/services/astrology/
+  // nameRashi.ts) — only set when the visitor checked "I don't know my
+  // exact time of birth" and gave a name the letter table recognizes. The
+  // rest of this chart (Nakshatra, houses, Dasha, doshas, …) is unaffected —
+  // this exists purely as an alternate value for the Moon Sign display.
+  nameBasedRashi: string | null;
   kundli: KundliResult;
   navamsaChart: NavamsaChart;
   chandraChart: ChandraChart;

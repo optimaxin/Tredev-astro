@@ -9,7 +9,7 @@ import * as processedRequestRepo from '../repositories/processedRequestRepositor
 import * as loyaltyRepo from '../repositories/loyaltyRepository.ts';
 import * as boostRepo from '../repositories/boostRepository.ts';
 import { computePriceWithOverride } from './pricingEngine.ts';
-import { notifyEventByTemplateId } from './notificationService.ts';
+import { notifyEventByTemplateId, sendInvoiceEmail } from './notificationService.ts';
 import { getRegionForCountry } from '../repositories/pricingRegionRepository.ts';
 import { getOverride } from '../repositories/astrologerRegionPriceRepository.ts';
 import { bus } from '../websocket/bus.ts';
@@ -162,8 +162,19 @@ export function getAstrologerByEmail(email: string) {
 // ── Availability ─────────────────────────────────────────────────────────
 
 export async function setIntent(astrologerId: number, intent: 'ONLINE' | 'OFFLINE') {
-  const astro = astrologers.get(astrologerId);
-  if (!astro) throw new Error('Unknown astrologer');
+  let astro = astrologers.get(astrologerId);
+  if (!astro) {
+    // Self-heal instead of hard-failing "Unknown astrologer" — this map is
+    // only ever populated at boot (seedRealtimeStore) or right after a
+    // catalog row is created/edited (registerNewAstrologer); a gap between
+    // those (a missed call site, or this process started mid-migration)
+    // would otherwise strand a real astrologer unable to ever go online
+    // until the next deploy restarts the process.
+    const row = await findAstrologerByIdRaw(astrologerId);
+    if (!row) throw new Error('Unknown astrologer');
+    astro = await buildAstrologerRecord(row);
+    astrologers.set(astrologerId, astro);
+  }
   astro.intent = intent;
   astro.lastActivityAt = Date.now();
   if (intent === 'ONLINE') awayFlags.set(astrologerId, false);
@@ -455,7 +466,22 @@ async function settleConsultationBilling(c: Consultation): Promise<void> {
   if (!user) return;
   const elapsedMinutes = (c.endedAt - c.startedAt) / 60_000;
   const cost = Math.round(c.pricePerMin * elapsedMinutes);
-  if (cost > 0) await debitWallet(user.id, cost);
+  if (cost <= 0) return;
+  const { debited, balance } = await debitWallet(user.id, cost);
+  // Same invoice email every payment-triggered event already gets (see
+  // fulfillment.ts) — this is the one billing path that isn't a payment
+  // intent (a live call bills per-minute from the wallet only once it ends,
+  // see this function's own comment), so it needed its own call site.
+  const astro = astrologers.get(c.astrologerId);
+  await sendInvoiceEmail({
+    user: { email: user.email, name: user.name },
+    title: 'Consultation Charge',
+    invoiceId: `CONSULT-${c.id}`,
+    lines: [{ label: `${astro?.name || 'Astrologer'} — ${c.type} (${elapsedMinutes.toFixed(1)} min)`, amount: debited }],
+    total: debited,
+    walletBalance: balance,
+    previousWalletBalance: balance + debited,
+  });
 }
 
 // System-initiated end (the clock ran out, nobody topped up) — same

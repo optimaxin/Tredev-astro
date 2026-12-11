@@ -1,13 +1,11 @@
 import crypto from 'node:crypto';
 import { config } from '../../core/config.ts';
 
-// Thin wrapper over Razorpay's Payment Links API — no SDK dependency, same
-// shape as cashfreeClient.ts. Payment Links (not Razorpay's usual Checkout.js
-// overlay) because this app's whole payment flow is "redirect to a real,
-// separate hosted page and come back" (see paymentService.pay's Cashfree
-// _self redirect) — Payment Links is Razorpay's equivalent of that, a plain
-// hosted URL with a callback_url, no client-side SDK needed at all.
-// See https://razorpay.com/docs/api/payments/payment-links/create-standard/
+// Thin wrapper over Razorpay's Orders API + signature verification — paired
+// with Checkout.js on the frontend (see paymentService.ts), which opens an
+// in-page popup instead of redirecting the whole tab to a separate hosted
+// page. The Order is created here (server-side, from a trusted amount);
+// Checkout.js just needs its id + the public key_id to open the popup.
 const BASE_URL = 'https://api.razorpay.com/v1';
 
 function authHeader() {
@@ -18,64 +16,52 @@ function authHeader() {
   return { Authorization: `Basic ${basic}`, 'Content-Type': 'application/json' };
 }
 
-export interface RazorpayCustomer {
-  name: string;
-  email: string;
-  contact: string;
-}
-
-export interface RazorpayPaymentLink {
+export interface RazorpayOrder {
   id: string;
-  short_url: string;
-  status: 'created' | 'partially_paid' | 'paid' | 'expired' | 'cancelled';
+  amount: number; // paise
+  currency: string;
 }
 
-export async function createPaymentLink(referenceId: string, amount: number, customer: RazorpayCustomer, callbackUrl: string): Promise<RazorpayPaymentLink> {
-  // `contact` is optional on Razorpay's side — omit it entirely for accounts
-  // without a real phone_number instead of sending a placeholder. A made-up
-  // number like +919999999999 gets rejected outright ("Recurring digits in
-  // customer contact are disallowed" — Razorpay blocks obviously-fake
-  // all-same-digit numbers), so there's no safe placeholder to fall back to.
-  const customerPayload: Record<string, string> = { name: customer.name, email: customer.email };
-  if (/^\d{10}$/.test(customer.contact)) customerPayload.contact = `+91${customer.contact}`;
-
-  const res = await fetch(`${BASE_URL}/payment_links`, {
+export async function createOrder(referenceId: string, amount: number): Promise<RazorpayOrder> {
+  const res = await fetch(`${BASE_URL}/orders`, {
     method: 'POST',
     headers: authHeader(),
     body: JSON.stringify({
-      // Razorpay wants the amount in paise (currency subunits), unlike
-      // Cashfree's plain-rupees order_amount — this codebase's `amount`
-      // fields are always integer rupees, hence the *100 here only.
+      // Razorpay wants the amount in paise (currency subunits) — this
+      // codebase's `amount` fields are always integer rupees, hence the
+      // *100 here only.
       amount: amount * 100,
       currency: 'INR',
-      reference_id: referenceId,
-      customer: customerPayload,
-      notify: { sms: false, email: false },
-      callback_url: callbackUrl,
-      callback_method: 'get',
+      receipt: referenceId,
     }),
   });
-  const body = await res.json() as { error?: { description?: string } } & Partial<RazorpayPaymentLink>;
-  if (!res.ok) throw new Error(body?.error?.description || `Razorpay payment link creation failed (${res.status})`);
-  return body as RazorpayPaymentLink;
+  const body = await res.json() as { error?: { description?: string } } & Partial<RazorpayOrder>;
+  if (!res.ok) throw new Error(body?.error?.description || `Razorpay order creation failed (${res.status})`);
+  return body as RazorpayOrder;
 }
 
-export async function fetchPaymentLink(id: string): Promise<RazorpayPaymentLink> {
-  const res = await fetch(`${BASE_URL}/payment_links/${encodeURIComponent(id)}`, { headers: authHeader() });
-  const body = await res.json() as { error?: { description?: string } } & Partial<RazorpayPaymentLink>;
-  if (!res.ok) throw new Error(body?.error?.description || `Could not fetch Razorpay payment link (${res.status})`);
-  return body as RazorpayPaymentLink;
-}
-
-// Not currently wired to a webhook route (no RAZORPAY_WEBHOOK_SECRET
-// configured) — kept for when one is added. The status-poll path in
-// payments.routes.ts (fetchPaymentLink, called from the return redirect)
-// already re-verifies directly against Razorpay's API, which is the same
-// trust model this app uses for Cashfree's self-heal path.
-export function verifyPaymentLinkSignature(paymentLinkId: string, referenceId: string, status: string, paymentId: string, signature: string, webhookSecret: string): boolean {
-  const payload = `${paymentLinkId}|${referenceId}|${status}|${paymentId}`;
-  const expected = crypto.createHmac('sha256', webhookSecret).update(payload).digest('hex');
+// Checkout.js's success handler hands back {razorpay_order_id,
+// razorpay_payment_id, razorpay_signature} — this is what actually proves
+// that response came from Razorpay and wasn't forged client-side before
+// marking anything paid. Per Razorpay's own spec: signature =
+// HMAC_SHA256(key_secret, order_id + "|" + payment_id).
+export function verifyPaymentSignature(orderId: string, paymentId: string, signature: string): boolean {
+  if (!config.razorpay.keySecret) return false;
+  const expected = crypto.createHmac('sha256', config.razorpay.keySecret).update(`${orderId}|${paymentId}`).digest('hex');
   const expectedBuf = Buffer.from(expected);
   const actualBuf = Buffer.from(signature);
   return expectedBuf.length === actualBuf.length && crypto.timingSafeEqual(expectedBuf, actualBuf);
+}
+
+// Fallback for GET /orders/:id/status (payments.routes.ts) — covers the rare
+// case where the popup's success handler never fires (tab closed, network
+// drop) right as a payment actually went through; a captured/authorized
+// payment against this order is the real signal, same trust level as the
+// signature check above (both are direct Razorpay API truth, never the
+// client's own say-so).
+export async function fetchOrderPayments(orderId: string): Promise<{ id: string; status: string }[]> {
+  const res = await fetch(`${BASE_URL}/orders/${encodeURIComponent(orderId)}/payments`, { headers: authHeader() });
+  const body = await res.json() as { error?: { description?: string } } & { items?: { id: string; status: string }[] };
+  if (!res.ok) throw new Error(body?.error?.description || `Could not fetch Razorpay order payments (${res.status})`);
+  return body.items || [];
 }

@@ -8,6 +8,9 @@ import { contentService, ContentApiError } from '../services/contentService';
 import type { AstrologyReport, BlogPost, ReportBundle, ReportPurchase } from '../services/contentService';
 import { NorthIndianChart, toChartPlanets, cap } from '../sections/KundliSection/KundliCharts';
 import { useAstrologer } from '../hooks/useAstrologer';
+import { authService, ApiRequestError } from '../services/authService';
+import PasswordInput from '../components/PasswordInput/PasswordInput';
+import { useSeoOverride } from '../seo/useSeo';
 import styles from './PageRenderer.module.css';
 
 // Import landing sections
@@ -64,7 +67,7 @@ import CallWindow from '../components/CallWindow/CallWindow';
 import RechargeWalletModal from '../components/RechargeWalletModal/RechargeWalletModal';
 import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
-import { paymentService, PaymentApiError } from '../services/paymentService';
+import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
 
 export default function PageRenderer() {
   return (
@@ -75,7 +78,7 @@ export default function PageRenderer() {
 }
 
 function PageContent() {
-  const { page, setPage, selectedId, setSelectedId, cart, addToCart, removeFromCart, clearCart, birthProfile, currentUser } = useAppContext();
+  const { page, setPage, selectedId, setSelectedId, cart, addToCart, removeFromCart, clearCart, birthProfile, currentUser, language } = useAppContext();
 
   // Scroll to top on page navigation
   useEffect(() => {
@@ -155,7 +158,7 @@ function PageContent() {
       return <DashboardEntry />;
 
     case 'horoscope':
-      return <HoroscopePage />;
+      return <HoroscopePage language={language} />;
 
     case 'panchang':
       return (
@@ -439,6 +442,21 @@ function PageContent() {
 function AstrologerProfilePage({ id }: { id: any }) {
   const { setPage, isLoggedIn, setShowLoginModal, setPendingAction } = useAppContext();
   const { astrologer, loading, notFound } = useAstrologer(id);
+  useSeoOverride(astrologer ? {
+    title: `${astrologer.name} — ${astrologer.title}`,
+    description: `Consult ${astrologer.name}, ${astrologer.title} with ${astrologer.experience}+ years of experience${astrologer.specialization.length ? ` in ${astrologer.specialization.slice(0, 3).join(', ')}` : ''}. Rated ${astrologer.rating}/5 by ${astrologer.reviews} clients. Chat, call or video from ₹${astrologer.price}/min.`,
+    image: astrologer.avatar || undefined,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Person',
+      name: astrologer.name,
+      jobTitle: astrologer.title,
+      description: astrologer.about?.slice(0, 300),
+      knowsLanguage: astrologer.languages,
+      knowsAbout: astrologer.specialization,
+      ...(astrologer.reviews > 0 ? { aggregateRating: { '@type': 'AggregateRating', ratingValue: astrologer.rating, reviewCount: astrologer.reviews } } : {}),
+    },
+  } : notFound ? { noindex: true } : null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [isFav, setIsFav] = useState(false);
   const [favBusy, setFavBusy] = useState(false);
@@ -671,6 +689,13 @@ function ConsultationBookingPage({ id }: { id: any }) {
     { type: 'voice', label: 'Voice Call', price: astrologer.price * 25, desc: 'Live voice guidance call' },
   ];
 
+  // Each format has its own real rate — chat and voice are genuinely
+  // different prices, not the same number relabeled (see UiAstrologer's own
+  // comment). Used by the format cards below; `effectivePrice` (fetched for
+  // whichever format is actively selected) still overrides this with the
+  // real offer/loyalty-adjusted figure once it loads.
+  const basePriceFor = (type: string) => (type === 'voice' ? astrologer.callPrice : astrologer.price);
+
   const SLOTS = [
     'Today - 04:30 PM',
     'Today - 06:00 PM',
@@ -798,11 +823,11 @@ function ConsultationBookingPage({ id }: { id: any }) {
                       <span className={styles.optionPrice}>
                         {opt.type === activeType && effectivePrice && effectivePrice.appliedOfferPercent > 0 ? (
                           <>
-                            <span style={{ textDecoration: 'line-through', opacity: 0.55, marginRight: 4 }}>₹{astrologer.price}</span>
+                            <span style={{ textDecoration: 'line-through', opacity: 0.55, marginRight: 4 }}>₹{basePriceFor(opt.type)}</span>
                             ₹{effectivePrice.pricePerMin}/min
                           </>
                         ) : (
-                          <>₹{astrologer.price}/min</>
+                          <>₹{basePriceFor(opt.type)}/min</>
                         )}
                       </span>
                     </div>
@@ -1402,8 +1427,20 @@ const COVER_PATTERNS: Record<string, string> = {
 };
 
 function ReportDetailPage({ id }: { id: any }) {
-  const { isLoggedIn, setShowLoginModal, currentUser, saveMyEmail } = useAppContext();
+  const { isLoggedIn, setShowLoginModal, currentUser, saveMyEmail, confirmPaymentResult } = useAppContext();
   const [report, setReport] = useState<AstrologyReport | null>(null);
+  useSeoOverride(report ? {
+    title: report.title,
+    description: `${report.subtitle ? report.subtitle + '. ' : ''}${report.description}`.slice(0, 300),
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: report.title,
+      description: report.description,
+      category: report.category,
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: report.price, availability: 'https://schema.org/InStock' },
+    },
+  } : null);
   const [buying, setBuying] = useState<ReportBundle | null>(null);
   const [buyError, setBuyError] = useState('');
   // The "where should we send this" checkpoint before paying — set to the
@@ -1457,9 +1494,15 @@ function ReportDetailPage({ id }: { id: any }) {
     setBuying(bundle.key);
     setBuyError('');
     try {
-      await paymentService.pay({ purpose: 'REPORT_PURCHASE', reportId: report.id, bundle: bundle.key });
+      const result = await paymentService.pay({ purpose: 'REPORT_PURCHASE', reportId: report.id, bundle: bundle.key });
+      confirmPaymentResult(result);
     } catch (err) {
-      setBuyError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
+        setBuyError('Payment cancelled.');
+      } else {
+        setBuyError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
       setBuying(null);
     }
   };
@@ -1607,6 +1650,18 @@ function ReportDetailPage({ id }: { id: any }) {
 function ProductDetailPage({ id }: { id: any }) {
   const { addToCart, setPage, t } = useAppContext();
   const product = PRODUCTS.find(p => p.id === Number(id)) || PRODUCTS[0];
+  useSeoOverride({
+    title: product.name,
+    description: `${product.name} — ${product.benefit}. ${product.association}.`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      category: product.category,
+      description: product.benefit,
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: product.price },
+    },
+  });
 
   const handleAdd = () => {
     window.location.href = 'https://tredevastore.com/';
@@ -1747,33 +1802,35 @@ function CartPage() {
 
 // 8. Checkout Page
 function CheckoutPage() {
-  const { cart, currentUser } = useAppContext();
+  const { cart, currentUser, confirmPaymentResult } = useAppContext();
   const [formData, setFormData] = useState({ name: currentUser?.name || '', email: currentUser?.email || '', address: '', city: '', zip: '' });
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState('');
 
   const total = cart.reduce((acc, item) => acc + item.price * item.quantity, 0);
 
-  // On success this redirects the whole tab to the gateway's hosted payment
-  // page (which one — Cashfree vs Razorpay — is decided server-side from the
-  // visitor's IP, never a client choice, see payments.routes.ts) and never
-  // returns here — the cart is only cleared, and the result shown, once the
-  // browser comes back and AppContext's bootstrap effect confirms the
-  // outcome (see PaymentResultModal). Anything caught below happened BEFORE
-  // that redirect (e.g. the intent couldn't be created).
+  // Opens Razorpay's Checkout.js as an in-page popup — the cart is only
+  // cleared, and the result shown, once that popup's success handler fires
+  // and the backend verifies it (see confirmPaymentResult, PaymentResultModal).
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!cart.length || placing) return;
     setPlacing(true);
     setError('');
     try {
-      await paymentService.pay({
+      const result = await paymentService.pay({
         purpose: 'STORE_ORDER',
         items: cart.map(item => ({ productId: item.id, name: item.name, price: item.price, quantity: item.quantity })),
         shipping: { name: formData.name, address: formData.address, city: formData.city, zip: formData.zip },
       });
+      confirmPaymentResult(result);
     } catch (err) {
-      setError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
+        setError('Payment cancelled.');
+      } else {
+        setError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+      }
+    } finally {
       setPlacing(false);
     }
   };
@@ -1866,6 +1923,18 @@ function CheckoutPage() {
 function CourseDetailPage({ id }: { id: any }) {
   const { setPage } = useAppContext();
   const course = COURSES.find(c => c.id === Number(id)) || COURSES[0];
+  useSeoOverride({
+    title: course.title,
+    description: `${course.subtitle}. ${course.lessons} lessons over ${course.weeks} weeks, ${course.level}${course.certificate ? ', with certificate' : ''}.`,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Course',
+      name: course.title,
+      description: course.subtitle,
+      provider: { '@type': 'Organization', name: 'TredevaAstro' },
+      offers: { '@type': 'Offer', priceCurrency: 'INR', price: course.price },
+    },
+  });
 
   const handleEnroll = () => {
     alert(`Enrolled successfully in ${course.title}. Start learning path now.`);
@@ -1995,6 +2064,31 @@ function CourseLearningPage({ id }: { id: any }) {
 function ProfilePage() {
   const { setPage, currentUser, saveBirthDetails } = useAppContext();
   const [saveMsg, setSaveMsg] = useState('');
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordSaving, setPasswordSaving] = useState(false);
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSaved, setPasswordSaved] = useState(false);
+
+  const handlePasswordSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPasswordError('');
+    setPasswordSaved(false);
+    if (newPassword.length < 8) { setPasswordError('New password must be at least 8 characters.'); return; }
+    const accessToken = localStorage.getItem('auth_access_token');
+    if (!accessToken) { setPasswordError('Please log in again.'); return; }
+    setPasswordSaving(true);
+    try {
+      await authService.changePassword(accessToken, currentPassword, newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordSaved(true);
+    } catch (err) {
+      setPasswordError(err instanceof ApiRequestError ? err.message : 'Could not change your password. Please check your current password and try again.');
+    } finally {
+      setPasswordSaving(false);
+    }
+  };
   // The real logged-in account's name — this used to read from
   // `birthProfile`, a browser-local, account-independent "whichever Kundli
   // was last generated on this browser" value (plain localStorage, not tied
@@ -2045,16 +2139,37 @@ function ProfilePage() {
           {/* Profile Form — the account's own saved birth details (backend
               `users.birth_*` columns), not the shared local `birthProfile`
               mock other tools use for a quick one-off Kundli lookup. */}
-          <div className={styles.partnerFormCard}>
-            <h3 className={styles.partnerTitle}>✦ Edit Birth Coordinates</h3>
-            <BirthDetailsForm
-              onSubmit={handleSave}
-              submitLabel="Save Birth Coordinates"
-              idPrefix="account-birth"
-              showNameField={false}
-              initialValues={toSavedBirthDetails(currentUser)}
-            />
-            {saveMsg && <p className={styles.reviewCount} style={{ marginTop: '12px' }}>{saveMsg}</p>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
+            <div className={styles.partnerFormCard}>
+              <h3 className={styles.partnerTitle}>✦ Edit Birth Coordinates</h3>
+              <BirthDetailsForm
+                onSubmit={handleSave}
+                submitLabel="Save Birth Coordinates"
+                idPrefix="account-birth"
+                showNameField={false}
+                initialValues={toSavedBirthDetails(currentUser)}
+              />
+              {saveMsg && <p className={styles.reviewCount} style={{ marginTop: '12px' }}>{saveMsg}</p>}
+            </div>
+
+            <div className={styles.partnerFormCard}>
+              <h3 className={styles.partnerTitle}>✦ Change Password</h3>
+              <form onSubmit={handlePasswordSave}>
+                <div className="form-group" style={{ marginBottom: '12px' }}>
+                  <label className="form-label">Current Password</label>
+                  <PasswordInput className="input-field input-cosmos" required value={currentPassword} onChange={e => setCurrentPassword(e.target.value)} />
+                </div>
+                <div className="form-group" style={{ marginBottom: '12px' }}>
+                  <label className="form-label">New Password</label>
+                  <PasswordInput className="input-field input-cosmos" required minLength={8} placeholder="Min 8 characters" value={newPassword} onChange={e => setNewPassword(e.target.value)} />
+                </div>
+                {passwordError && <p style={{ color: '#d64545', fontSize: '0.85rem', marginBottom: '12px' }}>{passwordError}</p>}
+                {passwordSaved && <p className={styles.reviewCount} style={{ marginBottom: '12px' }}>Password changed successfully.</p>}
+                <button type="submit" className="btn btn-gold btn-sm" disabled={passwordSaving}>
+                  {passwordSaving ? 'Saving...' : 'Change Password'}
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </div>
@@ -2297,6 +2412,21 @@ function BlogDetailPage({ id }: { id: any }) {
   useEffect(() => {
     contentService.getBlogPost(Number(id)).then(setPost).catch(() => setPost(null));
   }, [id]);
+
+  useSeoOverride(post ? {
+    title: post.title,
+    description: post.excerpt,
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@type': 'Article',
+      headline: post.title,
+      description: post.excerpt,
+      datePublished: post.date,
+      articleSection: post.category,
+      author: { '@type': 'Organization', name: 'TredevaAstro' },
+      publisher: { '@type': 'Organization', name: 'TredevaAstro' },
+    },
+  } : null);
 
   if (!post) {
     return (

@@ -2,6 +2,9 @@ import { query, queryOne } from '../core/db.ts';
 
 export type PaymentPurpose = 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING';
 export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED';
+// Kept as a union (not just 'razorpay') since historical rows from before
+// Cashfree was removed still carry 'cashfree' in this column — old data,
+// never written again by anything.
 export type PaymentGateway = 'cashfree' | 'razorpay';
 
 export interface PaymentRow {
@@ -42,12 +45,13 @@ export async function setGatewayRef(id: string, gatewayRef: string): Promise<voi
 
 // Only flips CREATED -> PAID and returns the row when it actually did —
 // returns null if the payment was already PAID/FAILED, which is what makes
-// calling fulfillPayment() after this safe to call from both the webhook
-// and the client's status-poll fallback without double-fulfilling.
-export async function markPaymentPaid(id: string, cfPaymentId: string | null): Promise<PaymentRow | null> {
+// repeat calls (e.g. a re-polled status check) safe without double-fulfilling.
+// `cf_payment_id` is a legacy column name from the Cashfree era; it now just
+// stores Razorpay's own paymentId/link id.
+export async function markPaymentPaid(id: string, gatewayPaymentId: string | null): Promise<PaymentRow | null> {
   const rows = await query<PaymentRow>(
     `UPDATE payments SET status = 'PAID', cf_payment_id = $2, updated_at = $3 WHERE id = $1 AND status = 'CREATED' RETURNING *`,
-    [id, cfPaymentId, Date.now()]
+    [id, gatewayPaymentId, Date.now()]
   );
   return rows[0] ?? null;
 }

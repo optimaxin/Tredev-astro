@@ -8,7 +8,7 @@ export const ordersRouter = Router();
 ordersRouter.use(requireAuth);
 
 // Order creation moved to payments.routes.ts (POST /api/payments/orders with
-// purpose: 'STORE_ORDER') — a real Cashfree payment now gates it, so an
+// purpose: 'STORE_ORDER') — a real Razorpay payment now gates it, so an
 // order row is only ever created from a paid intent's fulfillment, never
 // directly from a client POST. This router is read-only from here on.
 
