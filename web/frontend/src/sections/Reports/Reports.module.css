@@ -119,24 +119,75 @@
   background: linear-gradient(160deg, rgba(17, 23, 44, 0.72) 0%, rgba(199, 161, 90, 0.04) 100%) !important;
 }
 
-.popularBadge {
-  position: absolute;
-  top: -1px;
-  right: var(--space-5);
-  background: var(--color-gold);
-  color: var(--color-dark);
-  font-family: var(--font-sans);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 4px 10px;
-  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-}
-
 .reportIcon {
   font-size: 1.75rem;
   line-height: 1;
+}
+
+/* 3D look for the report symbols: the icon is tilted in perspective, line
+   icons get a stacked dark "extrusion" (each drop-shadow is 1px deeper, in a
+   darker shade of the icon's own colour), and everything casts a soft floor
+   shadow. On card hover the symbol swings round to face the other way. */
+.reportIcon {
+  perspective: 420px;
+}
+
+.icon3d {
+  display: inline-flex;
+  transform: rotateX(12deg) rotateY(-22deg);
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+
+.icon3d svg {
+  filter:
+    drop-shadow(1px 1px 0 color-mix(in srgb, currentColor 40%, #000))
+    drop-shadow(2px 2px 0 color-mix(in srgb, currentColor 30%, #000))
+    drop-shadow(3px 3px 0 color-mix(in srgb, currentColor 22%, #000))
+    drop-shadow(4px 8px 6px rgba(0, 0, 0, 0.45));
+}
+
+/* Planet artwork is already shaded; just give it thickness + a floor shadow. */
+.icon3d img {
+  filter:
+    drop-shadow(2px 3px 0 rgba(0, 0, 0, 0.3))
+    drop-shadow(4px 9px 7px rgba(0, 0, 0, 0.45));
+}
+
+.reportCard:hover .icon3d {
+  transform: rotateX(4deg) rotateY(-6deg) scale(1.12);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .icon3d { transition: none; }
+}
+
+/* Top row of a report card: category on the left, the report's symbol on the
+   right. (The 3D look above is only for the planet/emoji fallbacks; the four
+   illustrated symbols are flat line-art with a soft coloured glow.) */
+.reportTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+}
+
+.reportArt {
+  flex-shrink: 0;
+  display: inline-flex;
+  margin: calc(var(--space-2) * -1) calc(var(--space-2) * -1) calc(var(--space-2) * -1) 0;
+  filter: drop-shadow(0 0 9px var(--art-glow, transparent));
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.5s;
+}
+
+.reportCard:hover .reportArt {
+  transform: scale(1.07) rotate(-2deg);
+  filter: drop-shadow(0 0 14px var(--art-glow, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reportArt { transition: none; }
 }
 
 .reportPngIcon {
@@ -153,13 +204,55 @@
   gap: var(--space-2);
 }
 
+/* "View Details →" button: arrow nudges right on hover; Career/Love get a tint
+   in their own colour (--btn is set from Reports.tsx). */
+.detailsBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.detailsBtn svg {
+  transition: transform 0.3s ease;
+}
+
+.detailsBtn:hover svg {
+  transform: translateX(3px);
+}
+
+.detailsBtnTinted {
+  color: var(--btn);
+  background: color-mix(in srgb, var(--btn) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--btn) 45%, transparent);
+}
+
+.detailsBtnTinted:hover {
+  background: color-mix(in srgb, var(--btn) 24%, transparent);
+  border-color: var(--btn);
+}
+
+/* "✦ CATEGORY" pill; --pill is set per category from Reports.tsx. */
 .reportCategory {
+  --pill-default: #C9CCD6;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
   font-family: var(--font-sans);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
+  color: var(--pill, var(--pill-default));
+  background: color-mix(in srgb, var(--pill, var(--pill-default)) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pill, var(--pill-default)) 38%, transparent);
+}
+
+.reportCategory::before {
+  content: '✦';
+  font-size: 12px;
+  line-height: 1;
 }
 
 .reportTitle {
@@ -187,12 +280,32 @@
 }
 
 .reportStats {
+  --chip-default: #B9BECB;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   color: var(--text-muted);
+}
+
+/* "▤ 40 pages" / "▢ 8 sections" chips; --chip is set per category. */
+.statChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--chip, var(--chip-default)) 82%, #fff);
+  background: color-mix(in srgb, var(--chip, var(--chip-default)) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chip, var(--chip-default)) 30%, transparent);
+}
+
+.statChip svg {
+  flex-shrink: 0;
+  opacity: 0.9;
 }
 
 .reportBottom {
@@ -414,7 +527,6 @@
 
 /* Devanagari legibility — see src/styles/globals.css typography system */
 html[lang='hi'] .sphereLabel, html[lang='mr'] .sphereLabel { font-size: var(--text-xs); }
-html[lang='hi'] .popularBadge, html[lang='mr'] .popularBadge { font-size: var(--text-xs); }
 html[lang='hi'] .reportCategory, html[lang='mr'] .reportCategory { font-size: var(--text-xs); }
 html[lang='hi'] .bundlePopularLabel, html[lang='mr'] .bundlePopularLabel { font-size: var(--text-xs); }
 

@@ -152,7 +152,7 @@ export default function Navigation() {
               override mechanism as every text key, just holding an image URL
               instead. Falls back to the built-in asset when unset. */}
           <img src={t('site_logo_image') !== 'site_logo_image' ? t('site_logo_image') : '/logo.png'} alt="" className={styles.logoStar} />
-          <span className={styles.logoText} translate="no">TredevaAstro</span>
+          <span className={styles.logoText} translate="no">{t('nav_brand')}</span>
         </button>
 
         {/* Desktop Navigation */}

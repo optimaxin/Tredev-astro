@@ -9,7 +9,69 @@ import { useAppContext } from '../../context/AppContext';
 const Lightweight3DViewer = lazy(() => import('../../components/Lightweight3DViewer/Lightweight3DViewer'));
 import CelestialOrnament from '../../components/CelestialOrnament/CelestialOrnament';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
+import PlanetIcon from '../../components/PlanetIcon/PlanetIcon';
+import { ArrowIcon } from '../../components/Icons/Icons';
+import { REPORT_ART } from './ReportArt';
 import styles from './Reports.module.css';
+
+// Colour of the "✦ CATEGORY" pill on each card (matches that report's art).
+// Any other category falls back to the neutral grey set in the stylesheet.
+const CATEGORY_PILL: Record<string, string> = {
+  career: '#E8A23C',
+  love: '#EE7B8B',
+  marriage: '#2BD4C2',
+};
+
+// Tint of the "pages" / "sections" chips. Marriage uses gold here (not its
+// teal pill/art colour); other categories use the neutral grey default.
+const CHIP_COLOR: Record<string, string> = {
+  career: '#D9A441',
+  love: '#EE7B8B',
+  marriage: '#D9A441',
+};
+
+// "View Details →" button tint. Only categories listed here are tinted; the
+// "popular" report keeps its solid gold button and the rest stay dark.
+const BUTTON_TINT: Record<string, string> = {
+  career: '#E8A23C',
+  love: '#EE7B8B',
+};
+
+const glyphProps = {
+  width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
+};
+
+/** Document with text lines — page count. */
+function PagesGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M9 12h7M9 16h7M9 8h3" />
+    </svg>
+  );
+}
+
+/** Square with a folded corner — section count. */
+function SectionsGlyph() {
+  return (
+    <svg {...glyphProps}>
+      <path d="M4 7a2 2 0 0 1 2-2h8l6 6v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+      <path d="M14 5v4a2 2 0 0 0 2 2h4" />
+    </svg>
+  );
+}
+
+// Seeded default emoji → the planet that rules that report's theme, for the
+// reports that don't have illustrated art of their own (see ReportArt.tsx for
+// Career / Love / Marriage / Premium Kundli).
+// ⭐ Wealth → Mercury (commerce) · 🌟 Soul Purpose → Sun (atma) ·
+// 🌌 Year Ahead → Mars
+const REPORT_ICON_PLANET: Record<string, string> = {
+  '⭐': 'mercury',
+  '🌟': 'sun',
+  '🌌': 'mars',
+};
 
 // Preset background patterns a staff/admin can pick for a report's cover
 // without uploading an image — plain CSS gradients, same keys the admin
@@ -125,29 +187,45 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
                 } : {}),
               } as unknown as React.CSSProperties}
             >
-              {report.popular && <div className={styles.popularBadge}>{t('badge_most_popular')}</div>}
-
               {/* report.icon is a plain emoji, admin-editable per report in
-                  the Reports catalog editor — not a fixed SVG set, so
-                  staff/admin can change it without a code change. */}
-              <div className={styles.reportIcon} style={{ color: report.coverColor || report.color, display: 'inline-flex', alignItems: 'center', fontSize: '42px', lineHeight: 1 }}>
-                {report.icon}
-              </div>
-
-              <div className={styles.reportMeta}>
-                <div className={styles.reportCategory}>
-                  {t('cat_' + report.category.toLowerCase().replace(' ', '_')) || report.category}
+                  the Reports catalog editor. The seeded default emoji are
+                  shown as the site's illustrated planet art instead (they
+                  read as generic emoji otherwise); any emoji staff pick
+                  that isn't one of those defaults still renders as-is. */}
+              {/* Top row: category on the left, the report's symbol on the right. */}
+              <div className={styles.reportTop}>
+                <div className={styles.reportMeta}>
+                  <div
+                    className={styles.reportCategory}
+                    style={{ '--pill': CATEGORY_PILL[report.category.toLowerCase()] } as React.CSSProperties}
+                  >
+                    {t('cat_' + report.category.toLowerCase().replace(' ', '_')) || report.category}
+                  </div>
                 </div>
+
+                {REPORT_ART[report.icon] ? (
+                  <div className={styles.reportArt} style={{ '--art-glow': REPORT_ART[report.icon].glow } as React.CSSProperties}>
+                    {React.createElement(REPORT_ART[report.icon].Art, { size: 96 })}
+                  </div>
+                ) : (
+                  <div className={styles.reportIcon} style={{ color: report.coverColor || report.color, display: 'inline-flex', alignItems: 'center', fontSize: '42px', lineHeight: 1 }}>
+                    <span className={styles.icon3d}>
+                      {REPORT_ICON_PLANET[report.icon] ? <PlanetIcon id={REPORT_ICON_PLANET[report.icon]} size={52} /> : report.icon}
+                    </span>
+                  </div>
+                )}
               </div>
 
               <h3 className={styles.reportTitle}>{t('report_' + report.id + '_title') || report.title}</h3>
               <p className={styles.reportSubtitle}>{t('report_' + report.id + '_sub') || report.subtitle}</p>
               <p className={styles.reportDesc}>{t('report_' + report.id + '_desc') || report.description}</p>
 
-              <div className={styles.reportStats}>
-                <span>{report.pages} {t('lbl_pages')}</span>
-                <span>·</span>
-                <span>{report.sections} {t('lbl_sections')}</span>
+              <div
+                className={styles.reportStats}
+                style={{ '--chip': CHIP_COLOR[report.category.toLowerCase()] } as React.CSSProperties}
+              >
+                <span className={styles.statChip}><PagesGlyph />{report.pages} {t('lbl_pages')}</span>
+                <span className={styles.statChip}><SectionsGlyph />{report.sections} {t('lbl_sections')}</span>
               </div>
 
               <div className={styles.reportBottom}>
@@ -158,7 +236,8 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
                   )}
                 </div>
                 <button
-                  className={`btn btn-sm ${report.popular ? 'btn-gold' : 'btn-dark'}`}
+                  className={`btn btn-sm ${styles.detailsBtn} ${report.popular ? 'btn-gold' : 'btn-dark'} ${!report.popular && BUTTON_TINT[report.category.toLowerCase()] ? styles.detailsBtnTinted : ''}`}
+                  style={{ '--btn': BUTTON_TINT[report.category.toLowerCase()] } as React.CSSProperties}
                   id={`report-get-${report.id}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -166,6 +245,7 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
                   }}
                 >
                   {t('btn_view_details')}
+                  <ArrowIcon size={16} aria-hidden />
                 </button>
               </div>
             </motion.div>

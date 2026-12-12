@@ -111,7 +111,7 @@ export function hindiOr(language: string, table: Record<string, string>, english
 // by accident further down the pipeline.
 const IST_OFFSET_MS = 5.5 * 3_600_000;
 
-function toIstDate(iso: string): Date {
+export function toIstDate(iso: string): Date {
   return new Date(new Date(iso).getTime() + IST_OFFSET_MS);
 }
 
@@ -134,42 +134,6 @@ export function hindiTime24(iso: string | null): string {
   if (!iso) return '—';
   const d = toIstDate(iso);
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-}
-
-// "Today"/"आज", "Tomorrow"/"कल", or the real date further out — relative to
-// `selectedDate` (the card's currently-browsed date, not the device's
-// today), so a Tithi/Nakshatra/Yoga/Karana window that starts or ends
-// outside that day is labelled unambiguously.
-export function panchangDayLabel(iso: string | null, selectedDate: string, isHindi: boolean): string {
-  if (!iso) return '—';
-  const delta = dayDelta(selectedDate, istDateKey(iso));
-  if (delta === 0) return isHindi ? 'आज' : 'Today';
-  if (delta === 1) return isHindi ? 'कल' : 'Tomorrow';
-  const d = toIstDate(iso);
-  return d.toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-}
-
-// The one place Panchang transition instants become display text. Tithi,
-// Nakshatra, Yoga and Karana all routinely END on the following calendar
-// day — rendering just the clock time made those look like same-day (and,
-// when the end hour was numerically smaller than the start hour, outright
-// impossible: "12:46 PM to 12:20 PM"). The instant carries its own date all
-// the way here precisely so this can say so.
-//
-// `selectedDate` is the YYYY-MM-DD the card is showing, NOT "today" — a
-// user browsing a past/future date needs the rollover marked relative to
-// the date they're looking at.
-export function formatPanchangTransition(iso: string | null, selectedDate: string, isHindi: boolean): string {
-  if (!iso) return '—';
-  const time = hindiTime24(iso);
-  const delta = dayDelta(selectedDate, istDateKey(iso));
-  if (delta === 0) return time;
-  if (delta === 1) return isHindi ? `अगले दिन ${time}` : `next day ${time}`;
-  // Anything further out (or before the selected date) is rare enough that a
-  // relative word would be vaguer than the date itself.
-  const d = toIstDate(iso);
-  const dayMonth = d.toLocaleDateString(isHindi ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'long', timeZone: 'UTC' });
-  return `${time}, ${dayMonth}`;
 }
 
 /**
