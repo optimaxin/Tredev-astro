@@ -40,7 +40,7 @@ export interface SlotBookingDetails {
 }
 export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string; bookingDetails?: SlotBookingDetails };
 export type MeetingBookingIntent = {
-  purpose: 'MEETING_BOOKING'; astrologerId: number; startAt: number; durationMinutes: 30 | 60;
+  purpose: 'MEETING_BOOKING'; astrologerId: number; startAt: number; durationMinutes: 30 | 60 | 480;
   type: 'chat' | 'voice' | 'video' | 'in_person'; bookingDetails?: SlotBookingDetails;
 };
 export type PaymentIntent = MeetingBookingIntent | StoreOrderIntent | ReportPurchaseIntent | WalletRechargeIntent | ConsultationIntent | ConsultationExtendIntent | SlotBookingIntent;

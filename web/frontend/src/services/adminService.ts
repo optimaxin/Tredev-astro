@@ -90,7 +90,7 @@ export interface ApiRaghavPhoto {
 
 export type ApiMeetingType = 'chat' | 'voice' | 'video' | 'in_person';
 export interface ApiAvailabilityWindow { id: string; astrologerId: number; startAt: number; endAt: number; createdAt: number }
-export interface ApiMeetingRate { type: ApiMeetingType; durationMinutes: 30 | 60; price: number }
+export interface ApiMeetingRate { type: ApiMeetingType; durationMinutes: 30 | 60 | 480; price: number }
 export interface ApiAvailability { windows: ApiAvailabilityWindow[]; rates: ApiMeetingRate[]; openBlocks: number }
 
 export interface ApiRaghavSlot {
@@ -798,7 +798,7 @@ export const adminService = {
     request<ApiAvailabilityWindow>('/raghav/availability', { method: 'POST', body: JSON.stringify(w) }),
   deleteRaghavAvailability: (id: string) =>
     request<{ ok: boolean }>(`/raghav/availability/${id}`, { method: 'DELETE' }),
-  saveRaghavRates: (rates: { type: ApiMeetingType; durationMinutes: 30 | 60; price: number | null }[]) =>
+  saveRaghavRates: (rates: { type: ApiMeetingType; durationMinutes: 30 | 60 | 480; price: number | null }[]) =>
     request<ApiMeetingRate[]>('/raghav/rates', { method: 'PUT', body: JSON.stringify({ rates }) }),
   listRaghavMeetingRequests: () => request<ApiMeetingRequest[]>('/raghav/meeting-requests'),
   approveRaghavMeetingRequest: (id: string, input: { scheduledAt: number; durationMinutes: number; price: number; staffNote?: string }) =>

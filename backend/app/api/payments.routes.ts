@@ -71,7 +71,7 @@ const createIntentSchema = z.discriminatedUnion('purpose', [
     purpose: z.literal('MEETING_BOOKING'),
     astrologerId: z.number().int().positive(),
     startAt: z.number().int().positive(),
-    durationMinutes: z.union([z.literal(30), z.literal(60)]),
+    durationMinutes: z.union([z.literal(30), z.literal(60), z.literal(480)]),
     type: z.enum(MEETING_TYPES as unknown as [string, ...string[]]),
     bookingDetails: bookingDetailsSchema.optional(),
   }),
@@ -124,6 +124,7 @@ paymentsRouter.post('/orders', async (req, res) => {
   } else if (parsed.data.purpose === 'MEETING_BOOKING') {
     // The price is always read from the rate card here, never from the client.
     const { astrologerId, startAt, durationMinutes, type } = parsed.data;
+    if ((type === 'in_person') !== (durationMinutes === 480)) return fail(res, 422, 'VALIDATION_ERROR', 'In-person is a full day; online formats are 30 or 60 minutes.');
     if (startAt <= Date.now()) return fail(res, 422, 'VALIDATION_ERROR', 'This time is no longer available');
     const rate = (await listRates(astrologerId)).find(r => r.type === type && r.durationMinutes === durationMinutes);
     if (!rate) return fail(res, 422, 'VALIDATION_ERROR', 'This format and duration is not offered');

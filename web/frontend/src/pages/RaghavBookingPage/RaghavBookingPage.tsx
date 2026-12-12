@@ -14,7 +14,7 @@ import pageStyles from '../PageRenderer.module.css';
 import { PillGroup, MODE_OPTIONS, DURATION_OPTIONS, PRICE_TABLE } from './RaghavPricingOptions';
 import type { Mode, Duration } from './RaghavPricingOptions';
 import RaghavCheckout from './RaghavCheckout';
-import MeetingScheduler from './MeetingScheduler';
+import MeetingScheduler, { dayLabelOf, timeOf } from './MeetingScheduler';
 import type { MeetingSelection } from './MeetingScheduler';
 import SpotlightMarquee from './SpotlightMarquee';
 import type { CheckoutSelection } from './RaghavCheckout';
@@ -53,7 +53,7 @@ const TYPE_CARD_INFO: Record<string, { title: string; description: string; inclu
   },
   in_person: {
     title: 'In-Person Meeting',
-    description: 'Meet face to face for an unhurried, personal consultation.',
+    description: 'A full working day (8 hours) together, face to face — unhurried and personal.',
     includes: ['Time and place confirmed with you after booking', 'Your chart discussed in person', 'Remedies and next steps explained directly'],
   },
 };
@@ -147,11 +147,7 @@ const PLACEHOLDER_ASTROLOGER: UiAstrologer = {
 };
 
 function formatSlotTime(ms: number): { day: string; time: string } {
-  const d = new Date(ms);
-  return {
-    day: d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
-    time: d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }),
-  };
+  return { day: dayLabelOf(ms), time: timeOf(ms) };
 }
 
 // One "Consultation Call"-style pricing card — shared by the real
@@ -413,7 +409,7 @@ export default function RaghavBookingPage() {
 
   const loadMeetingAvailability = React.useCallback(() => {
     if (!featuredId) return;
-    astrologerService.getMeetingAvailability(featuredId).then(setMeetingAvail).catch(() => setMeetingAvail({ rates: [], blocks: [] }));
+    astrologerService.getMeetingAvailability(featuredId).then(setMeetingAvail).catch(() => setMeetingAvail({ rates: [], blocks: [], fullDays: [] }));
   }, [featuredId]);
 
   React.useEffect(() => { loadMeetingAvailability(); }, [loadMeetingAvailability]);
@@ -555,9 +551,10 @@ export default function RaghavBookingPage() {
   const typeCards = (['chat', 'voice', 'video', 'in_person'] as const)
     .map(type => {
       const rs = (meetingAvail?.rates ?? []).filter(r => r.type === type);
-      if (rs.length === 0 || openBlockCount === 0) return null;
+      const count = type === 'in_person' ? (meetingAvail?.fullDays.length ?? 0) : openBlockCount;
+      if (rs.length === 0 || count === 0) return null;
       const cheapest = rs.reduce((min, r) => (r.price < min.price ? r : min));
-      return { type, info: TYPE_CARD_INFO[type], cheapest, count: openBlockCount };
+      return { type, info: TYPE_CARD_INFO[type], cheapest, count };
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
   const faq = buildFaq(astro.name);
@@ -706,7 +703,7 @@ export default function RaghavBookingPage() {
                       <Meta.Icon size={22} style={{ color: 'var(--gold-primary)' }} />
                       <div>
                         <div style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-serif)' }}>{day} · {time}</div>
-                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{Meta.label} · {s.durationMinutes} min</div>
+                        <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{Meta.label} · {s.durationMinutes === 480 ? 'Full day (8 hrs)' : `${s.durationMinutes} min`}</div>
                       </div>
                     </div>
                     <span style={{ fontSize: 'var(--text-xs)', color: 'var(--gold-primary)' }}>✓ Confirmed</span>
@@ -792,9 +789,11 @@ export default function RaghavBookingPage() {
               cards={typeCards.map(({ type, info, cheapest, count }) => ({
                 type,
                 info,
-                durationLabel: cheapest.durationMinutes === 60 ? '1 Hour' : '30 Min',
+                durationLabel: cheapest.durationMinutes === 480 ? 'Full Day (8 Hrs)' : cheapest.durationMinutes === 60 ? '1 Hour' : '30 Min',
                 price: cheapest.price,
-                footerNote: `${count} one-hour slot${count > 1 ? 's' : ''} open · book 30 min or 1 hour`,
+                footerNote: type === 'in_person'
+                  ? `${count} full day${count > 1 ? 's' : ''} open · 8 working hours`
+                  : `${count} one-hour slot${count > 1 ? 's' : ''} open · book 30 min or 1 hour`,
               }))}
               onBook={type => openBookingWindow(type)}
             />

@@ -10,7 +10,7 @@ import type { MeetingAvailability, MeetingBlock, MeetingType } from '../../servi
 export interface MeetingSelection {
   astrologerId: number;
   startAt: number;
-  durationMinutes: 30 | 60;
+  durationMinutes: 30 | 60 | 480; // 480 = a full in-person day (8 working hours)
   type: MeetingType;
   price: number;
 }
@@ -20,9 +20,12 @@ export const MEETING_TYPE_LABEL: Record<MeetingType, string> = {
 };
 const TYPE_ORDER: MeetingType[] = ['chat', 'voice', 'video', 'in_person'];
 
-const timeOf = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+// Always 12-hour with AM/PM, whatever the browser's own locale prefers.
+export const timeOf = (ms: number) =>
+  new Date(ms).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toUpperCase();
+export const dayLabelOf = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+export const durationLabelOf = (d: number) => (d === 480 ? 'Full day (8 hrs)' : d === 60 ? '1 hour' : '30 minutes');
 const dayKeyOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
-const dayLabelOf = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
 const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
 
 const chip = (active: boolean, disabled = false): React.CSSProperties => ({
@@ -43,34 +46,39 @@ export default function MeetingScheduler({
   onPick: (sel: MeetingSelection) => void;
 }) {
   const rateOf = React.useCallback(
-    (type: MeetingType, d: 30 | 60) => availability.rates.find(r => r.type === type && r.durationMinutes === d)?.price ?? null,
+    (type: MeetingType, d: 30 | 60 | 480) => availability.rates.find(r => r.type === type && r.durationMinutes === d)?.price ?? null,
     [availability.rates],
   );
   const types = TYPE_ORDER.filter(t => availability.rates.some(r => r.type === t));
 
   const [type, setType] = React.useState<MeetingType | null>(() => (initialType && types.includes(initialType) ? initialType : types[0] ?? null));
+  const isFullDay = type === 'in_person';
+  // Online formats pick from 1-hour blocks; an in-person meeting is a whole
+  // 8-hour day, so its "blocks" are the full days staff's windows can fit.
   const days = React.useMemo(() => {
-    const map = new Map<string, { key: string; label: string; blocks: MeetingBlock[] }>();
-    for (const b of availability.blocks) {
-      const k = dayKeyOf(b.startAt);
-      if (!map.has(k)) map.set(k, { key: k, label: dayLabelOf(b.startAt), blocks: [] });
-      map.get(k)!.blocks.push(b);
-    }
+    const map = new Map<string, { key: string; label: string; blocks: MeetingBlock[]; fullDays: { startAt: number; endAt: number }[] }>();
+    const day = (ms: number) => {
+      const k = dayKeyOf(ms);
+      if (!map.has(k)) map.set(k, { key: k, label: dayLabelOf(ms), blocks: [], fullDays: [] });
+      return map.get(k)!;
+    };
+    if (isFullDay) for (const f of availability.fullDays ?? []) day(f.startAt).fullDays.push(f);
+    else for (const b of availability.blocks) day(b.startAt).blocks.push(b);
     return Array.from(map.values());
-  }, [availability.blocks]);
-  const [dayKey, setDayKey] = React.useState<string | null>(days[0]?.key ?? null);
+  }, [availability.blocks, availability.fullDays, isFullDay]);
+  const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [blockStart, setBlockStart] = React.useState<number | null>(null);
-  const [choice, setChoice] = React.useState<{ startAt: number; durationMinutes: 30 | 60 } | null>(null);
+  const [choice, setChoice] = React.useState<{ startAt: number; durationMinutes: 30 | 60 | 480 } | null>(null);
 
   const day = days.find(d => d.key === dayKey) ?? days[0];
   const block = day?.blocks.find(b => b.startAt === blockStart) ?? null;
 
-  if (types.length === 0 || days.length === 0) {
+  if (types.length === 0) {
     return <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>No open times right now — check back soon.</p>;
   }
 
   // The options inside the chosen block: the whole hour, plus each free half.
-  const options: { startAt: number; durationMinutes: 30 | 60; text: string; enabled: boolean }[] = block ? [
+  const options: { startAt: number; durationMinutes: 30 | 60 | 480; text: string; enabled: boolean }[] = block ? [
     ...(block.halves.length === 2 ? [{ startAt: block.startAt, durationMinutes: 60 as const, text: `1 hour · ${timeOf(block.startAt)} – ${timeOf(block.endAt)}`, enabled: block.hourFree }] : []),
     ...block.halves.map(h => ({ startAt: h.startAt, durationMinutes: 30 as const, text: `30 min · ${timeOf(h.startAt)} – ${timeOf(h.startAt + 30 * 60_000)}`, enabled: h.free })),
   ] : [];
@@ -83,50 +91,80 @@ export default function MeetingScheduler({
         <div style={label}>1 · Format</div>
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
           {types.map(t => (
-            <button key={t} type="button" style={chip(type === t)} onClick={() => { setType(t); setChoice(null); }}>
+            <button key={t} type="button" style={chip(type === t)} onClick={() => { setType(t); setDayKey(null); setBlockStart(null); setChoice(null); }}>
               {MEETING_TYPE_LABEL[t]}
             </button>
           ))}
         </div>
       </div>
 
-      <div>
-        <div style={label}>2 · Day</div>
-        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
-          {days.map(d => (
-            <button key={d.key} type="button" style={chip(day?.key === d.key)} onClick={() => { setDayKey(d.key); setBlockStart(null); setChoice(null); }}>
-              {d.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {days.length === 0 ? (
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
+          {isFullDay ? 'No full days are open for an in-person meeting right now — check back soon.' : 'No open times for this format right now — check back soon.'}
+        </p>
+      ) : (
+        <>
+          <div>
+            <div style={label}>2 · Day</div>
+            <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+              {days.map(d => (
+                <button key={d.key} type="button" style={chip(day?.key === d.key)} onClick={() => { setDayKey(d.key); setBlockStart(null); setChoice(null); }}>
+                  {d.label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-      <div>
-        <div style={label}>3 · Time slot (1-hour blocks)</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 'var(--space-3)' }}>
-          {day?.blocks.map(b => {
-            const active = b.startAt === blockStart;
-            return (
-              <motion.button
-                key={b.startAt} type="button" whileHover={{ y: -2 }}
-                onClick={() => { setBlockStart(b.startAt); setChoice(null); }}
-                style={{
-                  textAlign: 'left', cursor: 'pointer', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-lg)',
-                  border: active ? '1px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
-                  background: active ? 'rgba(181,138,59,0.12)' : 'var(--surface)',
-                }}
-              >
-                <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>{timeOf(b.startAt)} – {timeOf(b.endAt)}</div>
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
-                  {b.hourFree ? '1 hr or 30 min available' : '30 min available'}
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      </div>
+          {isFullDay ? (
+            <div>
+              <div style={label}>3 · Full day (8 working hours)</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+                {day?.fullDays.map(f => {
+                  const p = rateOf('in_person', 480);
+                  const active = choice?.startAt === f.startAt;
+                  return (
+                    <button
+                      key={f.startAt} type="button" disabled={p === null}
+                      onClick={() => setChoice({ startAt: f.startAt, durationMinutes: 480 })}
+                      style={{ ...chip(active, p === null), borderRadius: 'var(--radius-lg)', display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)', textAlign: 'left' }}
+                    >
+                      <span>Full day · {timeOf(f.startAt)} – {timeOf(f.endAt)}</span>
+                      <strong>{p === null ? 'Not offered' : inr(p)}</strong>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div>
+              <div style={label}>3 · Time slot (1-hour blocks)</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 'var(--space-3)' }}>
+                {day?.blocks.map(b => {
+                  const active = b.startAt === blockStart;
+                  return (
+                    <motion.button
+                      key={b.startAt} type="button" whileHover={{ y: -2 }}
+                      onClick={() => { setBlockStart(b.startAt); setChoice(null); }}
+                      style={{
+                        textAlign: 'left', cursor: 'pointer', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-lg)',
+                        border: active ? '1px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
+                        background: active ? 'rgba(181,138,59,0.12)' : 'var(--surface)',
+                      }}
+                    >
+                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>{timeOf(b.startAt)} – {timeOf(b.endAt)}</div>
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                        {b.hourFree ? '1 hr or 30 min available' : '30 min available'}
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      )}
 
-      {block && type && (
+      {block && type && !isFullDay && (
         <div>
           <div style={label}>4 · Length</div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
@@ -153,7 +191,7 @@ export default function MeetingScheduler({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-4)', flexWrap: 'wrap', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
           <div>
             <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>
-              {MEETING_TYPE_LABEL[type]} · {choice.durationMinutes === 60 ? '1 hour' : '30 minutes'}
+              {MEETING_TYPE_LABEL[type]} · {durationLabelOf(choice.durationMinutes)}
             </div>
             <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
               {dayLabelOf(choice.startAt)}, {timeOf(choice.startAt)} – {timeOf(choice.startAt + choice.durationMinutes * 60_000)}

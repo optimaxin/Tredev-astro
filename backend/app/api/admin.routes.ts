@@ -787,10 +787,10 @@ adminRouter.delete('/raghav/availability/:windowId', requireSection('raghav'), a
 const ratesSchema = z.object({
   rates: z.array(z.object({
     type: z.enum(MEETING_TYPES as unknown as [string, ...string[]]),
-    durationMinutes: z.union([z.literal(30), z.literal(60)]),
+    durationMinutes: z.union([z.literal(30), z.literal(60), z.literal(480)]),
     // null / 0 / empty = this format+length is not offered.
     price: z.number().int().min(0).max(1_000_000).nullable(),
-  })).max(8),
+  }).refine(r => (r.type === 'in_person') === (r.durationMinutes === 480), 'In-person is a full day (8 hours); online formats are 30 or 60 minutes.')).max(8),
 });
 
 adminRouter.put('/raghav/rates', requireSection('raghav'), async (req, res) => {

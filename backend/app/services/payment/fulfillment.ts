@@ -195,7 +195,7 @@ export async function fulfillPayment(payment: PaymentRow): Promise<void> {
           user: { email: meetUser.email, name: meetUser.name },
           title: `Appointment Confirmed — ${astro?.name ?? 'Astrologer'}`,
           invoiceId: payment.id,
-          lines: [{ label: `${MEETING_TYPE_LABEL[booked.type] ?? booked.type} with ${astro?.name ?? 'Astrologer'} (${booked.durationMinutes} min)`, amount: payment.amount }],
+          lines: [{ label: `${MEETING_TYPE_LABEL[booked.type] ?? booked.type} with ${astro?.name ?? 'Astrologer'} (${booked.durationMinutes === 480 ? 'full day, 8 hours' : `${booked.durationMinutes} min`})`, amount: payment.amount }],
           total: payment.amount,
           walletBalance: meetUser.wallet_balance,
           intro: `Dear ${meetUser.name}, congratulations! Your appointment with ${astro?.name ?? 'the astrologer'} on ${dateStr} IST has been booked.`,

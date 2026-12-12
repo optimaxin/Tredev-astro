@@ -48,8 +48,40 @@ export function buildBlocks(windows: Window[], isBusy: (halfStartAt: number) => 
   return blocks;
 }
 
+export const FULL_DAY_MINUTES = 480; // 8 working hours — the in-person meeting length
+const FULL_DAY_HALVES = FULL_DAY_MINUTES / 30;
+
+/** The 16 consecutive free halves of a full-day booking starting at `startAt`, or null. */
+function halvesForFullDay(blocks: Block[], startAt: number): number[] | null {
+  const free = new Map<number, boolean>();
+  for (const b of blocks) for (const h of b.halves) free.set(h.startAt, h.free);
+  const out: number[] = [];
+  for (let i = 0; i < FULL_DAY_HALVES; i++) {
+    const s = startAt + i * HALF_MS;
+    if (free.get(s) !== true) return null;
+    out.push(s);
+  }
+  return out;
+}
+
+/** Start times at which a whole 8-hour in-person day can currently be booked (non-overlapping, earliest first). */
+export function fullDayOptions(blocks: Block[]): { startAt: number; endAt: number }[] {
+  const out: { startAt: number; endAt: number }[] = [];
+  let lastEnd = 0;
+  for (const b of [...blocks].sort((a, c) => a.startAt - c.startAt)) {
+    if (b.startAt < lastEnd) continue;
+    if (halvesForFullDay(blocks, b.startAt)) {
+      const endAt = b.startAt + FULL_DAY_MINUTES * 60_000;
+      out.push({ startAt: b.startAt, endAt });
+      lastEnd = endAt;
+    }
+  }
+  return out;
+}
+
 /** The 30-minute halves a booking of `durationMinutes` starting at `startAt` would occupy, or null if the request isn't on the block grid / currently free. */
 export function halvesForBooking(blocks: Block[], startAt: number, durationMinutes: number): number[] | null {
+  if (durationMinutes === FULL_DAY_MINUTES) return halvesForFullDay(blocks, startAt);
   if (durationMinutes === 60) {
     const b = blocks.find(x => x.startAt === startAt);
     return b && b.hourFree ? b.halves.map(h => h.startAt) : null;

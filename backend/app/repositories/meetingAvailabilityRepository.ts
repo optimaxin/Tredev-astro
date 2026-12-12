@@ -6,7 +6,8 @@ import type { ConsultationSlot } from './consultationSlotRepository.ts';
 
 export type MeetingType = 'chat' | 'voice' | 'video' | 'in_person';
 export const MEETING_TYPES: readonly MeetingType[] = ['chat', 'voice', 'video', 'in_person'];
-export type MeetingDuration = 30 | 60;
+// 480 = a full in-person day (8 working hours); online formats are 30 or 60.
+export type MeetingDuration = 30 | 60 | 480;
 
 export interface AvailabilityWindow { id: string; astrologerId: number; startAt: number; endAt: number; createdAt: number }
 export interface MeetingRate { type: MeetingType; durationMinutes: MeetingDuration; price: number }

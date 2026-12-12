@@ -9,13 +9,15 @@ import styles from './AdminPages.module.css';
 // users book a half-hour or a full hour of any block. The rate card below is
 // what users are charged — changing it only affects future bookings.
 
-const TYPES: { key: ApiMeetingType; label: string }[] = [
+// Online formats are booked by the half-hour/hour; an in-person meeting is a
+// full working day (8 hours) with a single price.
+const ONLINE_TYPES: { key: ApiMeetingType; label: string }[] = [
   { key: 'chat', label: 'Chat' },
   { key: 'voice', label: 'Call' },
   { key: 'video', label: 'Video call' },
-  { key: 'in_person', label: 'In-person meet' },
 ];
 const DURATIONS = [30, 60] as const;
+const FULL_DAY = 480 as const;
 const rateKey = (t: ApiMeetingType, d: number) => `${t}:${d}`;
 
 const fmtDay = (ms: number) => new Date(ms).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -92,13 +94,15 @@ export default function RaghavAvailabilityPanel({ onAudit }: { onAudit: (action:
   };
 
   const saveRates = async () => {
-    const payload: { type: ApiMeetingType; durationMinutes: 30 | 60; price: number | null }[] = [];
-    for (const t of TYPES) {
-      for (const d of DURATIONS) {
-        const raw = (rates[rateKey(t.key, d)] ?? '').trim();
-        if (raw !== '' && !/^\d+$/.test(raw)) { setRatesMsg({ ok: false, text: `${t.label} (${d} min): enter a whole number of rupees, or leave it blank.` }); return; }
-        payload.push({ type: t.key, durationMinutes: d, price: raw === '' ? null : Number(raw) });
-      }
+    const payload: { type: ApiMeetingType; durationMinutes: 30 | 60 | 480; price: number | null }[] = [];
+    const slots: { type: ApiMeetingType; label: string; d: 30 | 60 | 480 }[] = [
+      ...ONLINE_TYPES.flatMap(t => DURATIONS.map(d => ({ type: t.key, label: `${t.label} (${d} min)`, d }))),
+      { type: 'in_person', label: 'In-person meet (full day)', d: FULL_DAY },
+    ];
+    for (const s of slots) {
+      const raw = (rates[rateKey(s.type, s.d)] ?? '').trim();
+      if (raw !== '' && !/^\d+$/.test(raw)) { setRatesMsg({ ok: false, text: `${s.label}: enter a whole number of rupees, or leave it blank.` }); return; }
+      payload.push({ type: s.type, durationMinutes: s.d, price: raw === '' ? null : Number(raw) });
     }
     setRatesSaving(true);
     setRatesMsg(null);
@@ -171,7 +175,7 @@ export default function RaghavAvailabilityPanel({ onAudit }: { onAudit: (action:
           <span />
           <span className={styles.formLabel}>30 minutes</span>
           <span className={styles.formLabel}>1 hour</span>
-          {TYPES.map(t => (
+          {ONLINE_TYPES.map(t => (
             <div key={t.key} style={{ display: 'contents' }}>
               <span style={{ fontSize: '0.9rem' }}>{t.label}</span>
               {DURATIONS.map(d => (
@@ -183,7 +187,18 @@ export default function RaghavAvailabilityPanel({ onAudit }: { onAudit: (action:
               ))}
             </div>
           ))}
+          <span style={{ fontSize: '0.9rem' }}>In-person meet</span>
+          <input
+            type="number" min={0} inputMode="numeric" placeholder="Not offered" className={styles.formInput} style={inputStyle}
+            value={rates[rateKey('in_person', FULL_DAY)] ?? ''} onChange={e => setRates(prev => ({ ...prev, [rateKey('in_person', FULL_DAY)]: e.target.value }))}
+            aria-label="In-person full day price"
+          />
+          <span style={{ fontSize: '0.78rem', color: 'var(--adm-muted)' }}>per full day (8 hours)</span>
         </div>
+        <p style={{ fontSize: '0.78rem', color: 'var(--adm-muted)', margin: '-4px 0 14px' }}>
+          An in-person day is offered on any availability window of 8 or more hours, and takes the first 8 hours of it
+          (so a window of 10:00 AM – 6:00 PM becomes one full day, and that time can't also be booked online).
+        </p>
         <AdminButton variant="gold" onClick={saveRates} disabled={ratesSaving}>{ratesSaving ? 'Saving...' : 'Save Rates'}</AdminButton>
         {ratesMsg && <p style={{ color: ratesMsg.ok ? 'var(--adm-success)' : 'var(--adm-danger)', fontSize: '0.82rem', marginTop: 10 }}>{ratesMsg.text}</p>}
       </div>

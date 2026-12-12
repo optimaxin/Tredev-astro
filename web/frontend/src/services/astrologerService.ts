@@ -139,14 +139,15 @@ export interface ConsultationSlot {
 }
 
 export type MeetingType = 'chat' | 'voice' | 'video' | 'in_person';
-export interface MeetingRate { type: MeetingType; durationMinutes: 30 | 60; price: number }
+// 480 minutes = the full-day (8 working hours) in-person meeting.
+export interface MeetingRate { type: MeetingType; durationMinutes: 30 | 60 | 480; price: number }
 export interface MeetingBlock {
   startAt: number;
   endAt: number;
   halves: { startAt: number; free: boolean }[];
   hourFree: boolean;
 }
-export interface MeetingAvailability { rates: MeetingRate[]; blocks: MeetingBlock[] }
+export interface MeetingAvailability { rates: MeetingRate[]; blocks: MeetingBlock[]; fullDays: { startAt: number; endAt: number }[] }
 
 export interface MyConsultationSlot {
   id: string;

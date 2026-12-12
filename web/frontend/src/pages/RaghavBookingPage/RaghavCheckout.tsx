@@ -6,7 +6,7 @@ import { validateRequiredEmail } from '../../utils/emailValidation';
 import { LockIcon, CheckCircleIcon, ClockIcon } from '../../components/Icons/Icons';
 import { paymentService, PaymentApiError, USER_CANCELLED, type PaymentStatusResult } from '../../services/paymentService';
 import type { ConsultationSlot } from '../../services/astrologerService';
-import { MEETING_TYPE_LABEL } from './MeetingScheduler';
+import { MEETING_TYPE_LABEL, dayLabelOf, timeOf } from './MeetingScheduler';
 import type { MeetingSelection } from './MeetingScheduler';
 import styles from './RaghavCheckout.module.css';
 
@@ -37,8 +37,11 @@ type Errors = Partial<Record<'name' | 'gender' | 'place' | 'phone' | 'dob' | 'ti
 const TYPE_LABEL = MEETING_TYPE_LABEL;
 
 function meetingToSelection(m: MeetingSelection): CheckoutSelection {
-  const when = new Date(m.startAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-  return { title: `${TYPE_LABEL[m.type]} Consultation`, mode: when, duration: m.durationMinutes === 60 ? '1 Hour' : '30 Min', price: m.price };
+  const when = m.durationMinutes === 480
+    ? `${dayLabelOf(m.startAt)}, ${timeOf(m.startAt)} – ${timeOf(m.startAt + 480 * 60_000)}`
+    : `${dayLabelOf(m.startAt)}, ${timeOf(m.startAt)}`;
+  const duration = m.durationMinutes === 480 ? 'Full Day (8 Hrs)' : m.durationMinutes === 60 ? '1 Hour' : '30 Min';
+  return { title: m.type === 'in_person' ? 'In-Person Meeting' : `${TYPE_LABEL[m.type]} Consultation`, mode: when, duration, price: m.price };
 }
 
 function slotToSelection(slot: ConsultationSlot): CheckoutSelection {

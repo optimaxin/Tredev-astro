@@ -21,6 +21,7 @@ import { activateBoost, boostDisplayId, getActiveBoost, listBoostHistory } from 
 import { getBoostPayoutSharePercent } from '../repositories/platformSettingsRepository.ts';
 import { listMySlots, listUpcomingSlots } from '../repositories/consultationSlotRepository.ts';
 import { getOpenBlocks, listRates } from '../repositories/meetingAvailabilityRepository.ts';
+import { fullDayOptions } from '../services/meetingSchedule.ts';
 import { listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { insertMeetingRequest, listMyMeetingRequests } from '../repositories/meetingRequestRepository.ts';
 import { getFirebaseAuth } from '../core/firebaseAdmin.ts';
@@ -123,7 +124,7 @@ astrologersCatalogRouter.get('/:id/meeting-availability', async (req, res) => {
     return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'id must be an integer' } });
   }
   const [rates, blocks] = await Promise.all([listRates(id), getOpenBlocks(id, Date.now())]);
-  res.json({ success: true, data: { rates, blocks } });
+  res.json({ success: true, data: { rates, blocks, fullDays: fullDayOptions(blocks) } });
 });
 
 // Public photo gallery — staff-curated (see admin.routes.ts's /raghav/photos),
