@@ -1,6 +1,6 @@
 import { query, queryOne } from '../core/db.ts';
 
-export type PaymentPurpose = 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING';
+export type PaymentPurpose = 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING' | 'MEETING_BOOKING';
 export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED';
 // Kept as a union (not just 'razorpay') since historical rows from before
 // Cashfree was removed still carry 'cashfree' in this column — old data,

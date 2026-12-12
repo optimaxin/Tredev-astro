@@ -41,7 +41,7 @@ export interface CartItem {
 
 export interface PaymentResultInfo {
   status: 'success' | 'failed';
-  purpose: 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING';
+  purpose: 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING' | 'MEETING_BOOKING';
   amount: number;
   message?: string;
 }

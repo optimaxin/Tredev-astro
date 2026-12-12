@@ -1,12 +1,14 @@
 import { query, queryOne } from '../core/db.ts';
 import type { ConsultationType } from '../models/types.ts';
 
+export type SlotType = ConsultationType | 'in_person';
+
 export interface ConsultationSlot {
   id: string;
   astrologerId: number;
   scheduledAt: number;
   durationMinutes: number;
-  type: ConsultationType;
+  type: SlotType;
   price: number;
   bookedByUserId: string | null;
   bookedAt: number | null;
@@ -20,7 +22,7 @@ export interface MyConsultationSlot extends ConsultationSlot {
 }
 
 interface SlotRow {
-  id: string; astrologer_id: number; scheduled_at: string; duration_minutes: number; type: ConsultationType;
+  id: string; astrologer_id: number; scheduled_at: string; duration_minutes: number; type: SlotType;
   price: string; booked_by_user_id: string | null; booked_at: string | null; created_at: string;
   booking_details: Record<string, unknown> | null;
 }

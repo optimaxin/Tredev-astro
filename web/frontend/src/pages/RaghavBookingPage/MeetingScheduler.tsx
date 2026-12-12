@@ -1,0 +1,172 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import type { MeetingAvailability, MeetingBlock, MeetingType } from '../../services/astrologerService';
+
+// The user-facing half of availability-window booking: pick a format, a day,
+// one of the 1-hour blocks staff opened up, then either the whole hour or one
+// half-hour of it. The price shown is the rate card's price for that format +
+// length (the server re-reads it when the payment is created).
+
+export interface MeetingSelection {
+  astrologerId: number;
+  startAt: number;
+  durationMinutes: 30 | 60;
+  type: MeetingType;
+  price: number;
+}
+
+export const MEETING_TYPE_LABEL: Record<MeetingType, string> = {
+  chat: 'Live Chat', voice: 'Voice Call', video: 'Video Call', in_person: 'In-Person Meet',
+};
+const TYPE_ORDER: MeetingType[] = ['chat', 'voice', 'video', 'in_person'];
+
+const timeOf = (ms: number) => new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+const dayKeyOf = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; };
+const dayLabelOf = (ms: number) => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+
+const chip = (active: boolean, disabled = false): React.CSSProperties => ({
+  padding: '9px 16px', borderRadius: 'var(--radius-full)', cursor: disabled ? 'not-allowed' : 'pointer', fontSize: 'var(--text-sm)',
+  border: active ? '1px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
+  background: active ? 'var(--gold-primary)' : 'transparent',
+  color: active ? '#fff' : 'var(--text-secondary)', opacity: disabled ? 0.45 : 1,
+});
+
+const label: React.CSSProperties = { fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 'var(--space-3)' };
+
+export default function MeetingScheduler({
+  astrologerId, availability, initialType, onPick,
+}: {
+  astrologerId: number;
+  availability: MeetingAvailability;
+  initialType?: MeetingType | null;
+  onPick: (sel: MeetingSelection) => void;
+}) {
+  const rateOf = React.useCallback(
+    (type: MeetingType, d: 30 | 60) => availability.rates.find(r => r.type === type && r.durationMinutes === d)?.price ?? null,
+    [availability.rates],
+  );
+  const types = TYPE_ORDER.filter(t => availability.rates.some(r => r.type === t));
+
+  const [type, setType] = React.useState<MeetingType | null>(() => (initialType && types.includes(initialType) ? initialType : types[0] ?? null));
+  const days = React.useMemo(() => {
+    const map = new Map<string, { key: string; label: string; blocks: MeetingBlock[] }>();
+    for (const b of availability.blocks) {
+      const k = dayKeyOf(b.startAt);
+      if (!map.has(k)) map.set(k, { key: k, label: dayLabelOf(b.startAt), blocks: [] });
+      map.get(k)!.blocks.push(b);
+    }
+    return Array.from(map.values());
+  }, [availability.blocks]);
+  const [dayKey, setDayKey] = React.useState<string | null>(days[0]?.key ?? null);
+  const [blockStart, setBlockStart] = React.useState<number | null>(null);
+  const [choice, setChoice] = React.useState<{ startAt: number; durationMinutes: 30 | 60 } | null>(null);
+
+  const day = days.find(d => d.key === dayKey) ?? days[0];
+  const block = day?.blocks.find(b => b.startAt === blockStart) ?? null;
+
+  if (types.length === 0 || days.length === 0) {
+    return <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>No open times right now — check back soon.</p>;
+  }
+
+  // The options inside the chosen block: the whole hour, plus each free half.
+  const options: { startAt: number; durationMinutes: 30 | 60; text: string; enabled: boolean }[] = block ? [
+    ...(block.halves.length === 2 ? [{ startAt: block.startAt, durationMinutes: 60 as const, text: `1 hour · ${timeOf(block.startAt)} – ${timeOf(block.endAt)}`, enabled: block.hourFree }] : []),
+    ...block.halves.map(h => ({ startAt: h.startAt, durationMinutes: 30 as const, text: `30 min · ${timeOf(h.startAt)} – ${timeOf(h.startAt + 30 * 60_000)}`, enabled: h.free })),
+  ] : [];
+
+  const price = type && choice ? rateOf(type, choice.durationMinutes) : null;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+      <div>
+        <div style={label}>1 · Format</div>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          {types.map(t => (
+            <button key={t} type="button" style={chip(type === t)} onClick={() => { setType(t); setChoice(null); }}>
+              {MEETING_TYPE_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div style={label}>2 · Day</div>
+        <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>
+          {days.map(d => (
+            <button key={d.key} type="button" style={chip(day?.key === d.key)} onClick={() => { setDayKey(d.key); setBlockStart(null); setChoice(null); }}>
+              {d.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div>
+        <div style={label}>3 · Time slot (1-hour blocks)</div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 'var(--space-3)' }}>
+          {day?.blocks.map(b => {
+            const active = b.startAt === blockStart;
+            return (
+              <motion.button
+                key={b.startAt} type="button" whileHover={{ y: -2 }}
+                onClick={() => { setBlockStart(b.startAt); setChoice(null); }}
+                style={{
+                  textAlign: 'left', cursor: 'pointer', padding: 'var(--space-3) var(--space-4)', borderRadius: 'var(--radius-lg)',
+                  border: active ? '1px solid var(--gold-primary)' : '1px solid var(--border-subtle)',
+                  background: active ? 'rgba(181,138,59,0.12)' : 'var(--surface)',
+                }}
+              >
+                <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>{timeOf(b.startAt)} – {timeOf(b.endAt)}</div>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 2 }}>
+                  {b.hourFree ? '1 hr or 30 min available' : '30 min available'}
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </div>
+
+      {block && type && (
+        <div>
+          <div style={label}>4 · Length</div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+            {options.map(o => {
+              const p = rateOf(type, o.durationMinutes);
+              const disabled = !o.enabled || p === null;
+              const active = !!choice && choice.startAt === o.startAt && choice.durationMinutes === o.durationMinutes;
+              return (
+                <button
+                  key={`${o.startAt}-${o.durationMinutes}`} type="button" disabled={disabled}
+                  onClick={() => setChoice({ startAt: o.startAt, durationMinutes: o.durationMinutes })}
+                  style={{ ...chip(active, disabled), borderRadius: 'var(--radius-lg)', display: 'flex', justifyContent: 'space-between', gap: 'var(--space-4)', textAlign: 'left' }}
+                >
+                  <span>{o.text}</span>
+                  <strong>{p === null ? 'Not offered' : !o.enabled ? 'Booked' : inr(p)}</strong>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {choice && type && price !== null && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-4)', flexWrap: 'wrap', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
+          <div>
+            <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', color: 'var(--text-primary)' }}>
+              {MEETING_TYPE_LABEL[type]} · {choice.durationMinutes === 60 ? '1 hour' : '30 minutes'}
+            </div>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+              {dayLabelOf(choice.startAt)}, {timeOf(choice.startAt)} – {timeOf(choice.startAt + choice.durationMinutes * 60_000)}
+            </div>
+          </div>
+          <motion.button
+            className="btn btn-gold" whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}
+            onClick={() => onPick({ astrologerId, startAt: choice.startAt, durationMinutes: choice.durationMinutes, type, price })}
+          >
+            Continue · {inr(price)}
+          </motion.button>
+        </div>
+      )}
+    </div>
+  );
+}

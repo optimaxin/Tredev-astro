@@ -6,6 +6,9 @@ import { findAstrologerById } from '../../repositories/astrologerRepository.ts';
 import { creditWallet, findUserById } from '../../repositories/userRepository.ts';
 import { extendConsultation, requestConsultation, onWalletTopUp } from '../realtimeStore.ts';
 import { claimSlot } from '../../repositories/consultationSlotRepository.ts';
+import { bookMeeting } from '../../repositories/meetingAvailabilityRepository.ts';
+import type { MeetingDuration, MeetingType } from '../../repositories/meetingAvailabilityRepository.ts';
+import { randomUUID } from 'node:crypto';
 import { sendInvoiceEmail } from '../notificationService.ts';
 import type { OrderItem } from '../../models/order.ts';
 import type { ReportBundle } from '../../models/reportPurchase.ts';
@@ -38,6 +41,17 @@ interface SlotBookingPayload {
   slotId: string;
   bookingDetails?: Record<string, unknown> | null;
 }
+
+interface MeetingBookingPayload {
+  astrologerId: number;
+  startAt: number;
+  durationMinutes: MeetingDuration;
+  type: MeetingType;
+  price: number;
+  bookingDetails?: Record<string, unknown> | null;
+}
+
+const MEETING_TYPE_LABEL: Record<string, string> = { chat: 'chat', voice: 'voice call', video: 'video call', in_person: 'in-person meeting' };
 
 // Called once a payment has actually flipped CREATED -> PAID (see
 // markPaymentPaid's idempotency guard) — turns the stored intent payload
@@ -159,6 +173,33 @@ export async function fulfillPayment(payment: PaymentRow): Promise<void> {
         // between paying and this fulfillment running — refund rather than
         // charge for a top-up that couldn't actually be applied.
         await creditWallet(payment.user_id, payment.amount);
+      }
+      return;
+    }
+    case 'MEETING_BOOKING': {
+      const p = payment.payload as MeetingBookingPayload;
+      // Same race as SLOT_BOOKING: bookMeeting re-checks the time is still
+      // free inside a per-astrologer lock and claims it atomically. If it
+      // isn't (someone else paid first, or staff removed the window in the
+      // gap), the money goes back to the wallet instead of being kept.
+      const booked = await bookMeeting({
+        id: randomUUID(), astrologerId: p.astrologerId, startAt: p.startAt, durationMinutes: p.durationMinutes, type: p.type,
+        price: payment.amount, userId: payment.user_id, now: Date.now(), bookingDetails: p.bookingDetails ?? null,
+      });
+      if (!booked) { await creditWallet(payment.user_id, payment.amount); return; }
+      const meetUser = await findUserById(payment.user_id);
+      if (meetUser) {
+        const astro = await findAstrologerById(booked.astrologerId);
+        const dateStr = new Date(booked.scheduledAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+        await sendInvoiceEmail({
+          user: { email: meetUser.email, name: meetUser.name },
+          title: `Appointment Confirmed — ${astro?.name ?? 'Astrologer'}`,
+          invoiceId: payment.id,
+          lines: [{ label: `${MEETING_TYPE_LABEL[booked.type] ?? booked.type} with ${astro?.name ?? 'Astrologer'} (${booked.durationMinutes} min)`, amount: payment.amount }],
+          total: payment.amount,
+          walletBalance: meetUser.wallet_balance,
+          intro: `Dear ${meetUser.name}, congratulations! Your appointment with ${astro?.name ?? 'the astrologer'} on ${dateStr} IST has been booked.`,
+        });
       }
       return;
     }

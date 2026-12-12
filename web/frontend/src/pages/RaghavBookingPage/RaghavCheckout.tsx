@@ -6,6 +6,8 @@ import { validateRequiredEmail } from '../../utils/emailValidation';
 import { LockIcon, CheckCircleIcon, ClockIcon } from '../../components/Icons/Icons';
 import { paymentService, PaymentApiError, USER_CANCELLED, type PaymentStatusResult } from '../../services/paymentService';
 import type { ConsultationSlot } from '../../services/astrologerService';
+import { MEETING_TYPE_LABEL } from './MeetingScheduler';
+import type { MeetingSelection } from './MeetingScheduler';
 import styles from './RaghavCheckout.module.css';
 
 export interface CheckoutSelection {
@@ -32,14 +34,19 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigi
 
 type Errors = Partial<Record<'name' | 'gender' | 'place' | 'phone' | 'dob' | 'time' | 'email', string>>;
 
-const TYPE_LABEL: Record<ConsultationSlot['type'], string> = { chat: 'Live Chat', voice: 'Voice Call', video: 'Video' };
+const TYPE_LABEL = MEETING_TYPE_LABEL;
+
+function meetingToSelection(m: MeetingSelection): CheckoutSelection {
+  const when = new Date(m.startAt).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  return { title: `${TYPE_LABEL[m.type]} Consultation`, mode: when, duration: m.durationMinutes === 60 ? '1 Hour' : '30 Min', price: m.price };
+}
 
 function slotToSelection(slot: ConsultationSlot): CheckoutSelection {
   return { title: `${TYPE_LABEL[slot.type]} Consultation`, mode: '', duration: `${slot.durationMinutes} Min`, price: slot.price };
 }
 
 export default function RaghavCheckout({
-  astroName, selection, slot, onBack, onPaid,
+  astroName, selection, slot, meeting, onBack, onPaid,
 }: {
   astroName: string; onBack: () => void;
   // Placeholder-pricing mode (no real slot yet — see RaghavBookingPage's
@@ -49,10 +56,13 @@ export default function RaghavCheckout({
   // Real-slot mode: a real, payable ConsultationSlot — Pay Now charges this
   // via Razorpay and books it. onPaid is required in this mode.
   slot?: ConsultationSlot;
+  // Availability-window booking: a chosen time + length + format (priced from
+  // the rate card). Pay Now books it via MEETING_BOOKING. onPaid is required.
+  meeting?: MeetingSelection;
   onPaid?: (result: PaymentStatusResult) => void;
 }) {
   const { currentUser, setPage } = useAppContext();
-  const summary = selection ?? slotToSelection(slot!);
+  const summary = selection ?? (meeting ? meetingToSelection(meeting) : slotToSelection(slot!));
   const [name, setName] = React.useState(currentUser?.name ?? '');
   const [gender, setGender] = React.useState<'Male' | 'Female' | ''>('');
   const [place, setPlace] = React.useState(currentUser?.birthPlace ?? '');
@@ -115,7 +125,7 @@ export default function RaghavCheckout({
       requestAnimationFrame(() => document.querySelector('[data-invalid="true"]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
       return;
     }
-    if (!slot) {
+    if (!slot && !meeting) {
       // Placeholder-pricing mode — no real slot exists to pay for yet.
       setNotice(true);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -125,20 +135,21 @@ export default function RaghavCheckout({
     setPaying(true);
     setPayError('');
     try {
-      const result = await paymentService.pay({
-        purpose: 'SLOT_BOOKING',
-        slotId: slot.id,
-        bookingDetails: {
-          fullName: name.trim(),
-          gender: gender as 'Male' | 'Female',
-          placeOfBirth: place.trim(),
-          whatsappNumber: `+${country.dialCode} ${phone.trim()}`,
-          dob,
-          timeOfBirth: timeUnknown ? undefined : `${time.trim()} ${ampm}`,
-          timeUnknown,
-          email: email.trim() || undefined,
-        },
-      });
+      const details = {
+        fullName: name.trim(),
+        gender: gender as 'Male' | 'Female',
+        placeOfBirth: place.trim(),
+        whatsappNumber: `+${country.dialCode} ${phone.trim()}`,
+        dob,
+        timeOfBirth: timeUnknown ? undefined : `${time.trim()} ${ampm}`,
+        timeUnknown,
+        email: email.trim() || undefined,
+      };
+      const result = await paymentService.pay(
+        meeting
+          ? { purpose: 'MEETING_BOOKING', astrologerId: meeting.astrologerId, startAt: meeting.startAt, durationMinutes: meeting.durationMinutes, type: meeting.type, bookingDetails: details }
+          : { purpose: 'SLOT_BOOKING', slotId: slot!.id, bookingDetails: details },
+      );
       onPaid?.(result);
     } catch (err) {
       if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {

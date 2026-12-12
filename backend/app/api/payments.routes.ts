@@ -11,6 +11,7 @@ import { findUserById } from '../repositories/userRepository.ts';
 import { findAstrologerById } from '../repositories/astrologerRepository.ts';
 import { findConsultationById } from '../repositories/consultationRepository.ts';
 import { findSlot } from '../repositories/consultationSlotRepository.ts';
+import { MEETING_TYPES, isBookable, listRates } from '../repositories/meetingAvailabilityRepository.ts';
 import { getLoyalty } from '../repositories/loyaltyRepository.ts';
 import { getRegionForCountry } from '../repositories/pricingRegionRepository.ts';
 import { getOverride } from '../repositories/astrologerRegionPriceRepository.ts';
@@ -45,6 +46,18 @@ const shippingSchema = z.object({
 // content.routes.ts): amount is always computed here from server-side data
 // (item prices, the report catalog, the bundle surcharge table), never taken
 // directly from the client.
+// Birth-details snapshot captured at checkout (shared by both slot flows).
+const bookingDetailsSchema = z.object({
+  fullName: z.string().trim().min(1).max(150),
+  gender: z.enum(['Male', 'Female']),
+  placeOfBirth: z.string().trim().min(1).max(200),
+  whatsappNumber: z.string().trim().min(1).max(30),
+  dob: z.string().trim().min(1).max(20),
+  timeOfBirth: z.string().trim().max(20).optional(),
+  timeUnknown: z.boolean().optional(),
+  email: z.string().trim().max(200).optional(),
+});
+
 const createIntentSchema = z.discriminatedUnion('purpose', [
   z.object({ purpose: z.literal('STORE_ORDER'), items: z.array(orderItemSchema).min(1).max(50), shipping: shippingSchema }),
   z.object({ purpose: z.literal('REPORT_PURCHASE'), reportId: z.number().int(), bundle: z.enum(['report-only', 'report-qa', 'report-consult']) }),
@@ -55,18 +68,17 @@ const createIntentSchema = z.discriminatedUnion('purpose', [
   z.object({ purpose: z.literal('CONSULTATION'), astrologerId: z.number().int(), category: z.string().trim().min(1).max(100), type: z.enum(['chat', 'voice', 'video']), durationMinutes: z.number().int().min(5).max(120) }),
   z.object({ purpose: z.literal('CONSULTATION_EXTEND'), consultationId: z.string().trim().min(1), extraMinutes: z.number().int().min(1).max(120) }),
   z.object({
+    purpose: z.literal('MEETING_BOOKING'),
+    astrologerId: z.number().int().positive(),
+    startAt: z.number().int().positive(),
+    durationMinutes: z.union([z.literal(30), z.literal(60)]),
+    type: z.enum(MEETING_TYPES as unknown as [string, ...string[]]),
+    bookingDetails: bookingDetailsSchema.optional(),
+  }),
+  z.object({
     purpose: z.literal('SLOT_BOOKING'),
     slotId: z.string().trim().min(1),
-    bookingDetails: z.object({
-      fullName: z.string().trim().min(1).max(150),
-      gender: z.enum(['Male', 'Female']),
-      placeOfBirth: z.string().trim().min(1).max(200),
-      whatsappNumber: z.string().trim().min(1).max(30),
-      dob: z.string().trim().min(1).max(20),
-      timeOfBirth: z.string().trim().max(20).optional(),
-      timeUnknown: z.boolean().optional(),
-      email: z.string().trim().max(200).optional(),
-    }).optional(),
+    bookingDetails: bookingDetailsSchema.optional(),
   }),
 ]);
 
@@ -109,6 +121,17 @@ paymentsRouter.post('/orders', async (req, res) => {
     if (consultation.status !== 'ACTIVE') return fail(res, 422, 'VALIDATION_ERROR', 'Consultation is not active');
     amount = consultation.pricePerMin * parsed.data.extraMinutes;
     payload = { consultationId: parsed.data.consultationId, extraMinutes: parsed.data.extraMinutes };
+  } else if (parsed.data.purpose === 'MEETING_BOOKING') {
+    // The price is always read from the rate card here, never from the client.
+    const { astrologerId, startAt, durationMinutes, type } = parsed.data;
+    if (startAt <= Date.now()) return fail(res, 422, 'VALIDATION_ERROR', 'This time is no longer available');
+    const rate = (await listRates(astrologerId)).find(r => r.type === type && r.durationMinutes === durationMinutes);
+    if (!rate) return fail(res, 422, 'VALIDATION_ERROR', 'This format and duration is not offered');
+    if (!(await isBookable(astrologerId, startAt, durationMinutes, Date.now()))) {
+      return fail(res, 409, 'ALREADY_BOOKED', 'This time has just been booked — please pick another');
+    }
+    amount = rate.price;
+    payload = { astrologerId, startAt, durationMinutes, type, price: rate.price, bookingDetails: parsed.data.bookingDetails ?? null };
   } else if (parsed.data.purpose === 'SLOT_BOOKING') {
     const slot = await findSlot(parsed.data.slotId);
     if (!slot) return fail(res, 404, 'NOT_FOUND', 'Slot not found');

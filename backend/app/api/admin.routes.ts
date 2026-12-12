@@ -66,6 +66,8 @@ import {
   listAllPoojaSessions, listPoojaBooks, listPoojaVideos,
 } from '../repositories/poojaRepository.ts';
 import { deleteUnbookedSlot, insertSlot, listAllSlotsForAstrologer } from '../repositories/consultationSlotRepository.ts';
+import { MEETING_TYPES, deleteWindow, insertWindow, listRates, listWindows, saveRates } from '../repositories/meetingAvailabilityRepository.ts';
+import { getOpenBlocks } from '../repositories/meetingAvailabilityRepository.ts';
 import { deleteAstrologerPhoto, insertAstrologerPhoto, listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { approveMeetingRequest, findMeetingRequest, listRequestsForAstrologerWithUser, rejectMeetingRequest } from '../repositories/meetingRequestRepository.ts';
 import { listAstrologyReports, findAstrologyReportById, createAstrologyReport, updateAstrologyReport, deleteAstrologyReport } from '../repositories/astrologyReportRepository.ts';
@@ -740,6 +742,67 @@ adminRouter.post('/raghav/slots', requireSection('raghav'), async (req, res) => 
   const slot = await insertSlot({ id: randomUUID(), astrologerId: row.id, createdAt: Date.now(), ...parsed.data });
   await audit(req, 'raghav.slot.add', slot.id);
   res.status(201).json({ success: true, data: slot });
+});
+
+// ── Availability windows + rate card (Raghav's meeting scheduler) ──────────
+// Staff add "date, from, to"; the server splits it into 1-hour blocks (see
+// services/meetingSchedule.ts) that users book as a half-hour or a full hour.
+const MAX_WINDOW_MS = 16 * 60 * 60_000;
+const windowSchema = z.object({ startAt: z.number().int().positive(), endAt: z.number().int().positive() });
+
+adminRouter.get('/raghav/availability', requireSection('raghav'), async (_req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const now = Date.now();
+  const [windows, rates, blocks] = await Promise.all([listWindows(row.id, now), listRates(row.id), getOpenBlocks(row.id, now)]);
+  res.json({ success: true, data: { windows, rates, openBlocks: blocks.length } });
+});
+
+adminRouter.post('/raghav/availability', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const parsed = windowSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const { startAt, endAt } = parsed.data;
+  if (endAt <= startAt) return fail(res, 422, 'VALIDATION_ERROR', 'The end time must be after the start time.');
+  if (endAt - startAt < 30 * 60_000) return fail(res, 422, 'VALIDATION_ERROR', 'A window must be at least 30 minutes long.');
+  if (endAt - startAt > MAX_WINDOW_MS) return fail(res, 422, 'VALIDATION_ERROR', 'A window can be at most 16 hours — add several windows for longer days.');
+  if (endAt <= Date.now()) return fail(res, 422, 'VALIDATION_ERROR', 'This window is already in the past.');
+  const win = await insertWindow({ id: randomUUID(), astrologerId: row.id, startAt, endAt, createdAt: Date.now() });
+  await audit(req, 'raghav.availability.add', win.id);
+  res.status(201).json({ success: true, data: win });
+});
+
+// Removing a window only stops new bookings in it — meetings already paid for
+// are separate booked slots and are never touched here.
+adminRouter.delete('/raghav/availability/:windowId', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const deleted = await deleteWindow(String(req.params.windowId), row.id);
+  if (!deleted) return fail(res, 404, 'NOT_FOUND', 'Availability window not found');
+  await audit(req, 'raghav.availability.delete', String(req.params.windowId));
+  res.json({ success: true, data: { ok: true } });
+});
+
+const ratesSchema = z.object({
+  rates: z.array(z.object({
+    type: z.enum(MEETING_TYPES as unknown as [string, ...string[]]),
+    durationMinutes: z.union([z.literal(30), z.literal(60)]),
+    // null / 0 / empty = this format+length is not offered.
+    price: z.number().int().min(0).max(1_000_000).nullable(),
+  })).max(8),
+});
+
+adminRouter.put('/raghav/rates', requireSection('raghav'), async (req, res) => {
+  const row = await requireRaghavAstrologerRow(res);
+  if (!row) return;
+  const parsed = ratesSchema.safeParse(req.body);
+  if (!parsed.success) return fail(res, 422, 'VALIDATION_ERROR', parsed.error.issues.map(i => i.message).join('; '));
+  const rates = await saveRates(row.id, parsed.data.rates.map(r => ({
+    type: r.type as typeof MEETING_TYPES[number], durationMinutes: r.durationMinutes, price: r.price ? r.price : null,
+  })));
+  await audit(req, 'raghav.rates.update', row.name);
+  res.json({ success: true, data: rates });
 });
 
 adminRouter.delete('/raghav/slots/:slotId', requireSection('raghav'), async (req, res) => {

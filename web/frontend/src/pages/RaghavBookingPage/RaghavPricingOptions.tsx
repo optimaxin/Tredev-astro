@@ -10,7 +10,7 @@ export type Duration = (typeof DURATION_OPTIONS)[number];
 
 // PLACEHOLDER PRICES (₹) — replace with Raghav's real rates. One entry per
 // card that has selectable pills; edit the numbers here, nothing else.
-export const PRICE_TABLE: Record<'chat' | 'voice' | 'video', Record<Mode, Record<Duration, number>>> = {
+export const PRICE_TABLE: Partial<Record<'chat' | 'voice' | 'video' | 'in_person', Record<Mode, Record<Duration, number>>>> = {
   chat:  { Normal: { '30 Min': 25, '1 Hour': 50 }, Urgent: { '30 Min': 40, '1 Hour': 75 } },
   voice: { Normal: { '30 Min': 25, '1 Hour': 50 }, Urgent: { '30 Min': 40, '1 Hour': 75 } },
   video: { Normal: { '30 Min': 35, '1 Hour': 70 }, Urgent: { '30 Min': 55, '1 Hour': 105 } },

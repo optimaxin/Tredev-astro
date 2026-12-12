@@ -20,6 +20,7 @@ import { canActivateOffer } from '../services/pricingEngine.ts';
 import { activateBoost, boostDisplayId, getActiveBoost, listBoostHistory } from '../repositories/boostRepository.ts';
 import { getBoostPayoutSharePercent } from '../repositories/platformSettingsRepository.ts';
 import { listMySlots, listUpcomingSlots } from '../repositories/consultationSlotRepository.ts';
+import { getOpenBlocks, listRates } from '../repositories/meetingAvailabilityRepository.ts';
 import { listAstrologerPhotos } from '../repositories/astrologerPhotoRepository.ts';
 import { insertMeetingRequest, listMyMeetingRequests } from '../repositories/meetingRequestRepository.ts';
 import { getFirebaseAuth } from '../core/firebaseAdmin.ts';
@@ -111,6 +112,18 @@ astrologersCatalogRouter.get('/:id/slots', async (req, res) => {
   }
   const slots = await listUpcomingSlots(id, Date.now());
   res.json({ success: true, data: slots.map(({ bookedByUserId, ...s }) => ({ ...s, isBooked: !!bookedByUserId })) });
+});
+
+// Window-based meeting availability: the rate card (format x 30/60 min) and
+// the open 1-hour blocks staff's availability windows were split into. Each
+// block lists its two 30-minute halves and whether each is still free.
+astrologersCatalogRouter.get('/:id/meeting-availability', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) {
+    return res.status(422).json({ success: false, error: { code: 'VALIDATION_ERROR', message: 'id must be an integer' } });
+  }
+  const [rates, blocks] = await Promise.all([listRates(id), getOpenBlocks(id, Date.now())]);
+  res.json({ success: true, data: { rates, blocks } });
 });
 
 // Public photo gallery — staff-curated (see admin.routes.ts's /raghav/photos),

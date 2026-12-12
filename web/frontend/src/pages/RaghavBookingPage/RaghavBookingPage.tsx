@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAppContext } from '../../context/AppContext';
 import { useAstrologer, useFeaturedAstrologerId } from '../../hooks/useAstrologer';
 import { astrologerService } from '../../services/astrologerService';
-import type { AstrologerPhoto, ConsultationSlot, MyConsultationSlot, MyMeetingRequest, UiAstrologer } from '../../services/astrologerService';
+import type { AstrologerPhoto, ConsultationSlot, MeetingAvailability, MeetingType, MyConsultationSlot, MyMeetingRequest, UiAstrologer } from '../../services/astrologerService';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
 import {
   ClockIcon, AcharyaIcon, CheckCircleIcon, LockIcon, ChatBubbleIcon, PhoneCallIcon, VideoCameraIcon,
@@ -14,6 +14,8 @@ import pageStyles from '../PageRenderer.module.css';
 import { PillGroup, MODE_OPTIONS, DURATION_OPTIONS, PRICE_TABLE } from './RaghavPricingOptions';
 import type { Mode, Duration } from './RaghavPricingOptions';
 import RaghavCheckout from './RaghavCheckout';
+import MeetingScheduler from './MeetingScheduler';
+import type { MeetingSelection } from './MeetingScheduler';
 import SpotlightMarquee from './SpotlightMarquee';
 import type { CheckoutSelection } from './RaghavCheckout';
 
@@ -25,6 +27,7 @@ const TYPE_META: Record<string, { label: string; Icon: React.ComponentType<IconP
   chat: { label: 'Live Chat', Icon: ChatBubbleIcon },
   voice: { label: 'Voice Call', Icon: PhoneCallIcon },
   video: { label: 'Video Call', Icon: VideoCameraIcon },
+  in_person: { label: 'In-Person Meet', Icon: AcharyaIcon },
 };
 
 // Descriptive copy per consultation format, shown on its own card (see the
@@ -46,7 +49,12 @@ const TYPE_CARD_INFO: Record<string, { title: string; description: string; inclu
   video: {
     title: 'Video Consultation',
     description: 'Face-to-face guidance, your chart shared on screen as we go through it.',
-    includes: ['Full chart walkthrough on screen', 'Remedies explained in person', 'The most personal of the three formats'],
+    includes: ['Full chart walkthrough on screen', 'Remedies explained in person', 'Face-to-face from wherever you are'],
+  },
+  in_person: {
+    title: 'In-Person Meeting',
+    description: 'Meet face to face for an unhurried, personal consultation.',
+    includes: ['Time and place confirmed with you after booking', 'Your chart discussed in person', 'Remedies and next steps explained directly'],
   },
 };
 
@@ -146,54 +154,6 @@ function formatSlotTime(ms: number): { day: string; time: string } {
   };
 }
 
-function groupByDay(slots: ConsultationSlot[]): { day: string; slots: ConsultationSlot[] }[] {
-  const groups = new Map<string, ConsultationSlot[]>();
-  for (const s of slots) {
-    const { day } = formatSlotTime(s.scheduledAt);
-    if (!groups.has(day)) groups.set(day, []);
-    groups.get(day)!.push(s);
-  }
-  return Array.from(groups.entries()).map(([day, slots]) => ({ day, slots }));
-}
-
-// Shared by the inline "Available Slots" section and the dedicated booking
-// window (opened from the hero CTA / problem-category cards) — same
-// day-grouped slot list either way, just two different places it can appear.
-function SlotList({ dayGroups, onPick }: { dayGroups: { day: string; slots: ConsultationSlot[] }[]; onPick: (slot: ConsultationSlot) => void }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
-      {dayGroups.map(group => (
-        <div key={group.day}>
-          <div style={{ fontSize: 'var(--text-xs)', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 'var(--space-3)' }}>{group.day}</div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 'var(--space-3)' }}>
-            {group.slots.map(s => {
-              const { time } = formatSlotTime(s.scheduledAt);
-              const Meta = TYPE_META[s.type];
-              return (
-                <motion.button
-                  key={s.id} whileHover={{ y: -3, borderColor: 'var(--gold-primary)' }}
-                  onClick={() => onPick(s)}
-                  style={{ ...card, textAlign: 'left', cursor: 'pointer', padding: 'var(--space-4)' }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', color: 'var(--gold-primary)' }}>
-                    <Meta.Icon size={18} />
-                    <span style={{ fontSize: 'var(--text-xs)' }}>{Meta.label}</span>
-                  </div>
-                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', color: 'var(--text-primary)', marginTop: 'var(--space-2)' }}>{time}</div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-2)' }}>
-                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{s.durationMinutes} min</span>
-                    <span style={{ fontSize: 'var(--text-sm)', fontWeight: 600, color: 'var(--text-primary)' }}>₹{s.price}</span>
-                  </div>
-                </motion.button>
-              );
-            })}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 // One "Consultation Call"-style pricing card — shared by the real
 // typeCards grid (Choose a Consultation, real price/duration/slot-count)
 // and the placeholder-mode grid (astro.price/callPrice/videoPrice are the
@@ -207,7 +167,7 @@ function PricingCard({
   // prices from RaghavPricingOptions' PRICE_TABLE. Real-slot cards keep their
   // fixed duration/price straight from the backend.
   selectable?: boolean;
-  astro: UiAstrologer; type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] };
+  astro: UiAstrologer; type: MeetingType; info: { title: string; description: string; includes: string[] };
   durationLabel: string; price: number; footerNote: string; onBook: (sel?: { mode: string; duration: string; price: number }) => void;
   // 'photo' = the wide, image-led card (used for the one format that gets
   // the "feature slot" in the bento layout) — big portrait up top instead
@@ -351,7 +311,7 @@ function ConsultationGrid({
 }: {
   selectable?: boolean;
   astro: UiAstrologer;
-  cards: { type: 'chat' | 'voice' | 'video'; info: { title: string; description: string; includes: string[] }; durationLabel: string; price: number; footerNote: string }[];
+  cards: { type: MeetingType; info: { title: string; description: string; includes: string[] }; durationLabel: string; price: number; footerNote: string }[];
   onBook: (type: string, sel?: { mode: string; duration: string; price: number }) => void;
 }) {
   if (cards.length === 3) {
@@ -410,6 +370,9 @@ export default function RaghavBookingPage() {
   const [slots, setSlots] = React.useState<ConsultationSlot[] | null>(null);
   const [mySlots, setMySlots] = React.useState<MyConsultationSlot[] | null>(null);
   const [selected, setSelected] = React.useState<ConsultationSlot | null>(null);
+  // Availability-window booking (rate card + open 1-hour blocks) and the time/length/format the user chose.
+  const [meetingAvail, setMeetingAvail] = React.useState<MeetingAvailability | null>(null);
+  const [meeting, setMeeting] = React.useState<MeetingSelection | null>(null);
   const [bookError, setBookError] = React.useState('');
   // All FAQ answers are visible by default; clicking a question collapses it.
   const [closedFaq, setClosedFaq] = React.useState<Set<number>>(() => new Set());
@@ -448,6 +411,13 @@ export default function RaghavBookingPage() {
 
   React.useEffect(() => { loadSlots(); }, [loadSlots]);
 
+  const loadMeetingAvailability = React.useCallback(() => {
+    if (!featuredId) return;
+    astrologerService.getMeetingAvailability(featuredId).then(setMeetingAvail).catch(() => setMeetingAvail({ rates: [], blocks: [] }));
+  }, [featuredId]);
+
+  React.useEffect(() => { loadMeetingAvailability(); }, [loadMeetingAvailability]);
+
   React.useEffect(() => {
     if (!featuredId) { setPhotos([]); return; }
     astrologerService.listPhotos(featuredId).then(setPhotos).catch(() => setPhotos([]));
@@ -477,6 +447,19 @@ export default function RaghavBookingPage() {
     setBookError('');
     setSelected(slot);
     setBookingWindowOpen(false);
+  };
+
+  const pickMeeting = (sel: MeetingSelection) => {
+    if (!isLoggedIn) {
+      setPendingAction('raghav-booking');
+      setShowLoginModal(true);
+      return;
+    }
+    setBookError('');
+    loadMeetingAvailability(); // fresh view in case checkout is abandoned and the user comes back
+    setMeeting(sel);
+    setBookingWindowOpen(false);
+    window.scrollTo({ top: 0 });
   };
 
   const openBookingWindow = (type: string | null = null) => {
@@ -544,6 +527,17 @@ export default function RaghavBookingPage() {
     return <RaghavCheckout astroName={astro.name} selection={checkout} onBack={() => setCheckout(null)} />;
   }
 
+  if (meeting) {
+    return (
+      <RaghavCheckout
+        astroName={astro.name}
+        meeting={meeting}
+        onBack={() => { setMeeting(null); loadMeetingAvailability(); }}
+        onPaid={result => { confirmPaymentResult(result); setMeeting(null); loadMeetingAvailability(); }}
+      />
+    );
+  }
+
   if (selected) {
     return (
       <RaghavCheckout
@@ -555,17 +549,15 @@ export default function RaghavBookingPage() {
     );
   }
 
-  const openSlots = (slots ?? []).filter(s => !s.isBooked);
-  const dayGroups = groupByDay(typeFilter ? openSlots.filter(s => s.type === typeFilter) : openSlots);
-  // One card per format that actually has an open slot right now — price/
-  // duration shown is the cheapest real slot of that type, not a made-up
-  // number (see TYPE_CARD_INFO's own comment).
-  const typeCards = (['chat', 'voice', 'video'] as const)
+  // One card per format that has a rate and at least one open block — the
+  // price shown is the cheapest rate for that format (30 min if offered).
+  const openBlockCount = meetingAvail?.blocks.length ?? 0;
+  const typeCards = (['chat', 'voice', 'video', 'in_person'] as const)
     .map(type => {
-      const ofType = openSlots.filter(s => s.type === type);
-      if (ofType.length === 0) return null;
-      const cheapest = ofType.reduce((min, s) => (s.price < min.price ? s : min));
-      return { type, info: TYPE_CARD_INFO[type], cheapest, count: ofType.length };
+      const rs = (meetingAvail?.rates ?? []).filter(r => r.type === type);
+      if (rs.length === 0 || openBlockCount === 0) return null;
+      const cheapest = rs.reduce((min, r) => (r.price < min.price ? r : min));
+      return { type, info: TYPE_CARD_INFO[type], cheapest, count: openBlockCount };
     })
     .filter((c): c is NonNullable<typeof c> => c !== null);
   const faq = buildFaq(astro.name);
@@ -790,7 +782,7 @@ export default function RaghavBookingPage() {
               }}
               selectable
             />
-          ) : slots === null ? (
+          ) : meetingAvail === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
           ) : typeCards.length === 0 ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>No open slots right now — check back soon.</p>
@@ -800,9 +792,9 @@ export default function RaghavBookingPage() {
               cards={typeCards.map(({ type, info, cheapest, count }) => ({
                 type,
                 info,
-                durationLabel: `${cheapest.durationMinutes} Min`,
+                durationLabel: cheapest.durationMinutes === 60 ? '1 Hour' : '30 Min',
                 price: cheapest.price,
-                footerNote: `${count} slot${count > 1 ? 's' : ''} open`,
+                footerNote: `${count} one-hour slot${count > 1 ? 's' : ''} open · book 30 min or 1 hour`,
               }))}
               onBook={type => openBookingWindow(type)}
             />
@@ -969,17 +961,16 @@ export default function RaghavBookingPage() {
                 )
               ) : (
                 <>
-                  {typeFilter ? (
-                    <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-5)' }}>
-                      Showing {TYPE_META[typeFilter].label} slots only — <button onClick={() => setTypeFilter(null)} style={{ background: 'none', border: 'none', color: 'var(--gold-primary)', textDecoration: 'underline', cursor: 'pointer', padding: 0, fontSize: 'inherit' }}>show every format</button>
-                    </p>
-                  ) : <div style={{ marginBottom: 'var(--space-3)' }} />}
-                  {slots === null ? (
+                  {meetingAvail === null || !featuredId ? (
                     <p className={pageStyles.contentText}>Loading available slots…</p>
-                  ) : dayGroups.length === 0 ? (
-                    <p className={pageStyles.contentText} style={{ marginBottom: 'var(--space-4)' }}>No open slots for this format right now — check back soon.</p>
                   ) : (
-                    <SlotList dayGroups={dayGroups} onPick={openBooking} />
+                    <MeetingScheduler
+                      key={typeFilter ?? 'all'}
+                      astrologerId={featuredId}
+                      availability={meetingAvail}
+                      initialType={typeFilter as MeetingType | null}
+                      onPick={pickMeeting}
+                    />
                   )}
                   <div style={{ marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)', textAlign: 'center' }}>
                     <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>None of these times work? </span>

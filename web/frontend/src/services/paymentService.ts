@@ -39,11 +39,15 @@ export interface SlotBookingDetails {
   dob: string; timeOfBirth?: string; timeUnknown?: boolean; email?: string;
 }
 export type SlotBookingIntent = { purpose: 'SLOT_BOOKING'; slotId: string; bookingDetails?: SlotBookingDetails };
-export type PaymentIntent = StoreOrderIntent | ReportPurchaseIntent | WalletRechargeIntent | ConsultationIntent | ConsultationExtendIntent | SlotBookingIntent;
+export type MeetingBookingIntent = {
+  purpose: 'MEETING_BOOKING'; astrologerId: number; startAt: number; durationMinutes: 30 | 60;
+  type: 'chat' | 'voice' | 'video' | 'in_person'; bookingDetails?: SlotBookingDetails;
+};
+export type PaymentIntent = MeetingBookingIntent | StoreOrderIntent | ReportPurchaseIntent | WalletRechargeIntent | ConsultationIntent | ConsultationExtendIntent | SlotBookingIntent;
 
 export interface PaymentStatusResult {
   status: 'CREATED' | 'PAID' | 'FAILED';
-  purpose: 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING';
+  purpose: 'STORE_ORDER' | 'REPORT_PURCHASE' | 'WALLET_RECHARGE' | 'CONSULTATION' | 'CONSULTATION_EXTEND' | 'SLOT_BOOKING' | 'MEETING_BOOKING';
   amount: number;
 }
 

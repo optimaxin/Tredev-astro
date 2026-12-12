@@ -4,6 +4,7 @@ import { adminService, AdminApiError } from '../../services/adminService';
 import type { ApiMeetingRequest, ApiRaghavData } from '../../services/adminService';
 import { AdminButton, EmptyState } from '../components/SharedControls';
 import { formatDateTime } from '../adminUtils';
+import RaghavAvailabilityPanel from './RaghavAvailabilityPanel';
 import styles from './AdminPages.module.css';
 
 // ms epoch -> the local-time string <input type="datetime-local"> expects
@@ -80,11 +81,6 @@ export default function RaghavPage() {
   const [photoSaving, setPhotoSaving] = useState(false);
   const [photoError, setPhotoError] = useState('');
 
-  const [slotDate, setSlotDate] = useState('');
-  const [slotDuration, setSlotDuration] = useState('30');
-  const [slotType, setSlotType] = useState<'chat' | 'voice' | 'video'>('video');
-  const [slotPrice, setSlotPrice] = useState('0');
-  const [slotSaving, setSlotSaving] = useState(false);
   const [slotError, setSlotError] = useState('');
 
   const [requests, setRequests] = useState<ApiMeetingRequest[]>([]);
@@ -225,28 +221,6 @@ export default function RaghavPage() {
     logAdminAction('RAGHAV_PHOTO_DELETE', photoId);
   };
 
-  const handleAddSlot = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!slotDate) { setSlotError('Pick a date and time.'); return; }
-    setSlotSaving(true);
-    setSlotError('');
-    try {
-      const slot = await adminService.addRaghavSlot({
-        scheduledAt: new Date(slotDate).getTime(),
-        durationMinutes: Number(slotDuration) || 30,
-        type: slotType,
-        price: Number(slotPrice) || 0,
-      });
-      setData(prev => prev && { ...prev, slots: [slot, ...prev.slots] });
-      logAdminAction('RAGHAV_SLOT_ADD', data?.profile.name || 'Raghav');
-      setSlotDate('');
-    } catch (err) {
-      setSlotError(err instanceof AdminApiError ? err.message : 'Could not add this meeting slot.');
-    } finally {
-      setSlotSaving(false);
-    }
-  };
-
   const handleDeleteSlot = async (slotId: string) => {
     if (!window.confirm('Delete this meeting slot? This cannot be undone.')) return;
     try {
@@ -365,32 +339,13 @@ export default function RaghavPage() {
             )}
           </div>
 
+          <RaghavAvailabilityPanel onAudit={logAdminAction} />
+
           <div className={styles.section}>
-            <div className={styles.sectionTitle}>Meetings (1:1 Slots)</div>
-            <form onSubmit={handleAddSlot} style={{ marginBottom: 16, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'flex-end' }}>
-              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                <label className={styles.formLabel}>Date &amp; Time</label>
-                <input type="datetime-local" className={styles.formInput} value={slotDate} onChange={e => setSlotDate(e.target.value)} />
-              </div>
-              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                <label className={styles.formLabel}>Duration (min)</label>
-                <input type="number" min={5} max={180} className={styles.formInput} style={{ width: 90 }} value={slotDuration} onChange={e => setSlotDuration(e.target.value)} />
-              </div>
-              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                <label className={styles.formLabel}>Type</label>
-                <select className={styles.formInput} value={slotType} onChange={e => setSlotType(e.target.value as typeof slotType)}>
-                  {CONSULTATION_TYPES.map(type => <option key={type} value={type}>{type}</option>)}
-                </select>
-              </div>
-              <div className={styles.formGroup} style={{ marginBottom: 0 }}>
-                <label className={styles.formLabel}>Price (₹)</label>
-                <input type="number" min={0} className={styles.formInput} style={{ width: 100 }} value={slotPrice} onChange={e => setSlotPrice(e.target.value)} />
-              </div>
-              <AdminButton variant="gold" type="submit" disabled={slotSaving}>{slotSaving ? 'Adding...' : 'Add Meeting'}</AdminButton>
-            </form>
+            <div className={styles.sectionTitle}>Booked &amp; Scheduled Meetings</div>
             {slotError && <p style={{ color: 'var(--adm-danger)', fontSize: '0.82rem', marginBottom: 10 }}>{slotError}</p>}
             {data.slots.length === 0 ? (
-              <EmptyState title="No meetings scheduled" description="Add a slot above for users to book." />
+              <EmptyState title="No meetings scheduled" description="Meetings users book from your availability will appear here." />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {data.slots.map(s => (

@@ -133,10 +133,20 @@ export interface ConsultationSlot {
   astrologerId: number;
   scheduledAt: number;
   durationMinutes: number;
-  type: 'chat' | 'voice' | 'video';
+  type: MeetingType;
   price: number;
   isBooked: boolean;
 }
+
+export type MeetingType = 'chat' | 'voice' | 'video' | 'in_person';
+export interface MeetingRate { type: MeetingType; durationMinutes: 30 | 60; price: number }
+export interface MeetingBlock {
+  startAt: number;
+  endAt: number;
+  halves: { startAt: number; free: boolean }[];
+  hourFree: boolean;
+}
+export interface MeetingAvailability { rates: MeetingRate[]; blocks: MeetingBlock[] }
 
 export interface MyConsultationSlot {
   id: string;
@@ -145,7 +155,7 @@ export interface MyConsultationSlot {
   astrologerTitle: string;
   scheduledAt: number;
   durationMinutes: number;
-  type: 'chat' | 'voice' | 'video';
+  type: MeetingType;
   price: number;
 }
 
@@ -226,6 +236,12 @@ export const astrologerService = {
   // ── 1:1 scheduled slots (consultation_slots) ────────────────────────
   // Real, pay-up-front appointment times — distinct from the live
   // chat/voice queue every other astrologer card books into.
+  async getMeetingAvailability(astrologerId: number): Promise<MeetingAvailability> {
+    const res = await fetch(`${API_URL}/api/astrologers/${astrologerId}/meeting-availability`);
+    const body = await res.json();
+    if (!body.success) throw new Error(body.error?.message || 'Failed to load availability');
+    return body.data as MeetingAvailability;
+  },
   async listSlots(astrologerId: number): Promise<ConsultationSlot[]> {
     const res = await fetch(`${API_URL}/api/astrologers/${astrologerId}/slots`);
     const body = await res.json();
