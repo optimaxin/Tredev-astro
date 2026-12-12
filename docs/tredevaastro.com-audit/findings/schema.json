@@ -1,0 +1,34 @@
+{
+  "category": "Schema / Structured Data",
+  "date": "2026-12-12",
+  "js_rendered_only": true,
+  "detected": {
+    "/": {"raw": [], "rendered": ["Organization", "WebSite"]},
+    "/free-kundli": {"raw": [], "rendered": ["BreadcrumbList"]},
+    "/blog/1": {"raw": [], "rendered": ["BreadcrumbList"]},
+    "/astrologers": {"raw": [], "rendered": ["BreadcrumbList"]},
+    "/store": {"raw": [], "rendered": ["BreadcrumbList"]},
+    "/reports/1": {"raw": [], "rendered": ["BreadcrumbList"]}
+  },
+  "issues": [
+    {"severity": "High", "issue": "All JSON-LD injected client-side; raw HTML has none"},
+    {"severity": "High", "issue": "No Article/BlogPosting on blog posts"},
+    {"severity": "High", "issue": "No Product/Offer on store and report pages"},
+    {"severity": "Medium", "issue": "No WebApplication on tool pages; no Person/ProfessionalService on astrologer pages"},
+    {"severity": "Medium", "issue": "Organization lacks @id, sameAs, contactPoint; WebSite lacks @id/publisher"},
+    {"severity": "Info", "issue": "FAQPage would give no Google SERP benefit (retired May 2026); use QAPage for genuine Q&A"}
+  ],
+  "recommended_by_page_type": {
+    "sitewide": ["Organization", "WebSite"],
+    "all_inner": ["BreadcrumbList"],
+    "tools": ["WebApplication"],
+    "blog": ["BlogPosting", "Article"],
+    "astrologers": ["Person", "ProfessionalService", "ItemList"],
+    "store_reports": ["Product", "Offer"],
+    "services_pooja": ["Service", "Offer"],
+    "about_contact": ["AboutPage", "ContactPage"]
+  },
+  "not_recommended": ["HowTo"],
+  "unconfirmed_facts": ["sameAs URLs", "contact email/phone", "product prices and currency", "astrologer credentials/ratings/experience", "blog author and dates", "tool pricing (free?)", "site search URL"],
+  "fixes": []
+}

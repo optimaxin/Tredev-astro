@@ -1,0 +1,794 @@
+{
+  "meta": {
+    "site": "https://tredevaastro.com",
+    "date": "2026-12-12",
+    "mode": "audit",
+    "websearch_queries_used": 11,
+    "data_sources": [
+      "raw/sitemap.xml (66 URLs)",
+      "raw/home.html (3 KB SPA shell)",
+      "raw/robots.txt",
+      "WebSearch SERP samples"
+    ],
+    "limitations": [
+      "No crawl-summary.json or keyword-discovery.json existed; keyword_discover.py not run. Seeds derived from sitemap URL slugs.",
+      "home.html is a client-rendered shell (visually hidden H1 only), so on-page content of tool pages was not verified.",
+      "No DataForSEO/GSC data: search_volume, difficulty_score, current_position are null. est_difficulty and opportunity are qualitative from SERP competition.",
+      "WebSearch does not expose live Google PAA; questions are labelled as question-mining fallback.",
+      "Brand query 'tredevaastro' returned no results about the site (brand not indexed/known in the sampled SERP)."
+    ]
+  },
+  "keyword_opportunities": [
+    {
+      "keyword": "free kundli online",
+      "cluster": "Kundli",
+      "intent": "transactional/tool",
+      "est_difficulty": "very high",
+      "opportunity": "low",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown (unverified)",
+      "serp_features": [
+        "tool results",
+        "app packs",
+        "brand dominance: AstroSage, Astrotalk, Astroyogi, ProKerala"
+      ],
+      "recommended_action": "Optimize existing tool page; target via long-tail and Hindi variants first",
+      "target_url": "/free-kundli"
+    },
+    {
+      "keyword": "janam kundli in hindi",
+      "cluster": "Kundli",
+      "intent": "transactional/tool",
+      "est_difficulty": "high",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "tool results",
+        "Hindi variants"
+      ],
+      "recommended_action": "Add Hindi-language kundli output and a Hindi landing section",
+      "target_url": "/free-kundli"
+    },
+    {
+      "keyword": "kundli kaise dekhe / kundli kaise padhe",
+      "cluster": "Kundli",
+      "intent": "informational (Hinglish)",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "articles",
+        "video"
+      ],
+      "recommended_action": "Create guide linking to free kundli tool",
+      "target_url": "/blog/new: how-to-read-kundli"
+    },
+    {
+      "keyword": "kundli matching for marriage",
+      "cluster": "Matching",
+      "intent": "transactional/tool",
+      "est_difficulty": "very high",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "tool results",
+        "Drik Panchang, Astrotalk, GaneshaSpeaks, OnlineJyotish"
+      ],
+      "recommended_action": "Strengthen tool page with score-interpretation content, FAQ and schema",
+      "target_url": "/kundli-matching"
+    },
+    {
+      "keyword": "kundli milan 36 guna meaning",
+      "cluster": "Matching",
+      "intent": "informational",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "explainers",
+        "PAA likely"
+      ],
+      "recommended_action": "Publish Ashtakoot/36 guna explainer with 18-point threshold nuance",
+      "target_url": "/blog/new: ashtakoot-guna-milan-explained"
+    },
+    {
+      "keyword": "manglik dosh kundli matching",
+      "cluster": "Matching",
+      "intent": "informational/commercial",
+      "est_difficulty": "medium",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "articles"
+      ],
+      "recommended_action": "Add Mangal dosh checker + explainer; cross-sell consultation",
+      "target_url": "/blog/new: manglik-dosh"
+    },
+    {
+      "keyword": "aaj ka panchang",
+      "cluster": "Panchang & Muhurat",
+      "intent": "navigational-informational (daily)",
+      "est_difficulty": "high",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "date-specific pages",
+        "city pages"
+      ],
+      "recommended_action": "Server-render daily panchang with city selector; add city URL pages",
+      "target_url": "/panchang"
+    },
+    {
+      "keyword": "aaj ka choghadiya",
+      "cluster": "Panchang & Muhurat",
+      "intent": "informational (daily)",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "city-specific tables (Shubh Panchang, PanchangBodh)"
+      ],
+      "recommended_action": "City-level choghadiya pages (Delhi, Mumbai, etc.) with Rahu Kaal overlay",
+      "target_url": "/choghadiya"
+    },
+    {
+      "keyword": "abhijit muhurat today",
+      "cluster": "Panchang & Muhurat",
+      "intent": "informational (daily)",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "daily tables"
+      ],
+      "recommended_action": "Optimize existing page with daily-updating content and city selector",
+      "target_url": "/abhijit-muhurat"
+    },
+    {
+      "keyword": "vivah muhurat 2027",
+      "cluster": "Panchang & Muhurat",
+      "intent": "informational/seasonal",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "year calendars: GaneshaSpeaks, KundliGPT, PanchangBodh, InstaAstro"
+      ],
+      "recommended_action": "Publish now (Dec 2026 is pre-peak); sources disagree on dates so cite panchang method",
+      "target_url": "/muhurat-finder + new /muhurat/2027/marriage"
+    },
+    {
+      "keyword": "griha pravesh muhurat 2027",
+      "cluster": "Panchang & Muhurat",
+      "intent": "informational/seasonal",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "year calendars"
+      ],
+      "recommended_action": "Publish month-by-month page",
+      "target_url": "/muhurat/2027/griha-pravesh (new)"
+    },
+    {
+      "keyword": "sade sati calculator",
+      "cluster": "Doshas & Transits",
+      "intent": "transactional/tool",
+      "est_difficulty": "medium-high",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "tool results: Drik Panchang, Astrotalk, AstroSage, InstaAstro"
+      ],
+      "recommended_action": "Optimize tool page; add phase explainer and Moon-sign table",
+      "target_url": "/sade-sati"
+    },
+    {
+      "keyword": "shani sade sati upay",
+      "cluster": "Doshas & Transits",
+      "intent": "informational/commercial",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "articles",
+        "remedy lists"
+      ],
+      "recommended_action": "Remedy guide with pooja CTA",
+      "target_url": "/blog/new + /pooja"
+    },
+    {
+      "keyword": "kaal sarp dosh kya hai",
+      "cluster": "Doshas & Transits",
+      "intent": "informational (Hinglish)",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "news explainers (Jagran, Asianet)",
+        "Ishvaram",
+        "skeptic content exists"
+      ],
+      "recommended_action": "Balanced explainer (definition, symptoms, remedies, classical-text debate) for E-E-A-T",
+      "target_url": "/kaal-sarp-dosha"
+    },
+    {
+      "keyword": "pitra dosh nivaran upay",
+      "cluster": "Doshas & Transits",
+      "intent": "informational/commercial",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "not SERP-sampled; inferred"
+      ],
+      "recommended_action": "Expand page; link to pooja service. Validate with SERP check",
+      "target_url": "/pitra-dosha"
+    },
+    {
+      "keyword": "rahu ketu transit 2027",
+      "cluster": "Doshas & Transits",
+      "intent": "informational/seasonal",
+      "est_difficulty": "medium",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "inferred, not sampled"
+      ],
+      "recommended_action": "Per-rashi transit effects; update for 2027",
+      "target_url": "/rahu-ketu-transit"
+    },
+    {
+      "keyword": "rashifal 2027 / varshik rashifal 2027",
+      "cluster": "Horoscope",
+      "intent": "informational/seasonal",
+      "est_difficulty": "very high",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "GaneshaSpeaks, AstroSage (multilingual), Ishvaram, Drik Panchang"
+      ],
+      "recommended_action": "12 per-rashi 2027 pages; target mid-tail 'mesh rashi 2027 career' rather than head term",
+      "target_url": "/horoscope (+12 new rashi pages)"
+    },
+    {
+      "keyword": "talk to astrologer online",
+      "cluster": "Consultation",
+      "intent": "transactional",
+      "est_difficulty": "very high",
+      "opportunity": "low",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "Astrotalk, InstaAstro, Anytime Astro, AstroSage AI, app packs"
+      ],
+      "recommended_action": "Do not chase head term; target topical queries (e.g. 'marriage astrologer online') via guidance pages",
+      "target_url": "/astrologers, /guidance/marriage"
+    },
+    {
+      "keyword": "marriage prediction by date of birth / shaadi kab hogi",
+      "cluster": "Consultation",
+      "intent": "commercial (Hinglish)",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "none",
+      "serp_features": [
+        "inferred, not sampled"
+      ],
+      "recommended_action": "Strengthen guidance page with kundli CTA and consultation funnel",
+      "target_url": "/guidance/marriage"
+    },
+    {
+      "keyword": "name numerology calculator",
+      "cluster": "Numerology",
+      "intent": "transactional/tool",
+      "est_difficulty": "medium",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "Western sites dominate (Cafe Astrology, AstroStyle, MomJunction)"
+      ],
+      "recommended_action": "Position India-specific (Chaldean/Pythagorean, ank jyotish); optimize tool page",
+      "target_url": "/name-numerology"
+    },
+    {
+      "keyword": "life path number meaning (moolank / bhagyank)",
+      "cluster": "Numerology",
+      "intent": "informational",
+      "est_difficulty": "medium",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "Elle, Yahoo, AOL, Real Simple style publishers"
+      ],
+      "recommended_action": "Per-number pages 1-9 + master numbers; add Hindi moolank/bhagyank terms",
+      "target_url": "/life-path-number"
+    },
+    {
+      "keyword": "baby name by rashi / nakshatra",
+      "cluster": "Life events",
+      "intent": "commercial/tool",
+      "est_difficulty": "medium",
+      "opportunity": "high",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "inferred, not sampled"
+      ],
+      "recommended_action": "Letter-by-nakshatra pages feeding baby-name tool; validate with SERP",
+      "target_url": "/baby-name, /nakshatra-finder"
+    },
+    {
+      "keyword": "moon sign calculator / chandra rashi",
+      "cluster": "Kundli",
+      "intent": "transactional/tool",
+      "est_difficulty": "medium",
+      "opportunity": "medium",
+      "search_volume": null,
+      "difficulty_score": null,
+      "current_position": null,
+      "current_ranking": "unknown",
+      "serp_features": [
+        "inferred, not sampled"
+      ],
+      "recommended_action": "Position as feeder to sade sati, rashifal; interlink",
+      "target_url": "/moon-sign"
+    }
+  ],
+  "paa_and_questions": {
+    "data_source": "question-mining fallback (live Google PAA not exposed by WebSearch); derived from SERP snippets, competitor page topics and inferred phrasing",
+    "questions": [
+      {
+        "question": "What is the minimum guna milan score for marriage?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "consideration",
+        "answered_on_site": "unknown",
+        "target_url": "/kundli-matching",
+        "serp_format": "featured snippet (18 of 36 commonly cited)"
+      },
+      {
+        "question": "Kundli milan mein kitne guna zaroori hain?",
+        "source_type": "inferred_question",
+        "intent": "informational (Hinglish)",
+        "funnel_stage": "consideration",
+        "answered_on_site": "unknown",
+        "target_url": "/kundli-matching",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "Is kaal sarp dosh real / is it in classical texts?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/kaal-sarp-dosha",
+        "serp_format": "articles (skeptic article observed)"
+      },
+      {
+        "question": "Kaal sarp dosh ke lakshan kya hain?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "informational (Hinglish)",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/kaal-sarp-dosha",
+        "serp_format": "list"
+      },
+      {
+        "question": "How many years does sade sati last and what are its three phases?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/sade-sati",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "Which rashis are under sade sati now?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/sade-sati",
+        "serp_format": "snippet (competitors cite Aries, Aquarius, Pisces for 2026; verify before reuse)"
+      },
+      {
+        "question": "Shani sade sati mein kya upay karein?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "commercial (Hinglish)",
+        "funnel_stage": "consideration",
+        "answered_on_site": "unknown",
+        "target_url": "/pooja",
+        "serp_format": "list"
+      },
+      {
+        "question": "What is choghadiya and which slots are auspicious?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/choghadiya",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "Should I avoid Rahu Kaal for starting new work?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/panchang",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "Abhijit muhurat kya hota hai aur kab hota hai?",
+        "source_type": "inferred_question",
+        "intent": "informational (Hinglish)",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/abhijit-muhurat",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "Why do muhurat dates differ across websites?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "informational",
+        "funnel_stage": "consideration",
+        "answered_on_site": "unknown",
+        "target_url": "/our-approach",
+        "serp_format": "article (observed disagreement in 2027 date lists)"
+      },
+      {
+        "question": "How accurate is a free online kundli and does birth time matter?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/free-kundli",
+        "serp_format": "snippet"
+      },
+      {
+        "question": "How is life path number calculated?",
+        "source_type": "inferred_question",
+        "intent": "informational",
+        "funnel_stage": "awareness",
+        "answered_on_site": "unknown",
+        "target_url": "/life-path-number",
+        "serp_format": "snippet (worked digit-sum example common)"
+      },
+      {
+        "question": "Are online astrologers as accurate as in-person ones, and how much do they cost?",
+        "source_type": "inferred_question",
+        "intent": "commercial",
+        "funnel_stage": "decision",
+        "answered_on_site": "unknown",
+        "target_url": "/astrologers",
+        "serp_format": "articles"
+      },
+      {
+        "question": "AstroSage vs Astrotalk vs Drik Panchang, which is better?",
+        "source_type": "autocomplete_or_forum",
+        "intent": "commercial",
+        "funnel_stage": "consideration",
+        "answered_on_site": "no",
+        "target_url": "/our-approach",
+        "serp_format": "comparison articles (many from competing apps)"
+      }
+    ],
+    "note": "All questions are unverified fallback items; none confirmed as live Google PAA boxes."
+  },
+  "competitor_comparison": {
+    "selection_method": "Brands recurring across kundli, matching, sade sati, consultation and panchang SERPs, plus the requested AstroSage/Astrotalk/Drik Panchang. Tredeva site assessment is limited to sitemap and robots.txt; page contents unverified (SPA).",
+    "dimensions": [
+      "landing page breadth",
+      "content depth",
+      "proof/trust",
+      "schema/SEO assets",
+      "tools/assets",
+      "pricing/consultation clarity"
+    ],
+    "competitors": [
+      {
+        "name": "AstroSage",
+        "url": "https://www.astrosage.com",
+        "observed": {
+          "landing_pages": "Dedicated kundli, Hindi kundli, sade sati, matching, yearly rashifal in many regional languages (Bengali, Gujarati observed)",
+          "depth": "Kundli engine with dasha, Ashtakvarga, divisional charts to D60 (per third-party review)",
+          "proof": "Long-standing brand; AI astrologer phone calls launched",
+          "tools": "Broadest free tool set; reports paid (approx 199-299 INR per reviewers)",
+          "pricing": "Free tools ad-supported; paid reports/consults"
+        }
+      },
+      {
+        "name": "Astrotalk",
+        "url": "https://astrotalk.com",
+        "observed": {
+          "landing_pages": "Free kundli, matchmaking, sade sati calculator, talk-to-astrologer, large astrology blog",
+          "depth": "Blog long-tail captures Hinglish queries (kundli/rahu posts rank for kundli query)",
+          "proof": "First-chat-free offer; large astrologer network claim (marketing claim, unverified)",
+          "tools": "Consultation-first marketplace",
+          "pricing": "Per-minute model, free first session"
+        }
+      },
+      {
+        "name": "Drik Panchang",
+        "url": "https://www.drikpanchang.com",
+        "observed": {
+          "landing_pages": "Panchang, choghadiya, horoscope match, sade sati analysis, rashiphal",
+          "depth": "Astronomically precise calendar, city-based",
+          "proof": "Reputation for calculation accuracy (third-party)",
+          "tools": "Calendar and calculators; light on consultation",
+          "pricing": "Free"
+        }
+      },
+      {
+        "name": "tredevaastro.com (target)",
+        "url": "https://tredevaastro.com",
+        "observed": {
+          "landing_pages": "Strong breadth: about 66 sitemap URLs incl. kundli, matching, panchang, choghadiya, muhurat, abhijit, sade sati, kaal sarp, pitra dosha, rahu-ketu transit, numerology x4, baby name, lal kitab, vastu, guidance x6, astrologers, pooja, reports, academy",
+          "depth": "Only 5 blog posts and 7 report pages in sitemap; no year-based muhurat/rashifal pages; no per-rashi or city pages",
+          "proof": "about, our-approach, safety pages present; brand query returns nothing in sampled SERP",
+          "tools": "Many tools listed; function not verified",
+          "technical": "Client-rendered shell, hidden H1 on homepage; title 'TredevaAstro - Your Sky. Your Story.' lacks keywords; confirm SSR/prerender for tool pages"
+        }
+      }
+    ],
+    "takeaways": [
+      "Tredeva matches tool breadth but lacks depth layers (blog, yearly, city, per-rashi) that competitors use for long-tail capture.",
+      "Head terms are not winnable short-term; win on Hinglish informational and seasonal 2027 queries then funnel to tools and consultations.",
+      "Verify rendering: if content is JS-only, crawlers may see an empty shell."
+    ]
+  },
+  "content_gaps": [
+    {
+      "topic": "Vivah muhurat 2027 and Griha pravesh muhurat 2027 hubs",
+      "gap_type": "missing seasonal content",
+      "funnel_stage": "awareness-consideration",
+      "why_it_matters": "Pre-peak (Dec 2026); competitors already have 2027 pages; Tredeva has muhurat tool but no dated pages",
+      "recommended_format": "Year page + 12 month pages with FAQ and Event schema-free table",
+      "priority": "P0",
+      "effort": "medium"
+    },
+    {
+      "topic": "Hinglish explainers: kundli kaise dekhe, kaal sarp dosh kya hai, sade sati upay",
+      "gap_type": "missing informational depth",
+      "funnel_stage": "awareness",
+      "why_it_matters": "Only 5 blog posts; Hinglish long-tail is lower competition than tool head terms",
+      "recommended_format": "1500-2000 word guides with embedded tool CTA",
+      "priority": "P0",
+      "effort": "medium"
+    },
+    {
+      "topic": "Guna milan score interpretation + Manglik dosh",
+      "gap_type": "tool page lacks supporting content",
+      "funnel_stage": "consideration",
+      "why_it_matters": "Users searching score meaning are mid-funnel and convert to consultation",
+      "recommended_format": "Explainer + FAQ (FAQPage only if eligible; visible FAQ regardless)",
+      "priority": "P0",
+      "effort": "low"
+    },
+    {
+      "topic": "City-level panchang and choghadiya pages",
+      "gap_type": "programmatic gap",
+      "funnel_stage": "awareness (daily habit)",
+      "why_it_matters": "Competitors serve city-specific tables; drives repeat traffic",
+      "recommended_format": "Server-rendered city pages for top 20 Indian cities",
+      "priority": "P1",
+      "effort": "high"
+    },
+    {
+      "topic": "Per-rashi 2027 horoscope and transit pages (12)",
+      "gap_type": "missing yearly content",
+      "funnel_stage": "awareness",
+      "why_it_matters": "High demand but head terms dominated; per-rashi plus theme (career/love) is mid-tail",
+      "recommended_format": "12 pages x themed sections",
+      "priority": "P1",
+      "effort": "high"
+    },
+    {
+      "topic": "Remedy-to-pooja bridge pages (shani, rahu-ketu, pitra)",
+      "gap_type": "commercial intent gap",
+      "funnel_stage": "decision",
+      "why_it_matters": "Monetizes dosha traffic through /pooja and /astrologers",
+      "recommended_format": "Remedy guide + service CTA, balanced disclaimers",
+      "priority": "P1",
+      "effort": "medium"
+    },
+    {
+      "topic": "Methodology/trust page: ayanamsa, calculation, why dates differ",
+      "gap_type": "E-E-A-T gap",
+      "funnel_stage": "consideration",
+      "why_it_matters": "Competitor dates visibly disagree; transparency is a differentiator",
+      "recommended_format": "Expand /our-approach, link from tool pages",
+      "priority": "P1",
+      "effort": "low"
+    },
+    {
+      "topic": "Numerology Hindi/Indian framing (moolank, bhagyank, per-number pages)",
+      "gap_type": "differentiation",
+      "funnel_stage": "awareness",
+      "why_it_matters": "Top SERP is Western publishers; India-specific angle uncontested",
+      "recommended_format": "9 number pages + master numbers",
+      "priority": "P2",
+      "effort": "medium"
+    },
+    {
+      "topic": "Nakshatra-based baby name letter pages (27)",
+      "gap_type": "programmatic gap",
+      "funnel_stage": "awareness-consideration",
+      "why_it_matters": "Evergreen life-event query set; feeds baby-name tool and reports",
+      "recommended_format": "27 nakshatra pages with letters, names, pada table",
+      "priority": "P2",
+      "effort": "high"
+    },
+    {
+      "topic": "Technical: SSR/prerender, keyworded titles and H1s, sitemap lastmod, hreflang/Hindi",
+      "gap_type": "technical prerequisite",
+      "funnel_stage": "n/a",
+      "why_it_matters": "Home is a JS shell with a hidden H1 and a brand-only title; content gaps will not pay off if tool pages are not crawlable",
+      "recommended_format": "Audit with seo-technical agent",
+      "priority": "P0",
+      "effort": "medium"
+    }
+  ],
+  "hub_spoke_plan": {
+    "applicable": true,
+    "rationale": "Site has blog, academy, guidance and multi-topic content signals.",
+    "hubs": [
+      {
+        "hub": "Kundli and Birth Chart Guide",
+        "pillar_url": "/free-kundli",
+        "spokes": [
+          "/moon-sign",
+          "/ascendant",
+          "/nakshatra-finder",
+          "/lal-kitab",
+          "new: how-to-read-kundli",
+          "new: kundli-birth-time-accuracy"
+        ]
+      },
+      {
+        "hub": "Kundli Matching and Marriage",
+        "pillar_url": "/kundli-matching",
+        "spokes": [
+          "/guidance/marriage",
+          "/numerology-match",
+          "/flames",
+          "new: ashtakoot-guna-milan-explained",
+          "new: manglik-dosh"
+        ]
+      },
+      {
+        "hub": "Panchang, Choghadiya and Muhurat",
+        "pillar_url": "/panchang",
+        "spokes": [
+          "/choghadiya",
+          "/abhijit-muhurat",
+          "/muhurat-finder",
+          "new: rahu-kaal",
+          "new: vivah-muhurat-2027",
+          "new: griha-pravesh-muhurat-2027",
+          "new: city panchang pages"
+        ]
+      },
+      {
+        "hub": "Doshas, Transits and Remedies",
+        "pillar_url": "/sade-sati",
+        "spokes": [
+          "/kaal-sarp-dosha",
+          "/pitra-dosha",
+          "/rahu-ketu-transit",
+          "/pooja",
+          "new: shani-sade-sati-upay"
+        ],
+        "note": "Consider a new /doshas hub URL as pillar; sade-sati as spoke if a broader pillar is created"
+      },
+      {
+        "hub": "Numerology",
+        "pillar_url": "/numerology",
+        "spokes": [
+          "/life-path-number",
+          "/name-numerology",
+          "/numerology-horoscope",
+          "/lucky",
+          "/baby-name"
+        ]
+      }
+    ],
+    "linking_rules": [
+      "Every spoke links to its pillar and the pillar links back to every spoke.",
+      "Each spoke receives at least 3 incoming internal links (pillar, one peer, one tool or blog).",
+      "Doshas and Marriage hubs both link to /astrologers and /pooja as conversion endpoints.",
+      "Cross-hub: moon-sign -> sade-sati; kundli-matching -> manglik/kaal-sarp; muhurat -> guidance/marriage."
+    ],
+    "cannibalization_risks": [
+      {
+        "pair": "/horoscope vs /numerology-horoscope",
+        "action": "Differentiate by intent (zodiac vs numerology); keep distinct primary keywords"
+      },
+      {
+        "pair": "/panchang vs /choghadiya vs /abhijit-muhurat vs /muhurat-finder",
+        "action": "Keep each to its own primary keyword; panchang page links to rest; avoid repeating full tables"
+      },
+      {
+        "pair": "/reports vs /premium-report",
+        "action": "Confirm canonical or distinct intent; merge if duplicate"
+      },
+      {
+        "pair": "/numerology vs /name-numerology vs /life-path-number",
+        "action": "Assign head term to /numerology only"
+      },
+      {
+        "pair": "/sade-sati vs new shani upay post",
+        "action": "Tool vs remedy intent; interlink, distinct titles"
+      }
+    ],
+    "note": "Pairwise SERP overlap was not run (Audit Mode). Groupings are intent-based hypotheses; validate with overlap check before building new posts."
+  },
+  "category_findings": {
+    "content_clustering_score_hint": "medium",
+    "summary": "Wide tool coverage but thin supporting content (5 blog posts), no seasonal 2027 or per-city/per-rashi pages, and uncertain crawlability of a JS-rendered shell."
+  }
+}

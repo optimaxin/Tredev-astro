@@ -1,0 +1,238 @@
+// Plain-language explainer copy baked into each tool page's prerendered HTML
+// (seoPlugin.ts) so crawlers and AI fetchers get real, visible text without
+// running JavaScript. Pure data, no browser/React imports. Each entry
+// describes the concept and what the tool reports; the app replaces it on mount.
+
+export interface ToolContent {
+  /** Short explanatory paragraphs. */
+  about: string[];
+  /** "What you will see" bullet points. */
+  shows: string[];
+}
+
+export const TOOL_CONTENT: Record<string, ToolContent> = {
+  'free-kundli': {
+    about: [
+      'A kundli, also called a janam kundli or birth chart, is a map of the sky at the exact moment and place you were born. In Vedic (Jyotish) astrology it is drawn in twelve houses, with the nine grahas — Sun, Moon, Mars, Mercury, Jupiter, Venus, Saturn, Rahu and Ketu — placed in the signs they occupied at birth.',
+      'To generate it you enter your date, time and place of birth. The accuracy of the chart depends on the accuracy of the birth time, because the ascendant (Lagna) changes roughly every two hours.',
+    ],
+    shows: [
+      'Ascendant, Moon sign and the position of each planet in your chart',
+      'Your birth nakshatra and its pada',
+      'Planetary periods (dashas) that mark phases of life in Vedic astrology',
+      'Common yogas and doshas identified from the chart',
+    ],
+  },
+  'kundli-matching': {
+    about: [
+      'Kundli matching, or gun milan, compares the birth charts of two people, usually before marriage. The most widely used method is Ashtakoot, which scores eight factors (kootas) — Varna, Vashya, Tara, Yoni, Graha Maitri, Gana, Bhakoot and Nadi — for a total of 36 points.',
+      'Traditionally a total of about 18 points or more is considered acceptable, although astrologers also look at the wider chart, including Manglik dosha, rather than relying on the score alone.',
+    ],
+    shows: [
+      'Points scored in each of the eight kootas and the overall out of 36',
+      'A Manglik dosha check for both charts',
+      'A plain-language summary of areas of strong and weak compatibility',
+    ],
+  },
+  horoscope: {
+    about: [
+      'A Vedic horoscope, or rashifal, gives daily guidance for each of the twelve moon signs (rashis): Aries (Mesha) to Pisces (Meena). In Vedic astrology predictions are read from your Moon sign, which is the sign the Moon occupied when you were born.',
+      'Daily readings reflect the current position of the planets relative to each sign, covering themes such as love, career, money and health.',
+    ],
+    shows: [
+      'Today’s reading for each of the twelve moon signs',
+      'Themes for relationships, work, finances and wellbeing',
+      'The planetary movements the reading is based on',
+    ],
+  },
+  panchang: {
+    about: [
+      'The panchang is the Hindu almanac. Its name means “five limbs”: tithi (lunar day), vara (weekday), nakshatra (lunar mansion), yoga and karana. Together they describe the quality of a given time and are used to choose auspicious moments for ceremonies and daily activities.',
+      'Timings such as sunrise, sunset and Rahu Kaal depend on location, so the panchang is calculated for your city.',
+    ],
+    shows: [
+      'Today’s tithi, nakshatra, yoga and karana with their end times',
+      'Sunrise, sunset, moonrise and moonset for your city',
+      'Rahu Kaal and other periods traditionally avoided for new beginnings',
+    ],
+  },
+  choghadiya: {
+    about: [
+      'Choghadiya is a Vedic system that divides the day and the night into eight parts each, with every part ruled by a quality. Amrit, Shubh, Labh and Char are generally considered favourable, while Udveg, Kaal and Rog are considered less favourable.',
+      'Because the periods are measured from sunrise and sunset, the table changes every day and for every location.',
+    ],
+    shows: [
+      'The day and night choghadiya table for your location',
+      'Which periods are shubh (auspicious) and which are ashubh (inauspicious)',
+      'The start and end time of each period',
+    ],
+  },
+  'muhurat-finder': {
+    about: [
+      'A muhurat is a window of time considered favourable for starting an important activity. Vedic astrology weighs the tithi, nakshatra, weekday and planetary positions to find suitable dates for weddings, griha pravesh (housewarming), buying a vehicle, launching a business and similar events.',
+    ],
+    shows: [
+      'Suggested auspicious dates and times for the event you choose',
+      'The panchang factors behind each suggestion',
+    ],
+  },
+  'abhijit-muhurat': {
+    about: [
+      'Abhijit Muhurat is a period of roughly 48 minutes around the middle of the day, centred on local solar noon. It is traditionally regarded as an especially favourable time for beginning work, and is often cited as an alternative when no other muhurat is available.',
+      'Its exact start and end vary by city and by date.',
+    ],
+    shows: [
+      'Today’s Abhijit Muhurat start and end time for your city',
+      'Related timings from the day’s panchang',
+    ],
+  },
+  'nakshatra-finder': {
+    about: [
+      'In Vedic astrology the zodiac is divided into 27 nakshatras, or lunar mansions, each spanning 13°20′ and split into four padas. Your janma nakshatra is the one the Moon was in when you were born, and it is used for naming, matching and for calculating dasha periods.',
+    ],
+    shows: [
+      'Your birth nakshatra and pada',
+      'The ruling planet and deity of your nakshatra',
+      'Traditional characteristics associated with it',
+    ],
+  },
+  'sade-sati': {
+    about: [
+      'Sade Sati is the period of about seven and a half years during which Saturn (Shani) transits the sign before, the sign of, and the sign after your natal Moon. Because Saturn spends roughly two and a half years in each sign, the period has three phases.',
+      'Dhaiya (or Panoti) is the shorter two-and-a-half-year period when Saturn passes through the fourth or eighth sign from your Moon. Traditional astrology links these phases to testing, discipline and slow but steady lessons.',
+    ],
+    shows: [
+      'Whether you are currently in Sade Sati or Dhaiya, and which phase',
+      'Start and end dates of each phase',
+      'Traditional remedies associated with Saturn',
+    ],
+  },
+  'kaal-sarp-dosha': {
+    about: [
+      'Kaal Sarp Dosha is said to occur in a birth chart when all seven planets from the Sun to Saturn lie on one side of the Rahu–Ketu axis. Vedic texts and later astrologers describe several types, named by the house Rahu occupies.',
+      'Whether the dosha is significant depends on the whole chart, so the result is best read alongside a full kundli analysis.',
+    ],
+    shows: [
+      'Whether your chart has the Rahu–Ketu pattern',
+      'The type of Kaal Sarp Dosha, if present',
+      'Traditional interpretations and remedies',
+    ],
+  },
+  'pitra-dosha': {
+    about: [
+      'Pitra Dosha is a concept in Vedic astrology connected with the ancestral line. Astrologers look at factors such as the Sun, the ninth house and the influence of Rahu and Ketu to judge whether a chart carries this indication.',
+      'Traditional remedies usually involve acts of remembrance and charity, such as offerings on Amavasya and Pitru Paksha.',
+    ],
+    shows: [
+      'Whether the chart shows traditional Pitra Dosha indications',
+      'What those indications are understood to mean',
+      'Commonly suggested remedies',
+    ],
+  },
+  'rahu-ketu-transit': {
+    about: [
+      'Rahu and Ketu are the lunar nodes. They move backwards through the zodiac and stay in each sign for about eighteen months, always opposite each other. Their transits are closely watched in Vedic astrology because they are linked to sudden changes and karmic themes.',
+    ],
+    shows: [
+      'The signs Rahu and Ketu are currently transiting and the dates of the change',
+      'The effect of the transit on your Moon sign',
+      'Traditional remedies for the period',
+    ],
+  },
+  'moon-sign': {
+    about: [
+      'Your Moon sign, or Rashi, is the zodiac sign the Moon occupied at your birth. In Vedic astrology it is considered more important than the Sun sign for understanding mind, emotions and temperament, and it is the sign used for daily horoscopes and for transits such as Sade Sati.',
+      'The Moon changes sign about every two and a quarter days, so birth time and place matter. Vedic astrology uses the sidereal zodiac, which usually gives a different sign from Western tropical charts.',
+    ],
+    shows: ['Your Vedic Moon sign (Rashi)', 'Its ruling planet and element', 'Traditional traits linked to the sign'],
+  },
+  ascendant: {
+    about: [
+      'The ascendant, or Lagna, is the zodiac sign rising on the eastern horizon at the moment of your birth. It sets the first house of your chart and therefore the position of every other house.',
+      'Because the ascendant changes roughly every two hours, it needs an accurate birth time and place to calculate.',
+    ],
+    shows: ['Your Vedic ascendant sign', 'Its ruling planet', 'What the rising sign indicates about personality and approach to life'],
+  },
+  numerology: {
+    about: [
+      'Numerology assigns meaning to numbers derived from your name and date of birth. Core numbers commonly include the destiny (expression) number, the soul (heart’s desire) number and the personality number, each reduced to a single digit.',
+    ],
+    shows: ['Your core numerology numbers', 'The meaning of each number', 'Strengths and guidance associated with them'],
+  },
+  'life-path-number': {
+    about: [
+      'The life path number is calculated by adding the digits of your full date of birth and reducing the total to a single digit, with 11, 22 and 33 often kept as master numbers. Numerologists treat it as a summary of your life’s main lessons and direction.',
+    ],
+    shows: ['Your life path number', 'What it means for character, career and relationships'],
+  },
+  'name-numerology': {
+    about: [
+      'Name numerology converts each letter of a name into a number and reduces the total to a single digit. The result is read as a vibration that colours personality and fortune. It is often used when choosing or adjusting a name.',
+    ],
+    shows: ['The numerology number of your name', 'Its meaning and associated traits'],
+  },
+  'numerology-match': {
+    about: [
+      'Numerology compatibility compares the numbers of two people, drawn from their names or birth dates, to describe how well their energies tend to blend in friendship, love or partnership.',
+    ],
+    shows: ['The numbers for both people', 'A compatibility reading and areas to work on'],
+  },
+  flames: {
+    about: [
+      'FLAMES is a popular game, not a form of astrology. You write two names, cancel the letters they share, count what remains and use that count to eliminate letters from F-L-A-M-E-S: Friends, Love, Affection, Marriage, Enemies and Siblings. The last letter left is the result.',
+      'It is meant for fun.',
+    ],
+    shows: ['The relationship result for the two names you enter'],
+  },
+  lucky: {
+    about: [
+      'Lucky numbers, colours, days and gemstones are traditionally chosen from your birth details, often using the ruling planet of your Moon sign or birth number. They are used as simple guides for everyday choices.',
+    ],
+    shows: ['Lucky numbers and colours', 'Favourable days', 'Gemstones traditionally linked to your planets'],
+  },
+  'baby-name': {
+    about: [
+      'In Hindu tradition a baby’s name often begins with a syllable linked to the birth nakshatra and pada. Each of the 27 nakshatras has four padas, and each pada is associated with a starting sound.',
+      'This tool lists names by nakshatra, rashi and starting letter, together with their meanings.',
+    ],
+    shows: ['Starting syllables for your baby’s nakshatra and pada', 'Name suggestions with meanings'],
+  },
+  'lal-kitab': {
+    about: [
+      'Lal Kitab is a distinct tradition of Indian astrology known for its own way of reading planets in houses and for simple, practical remedies called upay. Its approach differs from classical Parashari astrology.',
+    ],
+    shows: ['Planetary placements read in the Lal Kitab way', 'Predictions and the traditional upay for each'],
+  },
+  'chinese-zodiac': {
+    about: [
+      'The Chinese zodiac follows a twelve-year cycle of animals — Rat, Ox, Tiger, Rabbit, Dragon, Snake, Horse, Goat, Monkey, Rooster, Dog and Pig — combined with five elements. The animal is set by your birth year, and the year changes at the Chinese New Year, not on 1 January.',
+    ],
+    shows: ['Your animal sign and element', 'Traits and typical compatibility with other signs'],
+  },
+  'vastu-calculator': {
+    about: [
+      'Vastu Shastra is the traditional Indian system of arranging homes and workplaces in harmony with the directions. It divides a space into the eight directions and a centre, each linked to an element and a purpose, such as the north-east for water and prayer or the south-east for fire and the kitchen.',
+    ],
+    shows: ['Which direction and zone each room falls in', 'Practical remedies for common Vastu concerns'],
+  },
+  'numerology-horoscope': {
+    about: [
+      'A numerology horoscope gives a daily outlook for each birth number from 1 to 9, drawn from the day’s numerical vibration in relation to your number.',
+    ],
+    shows: ['Today’s outlook for your birth number', 'Lucky pointers for the day'],
+  },
+  'astrology-tools': {
+    about: [
+      'This page collects every Vedic astrology tool on TredevaAstro in one place: kundli generation, kundli matching, dosha checks such as Sade Sati, Kaal Sarp and Pitra, panchang, choghadiya and muhurat timings, and numerology calculators.',
+    ],
+    shows: [
+      'Birth chart and matching tools',
+      'Dosha and transit calculators',
+      'Daily panchang, choghadiya and muhurat',
+      'Numerology, baby name and vastu tools',
+    ],
+  },
+};
+
+export const CONTENT_DISCLAIMER =
+  'Astrology is offered for guidance, reflection and entertainment. It is not a substitute for professional medical, legal or financial advice.';

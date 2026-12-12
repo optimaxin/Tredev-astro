@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /academy/*/learn
+Disallow: /account/
+Disallow: /astrologers/*/book
+Disallow: /cart
+Disallow: /checkout
+Disallow: /consultation/
+Disallow: /dashboard
+Disallow: /free-kundli/result
+Disallow: /login
+Disallow: /my-jyotish
+Disallow: /premium-report/*/status
+Disallow: /premium-report/*/view
+Disallow: /profile
+
+Sitemap: https://tredevaastro.com/sitemap.xml

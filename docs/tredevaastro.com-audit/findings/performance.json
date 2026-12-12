@@ -1,0 +1,7 @@
+{"category":"Performance","date":"2026-12-12","method":"local Lighthouse 13.5.0 (score only), curl, source inspection; PSI rate-limited; no CrUX",
+"scores":{"/":{"mobile":50,"desktop":57},"/free-kundli":{"mobile":44,"desktop":50},"/horoscope":{"mobile":70,"desktop":62},"/astrologers":{"mobile":54,"desktop":66}},
+"cwv":{"lcp":null,"inp":null,"cls":null,"status":"unmeasured"},
+"ttfb_s":{"/":0.89,"/free-kundli":0.82,"/horoscope":0.84,"/astrologers":0.83},
+"bundles_brotli_kb":{"index.js":243.5,"AppContext.js":63.2,"index.css":39.9,"logo.png":84.3},
+"videos_kb":{"Hero3.mp4":719,"sea-storm.mp4":688},
+"issues":[{"sev":"high","issue":"Client-rendered SPA, no prerender"},{"sev":"high","issue":"/assets/* cache max-age=0 must-revalidate"},{"sev":"medium","issue":"Render-blocking Google Fonts CSS and main CSS"},{"sev":"medium","issue":"243 KB brotli entry bundle"},{"sev":"medium","issue":"Hero video without poster"},{"sev":"medium","issue":"Trailing-slash 307 redirects add ~0.8s"},{"sev":"low","issue":"TTFB 0.82-0.89s"},{"sev":"low","issue":"logo.png 84 KB"}]}

@@ -1,6 +1,8 @@
 import type { Plugin } from 'vite';
 import { disallowedPaths, staticSitemapRoutes } from './src/seo/routes.ts';
 import type { RouteDef } from './src/seo/routes.ts';
+import { jsonLdScript, routeLd } from './src/seo/jsonld.ts';
+import { CONTENT_DISCLAIMER, TOOL_CONTENT } from './src/seo/toolContent.ts';
 
 // Build-time SEO output, driven by src/seo/routes.ts:
 //   • sitemap.xml  — every indexable static page, plus (best effort) every
@@ -96,9 +98,19 @@ function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef
   html = setAttr(html, /(<meta property="og:url" content=")[^"]*(")/, esc(url));
   html = setAttr(html, /(<meta name="twitter:title" content=")[^"]*(")/, t);
   html = setAttr(html, /(<meta name="twitter:description" content=")[^"]*(")/, d);
+  // Replace the home-page JSON-LD inherited from index.html with this route's own.
+  const ld = jsonLdScript(routeLd(r, url));
+  html = /<script type="application\/ld\+json" data-seo-jsonld>[\s\S]*?<\/script>/.test(html)
+    ? html.replace(/<script type="application\/ld\+json" data-seo-jsonld>[\s\S]*?<\/script>/, () => ld)
+    : html.replace('</head>', () => `${ld}\n  </head>`);
   const nav = links.map(l => `<a href="${esc(l.path)}">${esc(l.title.split(' — ')[0])}</a>`).join(' ');
   const hidden = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
-  const rootHtml = `<div id="root"><div style="${hidden}"><h1>${t}</h1><p>${d}</p><nav aria-label="Site">${nav}</nav></div></div>`;
+  // Tool pages with explainer copy get visible, real content (replaced by the
+  // app on mount); everything else keeps the compact metadata shell.
+  const tc = TOOL_CONTENT[r.page];
+  const rootHtml = tc
+    ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
+    : `<div id="root"><div style="${hidden}"><h1>${t}</h1><p>${d}</p><nav aria-label="Site">${nav}</nav></div></div>`;
   html = html.replace(/<div id="root">[\s\S]*?<\/div>/, () => rootHtml);
   return html;
 }

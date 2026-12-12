@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL, pathFor, seoForLocation } from './routes';
+import { breadcrumbLd, routeLd } from './jsonld';
 
 export interface SeoOverride {
   title?: string;
@@ -65,20 +66,6 @@ function setJsonLd(nodes: Record<string, unknown>[]) {
 
 const abs = (u: string) => (/^https?:\/\//.test(u) ? u : SITE_URL + (u.startsWith('/') ? u : '/' + u));
 
-const ORG_LD = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
-  name: SITE_NAME,
-  url: SITE_URL,
-  logo: abs(DEFAULT_OG_IMAGE),
-};
-const WEBSITE_LD = {
-  '@context': 'https://schema.org',
-  '@type': 'WebSite',
-  name: SITE_NAME,
-  url: SITE_URL,
-};
-
 /** Applies title / description / canonical / robots / OG / Twitter / JSON-LD for the current page. */
 export function useSeo(page: string, selectedId: number | string | null, isWorkspace: boolean) {
   useEffect(() => {
@@ -111,16 +98,10 @@ export function useSeo(page: string, selectedId: number | string | null, isWorks
 
       const nodes: Record<string, unknown>[] = [];
       if (index) {
-        if (base.page === 'home') nodes.push(ORG_LD, WEBSITE_LD);
-        else if (path !== '/') {
-          nodes.push({
-            '@context': 'https://schema.org',
-            '@type': 'BreadcrumbList',
-            itemListElement: [
-              { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL + '/' },
-              { '@type': 'ListItem', position: 2, name: rawTitle.split(' — ')[0], item: canonical },
-            ],
-          });
+        if (base.page === 'home' || (selectedId == null && path !== '/')) {
+          nodes.push(...routeLd({ page: base.page, title: rawTitle, description }, canonical));
+        } else if (path !== '/') {
+          nodes.push(breadcrumbLd(rawTitle.split(' — ')[0], canonical));
         }
         if (o?.jsonLd) nodes.push(...(Array.isArray(o.jsonLd) ? o.jsonLd : [o.jsonLd]));
       }

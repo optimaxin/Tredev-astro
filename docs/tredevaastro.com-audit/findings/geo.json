@@ -1,0 +1,6 @@
+{"geo_score":22,"dimensions":{"citability":5,"structure":4,"multimodal":2,"authority":3,"technical":8},
+"crawlers":{"OAI-SearchBot":"allowed","Claude-SearchBot":"allowed","PerplexityBot":"allowed","GPTBot":"allowed(default)","ClaudeBot":"allowed(default)","Google-Extended":"allowed(default)","Applebot-Extended":"allowed(default)","CCBot":"allowed(default)"},
+"llms_txt":"absent (soft-404 200 text/html)","rsl":"absent","rendering":"CSR SPA, 3KB shell, hidden H1",
+"assistant_visibility":{"source":"WebSearch Proxy","recheck_date":"2027-01-11","queries":[{"query":"TredevaAstro","appeared":false,"domain_cited":false},{"query":"tredevaastro.com astrology consultation","appeared":false,"domain_cited":false},{"query":"online Vedic astrologer consultation India best","appeared":false,"domain_cited":false}]},
+"offsite_entity":{"sameAs":[],"profiles_found":[],"fact_contradictions":[]},
+"agent_readiness":{"markdown_negotiation":false,"well_known_soft_404":true,"json_ld":false}}

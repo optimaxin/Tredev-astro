@@ -1,0 +1,17 @@
+{"technical_score":52,"categories":{"crawlability":{"status":"partial","notes":"robots ok; sitemap 66 URLs; soft-404 on unknown paths and /llms.txt"},"indexability":{"status":"fail","notes":"home + 14 dynamic URLs (blog/reports/astrologers detail) serve homepage shell with canonical to /"},"security":{"status":"fail","notes":"no HSTS/CSP/nosniff/XFO/Referrer/Permissions; cert expires 2027-01-18"},"url_structure":{"status":"partial","notes":"sitemap without slash vs 307 to slash pending deploy; /ask-tredevastro slug typo"},"mobile":{"status":"pass","notes":"viewport present; touch targets unverified"},"core_web_vitals":{"status":"risk","notes":"855KB entry JS, admin chunk preloaded, render-blocking fonts, assets max-age=0"},"structured_data":{"status":"fail","notes":"0 JSON-LD blocks on sampled pages"},"js_rendering":{"status":"fail","notes":"CSR with visually hidden prerender content; homepage raw HTML has 6 words, no links"},"indexnow":{"status":"not_checked"}},
+"issues":[
+{"severity":"High","id":"dynamic-routes-homepage-shell","msg":"/blog/N, /reports/N, /astrologers/N and / serve generic shell with canonical to homepage"},
+{"severity":"High","id":"hidden-prerender-content","msg":"Prerendered H1/nav in 1px clipped div; homepage has no links in raw HTML"},
+{"severity":"High","id":"no-jsonld","msg":"No structured data on any sampled page"},
+{"severity":"High","id":"soft-404-all-paths","msg":"Unknown paths and /llms.txt return 200 homepage shell"},
+{"severity":"High","id":"http-no-https-redirect","msg":"known"},
+{"severity":"Medium","id":"hsts-missing"},
+{"severity":"Medium","id":"asset-cache-max-age-0","msg":"hashed /assets/* not immutable"},
+{"severity":"Medium","id":"cwv-bundle-fonts","msg":"855KB entry bundle, admin chunk preloaded, blocking Google Fonts"},
+{"severity":"Medium","id":"meta-description-too-long","msg":"home 176 chars"},
+{"severity":"Medium","id":"og-image-logo","msg":"og:image is logo.png with summary_large_image"},
+{"severity":"Medium","id":"sitemap-lastmod-uniform","msg":"all lastmod = build date; changefreq/priority ignored"},
+{"severity":"Low","id":"security-headers-missing","msg":"CSP, nosniff, XFO, Referrer-Policy, Permissions-Policy"},
+{"severity":"Low","id":"cert-expiry-36d"},
+{"severity":"Low","id":"slug-typo","msg":"/ask-tredevastro"},
+{"severity":"Info","id":"www-no-dns","msg":"known"}]}
