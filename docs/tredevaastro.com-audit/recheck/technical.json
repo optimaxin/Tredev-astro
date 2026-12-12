@@ -1,0 +1,35 @@
+{
+  "site": "https://tredevaastro.com",
+  "date": "2026-12-12",
+  "type": "recheck",
+  "technical_score": 64,
+  "previous_score": 52,
+  "categories": {
+    "crawlability": {"status": "partial", "notes": "sitemap 66 URLs ok, robots ok; soft-404 open; /cart prefix"},
+    "indexability": {"status": "fail", "notes": "15 sitemap URLs serve home shell with home canonical"},
+    "security": {"status": "partial", "notes": "nosniff + referrer-policy added; no HSTS, CSP, frame protections; http does not redirect"},
+    "url_structure": {"status": "pass", "notes": "307 now drops trailing slash, matches canonical/sitemap; still temporary redirect"},
+    "mobile": {"status": "pass"},
+    "core_web_vitals": {"status": "partial", "notes": "immutable asset cache, non-blocking fonts; 856 KB entry bundle and adminService preload unchanged; field data not measured"},
+    "structured_data": {"status": "pass_partial", "notes": "static JSON-LD on home and tool pages; none on dynamic detail pages"},
+    "js_rendering": {"status": "partial", "notes": "tool pages visible prerender; home/about/blog/astrologers still hidden clipped content"}
+  },
+  "findings": [
+    {"id":1,"severity":"high","title":"Dynamic pages serve home shell","status":"open"},
+    {"id":2,"severity":"high","title":"Prerendered content hidden","status":"partly_fixed"},
+    {"id":3,"severity":"high","title":"No JSON-LD","status":"fixed_partial"},
+    {"id":4,"severity":"high","title":"Soft-404 incl. /llms.txt","status":"open"},
+    {"id":5,"severity":"medium","title":"HSTS missing, http no redirect","status":"open"},
+    {"id":6,"severity":"medium","title":"Asset caching","status":"fixed"},
+    {"id":7,"severity":"medium","title":"CWV risk","status":"partly_fixed"},
+    {"id":8,"severity":"medium","title":"Home meta description / og","status":"partly_fixed"},
+    {"id":9,"severity":"medium","title":"Sitemap lastmod all build date","status":"open"},
+    {"id":10,"severity":"low","title":"robots /cart prefix, AI policy","status":"open"},
+    {"id":11,"severity":"low","title":"Security headers","status":"partly_fixed"},
+    {"id":12,"severity":"low","title":"Cert expires 2027-01-18","status":"open"},
+    {"id":13,"severity":"low","title":"theme-color/manifest/icons","status":"open"},
+    {"id":14,"severity":"low","title":"Mobile viewport","status":"pass"},
+    {"id":15,"severity":"medium","title":"Trailing-slash 307","status":"fixed"},
+    {"id":16,"severity":"low","title":"New: slash redirect is 307 not permanent","status":"new"}
+  ]
+}

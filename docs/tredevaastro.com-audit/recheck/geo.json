@@ -1,0 +1,10 @@
+{"date":"2026-12-12","url":"https://tredevaastro.com","type":"recheck","score_before":22,"score_after":34,
+"dimensions":{"citability":{"before":5,"after":9,"max":25},"structure":{"before":4,"after":8,"max":20},"multimodal":{"before":2,"after":2,"max":15},"authority":{"before":3,"after":5,"max":20},"technical":{"before":8,"after":10,"max":20}},
+"findings":{"homepage_raw_words":7,"homepage_hidden_h1":true,"tool_pages_raw_total_words":"235-324","tool_pages_unique_explainer_words_est":"170-210","claimed_explainer_words":"350-400","jsonld_types":["Organization","WebSite","BreadcrumbList","WebApplication","WebPage","AboutPage"],"sameAs":false,"author_or_dates":false,"llms_txt":"soft-404 (200 html, 4015 bytes)","unknown_path_status":200,"robots":"unchanged, all bots allowed","rsl":false},
+"assistant_visibility":{"source":"Search & Entity Grounding Check (WebSearch Proxy)","recheck_date":"2027-01-11","queries":[
+{"query":"TredevaAstro","query_type":"brand","appeared":"No","domain_cited":"No","sources_cited":["en.wikipedia.com/wiki/Astro","resilience.esa.int","github.com/ppp-one/astra","connectivity.esa.int","nanosats.eu"],"factual_errors":"n/a"},
+{"query":"free kundli online","query_type":"use-case","appeared":"No","domain_cited":"No","sources_cited":["astrotalk.com","astrosage.com","astroyogi.com","instaastro.com","astropatri.com","grahaguru.in","ishvaram.com","astroved.com","anytimeastro.com"],"factual_errors":"n/a"},
+{"query":"panchang today","query_type":"use-case","appeared":"No","domain_cited":"No","sources_cited":["astrotalk.com","amitray.com","anytimeastro.com"],"factual_errors":"n/a"}],
+"note":"Only 3 queries run this recheck; first-audit queries 2-3 not rerun."},
+"offsite_entity":{"sameAs_declared":[],"profiles_found":[],"fact_contradictions":[]},
+"top_changes":["Visible prerendered homepage","Real 404s and valid llms.txt","sameAs + author/date signals","Consistent off-site profiles","Prerender dated daily panchang data and sourced 130-170w answer blocks"]}

@@ -8,6 +8,8 @@ export interface ToolContent {
   about: string[];
   /** "What you will see" bullet points. */
   shows: string[];
+  /** Short question/answer pairs targeting common search questions. */
+  faq?: { q: string; a: string }[];
 }
 
 export const TOOL_CONTENT: Record<string, ToolContent> = {
@@ -22,6 +24,9 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'Planetary periods (dashas) that mark phases of life in Vedic astrology',
       'Common yogas and doshas identified from the chart',
     ],
+    faq: [
+      { q: 'How accurate is a free online kundli and does birth time matter?', a: 'The planetary positions are calculated astronomically, so they are reliable when the date, time and place are right. Birth time matters most because the ascendant changes about every one to three hours, and it determines the houses in your chart.' },
+    ],
   },
   'kundli-matching': {
     about: [
@@ -32,6 +37,10 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'Points scored in each of the eight kootas and the overall out of 36',
       'A Manglik dosha check for both charts',
       'A plain-language summary of areas of strong and weak compatibility',
+    ],
+    faq: [
+      { q: 'What is the minimum guna milan score for marriage? (Kundli milan mein kitne guna zaroori hain?)', a: 'In the Ashtakoot system the maximum score is 36. A total of about 18 or more is traditionally considered acceptable, and higher scores indicate stronger compatibility. Astrologers also weigh Nadi and Bhakoot, Manglik dosha and the full charts, so the score alone is not a verdict.' },
+      { q: 'What does each of the eight kootas measure?', a: 'Varna (1 point) relates to temperament, Vashya (2) to mutual influence, Tara (3) to health and fortune, Yoni (4) to natural compatibility, Graha Maitri (5) to mental friendship, Gana (6) to disposition, Bhakoot (7) to emotional bond and Nadi (8) to health and family lineage.' },
     ],
   },
   horoscope: {
@@ -55,6 +64,10 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'Sunrise, sunset, moonrise and moonset for your city',
       'Rahu Kaal and other periods traditionally avoided for new beginnings',
     ],
+    faq: [
+      { q: 'What is Rahu Kaal and should I avoid it?', a: 'Rahu Kaal is a period of about an hour and a half each day, ruled by Rahu, that traditional practice avoids for starting new ventures. Its timing changes with the weekday and with sunrise and sunset at your location.' },
+      { q: 'Why do muhurat and panchang timings differ between websites?', a: 'Results depend on the ayanamsa used, the location, and the calculation method for sunrise and tithi. Small differences between sources are common, so use the timings for your own city and follow your family or priest’s tradition.' },
+    ],
   },
   choghadiya: {
     about: [
@@ -65,6 +78,9 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'The day and night choghadiya table for your location',
       'Which periods are shubh (auspicious) and which are ashubh (inauspicious)',
       'The start and end time of each period',
+    ],
+    faq: [
+      { q: 'What is choghadiya and which slots are auspicious?', a: 'Choghadiya divides the day and the night into eight periods each. Amrit, Shubh and Labh are considered auspicious, Char is generally considered neutral to good and fine for travel, while Udveg, Kaal and Rog are usually avoided for important beginnings.' },
     ],
   },
   'muhurat-finder': {
@@ -84,6 +100,9 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
     shows: [
       'Today’s Abhijit Muhurat start and end time for your city',
       'Related timings from the day’s panchang',
+    ],
+    faq: [
+      { q: 'Abhijit muhurat kya hota hai aur kab hota hai?', a: 'It is the eighth of the fifteen daytime muhurtas, lasting about 48 minutes around local solar noon. The exact time changes with your city and the date, so check the timing for your location.' },
     ],
   },
   'nakshatra-finder': {
@@ -106,6 +125,11 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'Start and end dates of each phase',
       'Traditional remedies associated with Saturn',
     ],
+    faq: [
+      { q: 'How many years does Sade Sati last and what are its phases?', a: 'About seven and a half years. Saturn moves through the sign before your Moon sign, then your Moon sign, then the sign after it, spending roughly two and a half years in each. These make up the rising, peak and setting phases.' },
+      { q: 'What is Dhaiya (Small Panoti)?', a: 'Dhaiya is a shorter period of about two and a half years when Saturn transits the fourth or eighth sign from your natal Moon. It is regarded as a milder test than Sade Sati.' },
+      { q: 'Shani sade sati mein kya upay karein?', a: 'Traditional suggestions include reciting Shani mantras, offering mustard oil on Saturdays, helping the elderly and the needy, and living with discipline and patience. Remedies are matters of faith and personal practice.' },
+    ],
   },
   'kaal-sarp-dosha': {
     about: [
@@ -116,6 +140,10 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'Whether your chart has the Rahu–Ketu pattern',
       'The type of Kaal Sarp Dosha, if present',
       'Traditional interpretations and remedies',
+    ],
+    faq: [
+      { q: 'What is Kaal Sarp Dosh? (Kaal sarp dosh kya hai?)', a: 'It is said to be present when all seven planets from the Sun to Saturn sit between Rahu and Ketu in a birth chart. It is described by many astrologers as a source of delays and recurring obstacles, and remedies are usually suggested.' },
+      { q: 'Is Kaal Sarp Dosha mentioned in the classical texts?', a: 'Astrologers disagree. Many consider it a later development rather than a core yoga of the classical Parashari texts, and some do not use it at all. For that reason it is best judged together with the rest of the chart.' },
     ],
   },
   'pitra-dosha': {
@@ -164,6 +192,9 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       'The life path number is calculated by adding the digits of your full date of birth and reducing the total to a single digit, with 11, 22 and 33 often kept as master numbers. Numerologists treat it as a summary of your life’s main lessons and direction.',
     ],
     shows: ['Your life path number', 'What it means for character, career and relationships'],
+    faq: [
+      { q: 'How is the life path number calculated?', a: 'Add all the digits of your full date of birth and keep adding until a single digit remains. For example, 12-03-1990 gives 1+2+0+3+1+9+9+0 = 25, then 2+5 = 7. Some numerologists keep 11, 22 and 33 as master numbers.' },
+    ],
   },
   'name-numerology': {
     about: [

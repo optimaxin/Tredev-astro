@@ -17,6 +17,7 @@ import KundliChatWidget from './sections/KundliSection/KundliChatWidget';
 import { trackingService } from './services/trackingService';
 import { useSeo } from './seo/useSeo';
 import BrandLoader from './components/BrandLoader/BrandLoader';
+import SeoExplainer from './components/SeoExplainer/SeoExplainer';
 
 // The Kundli page's own chat widget already knows the freshly-generated
 // chart's exact birth details; it renders itself there. Elsewhere on the
@@ -97,6 +98,7 @@ function AppContent() {
 
       <main>
         <PageRenderer />
+        <SeoExplainer page={page} />
       </main>
 
       <Footer />

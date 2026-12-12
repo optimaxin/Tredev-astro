@@ -1,0 +1,145 @@
+{
+ "category": "Performance",
+ "date": "2026-12-12",
+ "type": "recheck",
+ "method": "local Lighthouse 13.5.0 full LHR, curl; lab only, no CrUX",
+ "scores_before": {
+  "/": {
+   "mobile": 50,
+   "desktop": 57
+  },
+  "/free-kundli": {
+   "mobile": 44,
+   "desktop": 50
+  },
+  "/horoscope": {
+   "mobile": 70,
+   "desktop": 62
+  },
+  "/astrologers": {
+   "mobile": 54,
+   "desktop": 66
+  }
+ },
+ "scores_after_runs": {
+  "/": {
+   "mobile": [
+    50,
+    53
+   ],
+   "desktop": [
+    58
+   ]
+  },
+  "/free-kundli": {
+   "mobile": [
+    45,
+    46
+   ],
+   "desktop": [
+    54,
+    52
+   ]
+  },
+  "/horoscope": {
+   "mobile": [
+    79,
+    64
+   ],
+   "desktop": [
+    71
+   ]
+  },
+  "/astrologers": {
+   "mobile": [
+    53
+   ],
+   "desktop": [
+    57
+   ]
+  }
+ },
+ "metrics_after_ms_first_run": {
+  "mobile": {
+   "/": {
+    "fcp": 6713,
+    "lcp": 15768,
+    "cls": 0.011,
+    "tbt": 274
+   },
+   "/free-kundli": {
+    "fcp": 4360,
+    "lcp": 4837,
+    "cls": 0.4,
+    "tbt": 24
+   },
+   "/horoscope": {
+    "fcp": 3285,
+    "lcp": 3285,
+    "cls": 0.001,
+    "tbt": 10
+   },
+   "/astrologers": {
+    "fcp": 6503,
+    "lcp": 6941,
+    "cls": 0.117,
+    "tbt": 55
+   }
+  },
+  "desktop": {
+   "/": {
+    "fcp": 4463,
+    "lcp": 4484,
+    "cls": 0.0001,
+    "tbt": 0
+   },
+   "/free-kundli": {
+    "fcp": 2980,
+    "lcp": 2980,
+    "cls": 0.211,
+    "tbt": 0
+   },
+   "/horoscope": {
+    "fcp": 2255,
+    "lcp": 2255,
+    "cls": 0.002,
+    "tbt": 0
+   },
+   "/astrologers": {
+    "fcp": 4737,
+    "lcp": 4755,
+    "cls": 0.029,
+    "tbt": 0
+   }
+  }
+ },
+ "verified": {
+  "assets_cache_control": "public, max-age=31536000, immutable (4/4 assets, CF HIT)",
+  "fonts_nonblocking": true,
+  "html_cache": "max-age=0, must-revalidate (unchanged)",
+  "home_prerendered": false
+ },
+ "variance_note": "same-build repeats differ: /horoscope mobile 79 vs 64; /free-kundli desktop 54 vs 52; home mobile 50 vs 53. Treat <~5 pts as noise.",
+ "open_issues": [
+  {
+   "sev": "high",
+   "issue": "/free-kundli CLS 0.40 mobile / 0.21 desktop"
+  },
+  {
+   "sev": "high",
+   "issue": "Home mobile LCP 15.8s, 4.1MB transfer"
+  },
+  {
+   "sev": "medium",
+   "issue": "/astrologers desktop 66->57 and mobile CLS 0.117, repeat to confirm"
+  },
+  {
+   "sev": "medium",
+   "issue": "entry bundle includes adminService"
+  },
+  {
+   "sev": "low",
+   "issue": "fonts not self-hosted"
+  }
+ ]
+}

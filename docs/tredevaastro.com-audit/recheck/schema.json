@@ -1,0 +1,31 @@
+{
+ "site": "https://tredevaastro.com",
+ "date": "2026-12-12",
+ "type": "recheck",
+ "raw_equals_rendered": true,
+ "pages": {
+  "/": {"raw": ["Organization","WebSite"], "rendered": ["Organization","WebSite"], "before_raw": [], "before_rendered": ["Organization","WebSite"], "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/free-kundli": {"raw": ["BreadcrumbList","WebApplication"], "rendered": ["BreadcrumbList","WebApplication"], "before_raw": [], "before_rendered": ["BreadcrumbList"], "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/sade-sati": {"raw": ["BreadcrumbList","WebApplication"], "rendered": ["BreadcrumbList","WebApplication"], "before_raw": null, "before_rendered": null, "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/panchang": {"raw": ["BreadcrumbList","WebApplication"], "rendered": ["BreadcrumbList","WebApplication"], "before_raw": null, "before_rendered": null, "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/about": {"raw": ["BreadcrumbList","AboutPage"], "rendered": ["BreadcrumbList","AboutPage"], "before_raw": null, "before_rendered": null, "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/blog": {"raw": ["BreadcrumbList","WebPage"], "rendered": ["BreadcrumbList","WebPage"], "before_raw": null, "before_rendered": null, "canonical_match": true, "valid_json": true, "ld_scripts": 1},
+  "/astrologers": {"raw": ["BreadcrumbList","WebPage"], "rendered": ["BreadcrumbList","WebPage"], "before_raw": [], "before_rendered": ["BreadcrumbList"], "canonical_match": true, "valid_json": true, "ld_scripts": 1}
+ },
+ "checks": {
+  "duplicates_after_hydration": "none",
+  "ids_defined": ["https://tredevaastro.com/#organization","https://tredevaastro.com/#website"],
+  "id_references": {"WebApplication.provider": "#organization", "AboutPage/WebPage.isPartOf": "#website", "WebSite.publisher": "#organization"},
+  "id_resolution": "resolves to home-page definitions; sub-pages do not define the nodes in-document (partial)"
+ },
+ "resolved": ["JSON-LD in raw/prerendered HTML", "Organization/WebSite @id", "WebApplication on tool pages", "AboutPage/WebPage on sub-pages"],
+ "remaining_gaps": [
+  {"priority":"medium","issue":"Organization missing sameAs, contactPoint"},
+  {"priority":"medium","issue":"Confirm tools are free (offers price 0, isAccessibleForFree)"},
+  {"priority":"medium","issue":"Blog posts, store/reports, astrologer profiles not re-verified; Article/Product/Person still recommended"},
+  {"priority":"low","issue":"Sub-page @id references not defined in same document"},
+  {"priority":"low","issue":"Only 7 of 66 sitemap URLs checked"}
+ ],
+ "unconfirmed_facts": ["sameAs URLs","contactPoint email/phone","tools free of charge","product prices","astrologer credentials/ratings","blog authors/dates","site search URL"],
+ "fix_files": []
+}

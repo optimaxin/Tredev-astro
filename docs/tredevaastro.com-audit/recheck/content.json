@@ -1,0 +1,123 @@
+{
+ "date": "2026-12-12",
+ "content_quality": {
+  "before": 38,
+  "after": 43
+ },
+ "eeat": {
+  "before": 36,
+  "after": 37,
+  "experience": [
+   25,
+   25
+  ],
+  "expertise": [
+   35,
+   36
+  ],
+  "authoritativeness": [
+   20,
+   20
+  ],
+  "trust": [
+   45,
+   45
+  ]
+ },
+ "ai_citation_readiness": {
+  "before": 30,
+  "after": 38
+ },
+ "pages": {
+  "/": {
+   "raw_words": 5,
+   "rendered_words": 741
+  },
+  "/free-kundli": {
+   "raw_prose_tokens": 177,
+   "rendered_words": 33,
+   "quality": 68
+  },
+  "/horoscope": {
+   "rendered_words": 196
+  },
+  "/panchang": {
+   "rendered_words": 82
+  },
+  "/about": {
+   "rendered_words": 97
+  },
+  "/blog": {
+   "rendered_words": 160,
+   "note": "5 cards, no links/authors detected"
+  },
+  "/astrologers": {
+   "rendered_words": 70,
+   "demo_data": true
+  },
+  "/our-approach": {
+   "rendered_words": 33
+  },
+  "/sade-sati": {
+   "raw_prose_tokens": 150,
+   "rendered_words": 257,
+   "quality": 73
+  },
+  "/kundli-matching": {
+   "raw_prose_tokens": 145,
+   "rendered_words": 240,
+   "quality": 74
+  },
+  "/choghadiya": {
+   "raw_prose_tokens": 127,
+   "rendered_words": 217,
+   "quality": 67
+  }
+ },
+ "metadata": {
+  "site_risk": "low",
+  "templated": false
+ },
+ "cloaking_assessment": "Raw explainer text, nav and disclaimer are replaced on hydration; absent from rendered DOM on sampled tool pages. Topically consistent, not deceptive, but crawler-only text; low-moderate risk, low indexing value.",
+ "fact_contradictions": [
+  {
+   "claim": "Verified astrologers (title/h1/meta)",
+   "vs": "Demo data placeholder disclaimer on page",
+   "severity": "critical"
+  },
+  {
+   "claim": "Sade Sati meta promises Dhaiya, dates, remedies",
+   "vs": "Rendered subtitle only 12th/1st/2nd check",
+   "severity": "medium",
+   "status": "unverified"
+  },
+  {
+   "claim": "Kundli matching raw promises Manglik check",
+   "vs": "Rendered subtitle Nakshatra Guna Milan only",
+   "severity": "low",
+   "status": "unverified"
+  },
+  {
+   "claim": "Vedic horoscope",
+   "vs": "Pluto/Uranus used per earlier audit",
+   "severity": "medium"
+  }
+ ],
+ "factual_errors": [
+  {
+   "page": "/choghadiya",
+   "issue": "Char called favourable; usually neutral/good"
+  },
+  {
+   "page": "/free-kundli",
+   "issue": "Ascendant 'every two hours' is an average (1-3h)"
+  },
+  {
+   "page": "/astrology-tools",
+   "issue": "Sade Sati grouped under dosha checks (loose usage)"
+  }
+ ],
+ "other": {
+  "/astro-tools": "200 soft-404 serving homepage shell; real path /astrology-tools"
+ }
+}
