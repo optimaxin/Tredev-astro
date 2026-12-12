@@ -793,11 +793,7 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     footer_terms_of_service: 'Terms of Service',
     footer_safety: 'Safety',
     footer_contact_us: 'Contact Us',
-<<<<<<< HEAD
     footer_copyright: '© 2026 OptiMaxin Software Solutions Private Limited. All rights reserved.',
-=======
-    footer_copyright: '© 2026 TredevaAstro. Powered by OptiMaxin Software Solutions Private Limited. All rights reserved.',
->>>>>>> 7dcbd48bc710066a8cd274558c697af0b90cbaed
     footer_privacy_short: 'Privacy',
     footer_terms_short: 'Terms',
     footer_cookies_short: 'Cookies',
