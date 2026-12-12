@@ -22,6 +22,13 @@ function dobDisplay(u: AuthUser): string {
 
 type RoleFilter = 'ALL' | 'USER' | 'ASTROLOGIST' | 'STAFF' | 'ADMIN';
 
+// Phone-OTP signups have no email, so the backend stores a synthetic
+// `<firebase uid>@firebase.local` placeholder (see authService.ts). It isn't a
+// real address — show the phone number instead of that.
+const hasRealEmail = (u: { email: string }) => !u.email.endsWith('@firebase.local');
+const contactLine = (u: { email: string; phoneNumber?: string | null }) =>
+  hasRealEmail(u) ? (u.phoneNumber ? `${u.email} · ${u.phoneNumber}` : u.email) : (u.phoneNumber || 'No contact details');
+
 export default function UsersPage() {
   const { t, accounts, suspendAccount, restoreAccount, updateAccountRole, currentUser, refreshAdminData } = useAppContext();
   const [filter, setFilter] = useState<'ALL' | 'ACTIVE' | 'SUSPENDED'>('ALL');
@@ -144,7 +151,7 @@ export default function UsersPage() {
 
       <DataTable
         columns={[
-          { key: 'user', label: t('admin_users_col_user'), render: u => (<div><div style={{ fontWeight: 700 }}>{u.name}</div><div style={{ fontSize: '0.72rem', color: 'var(--adm-muted)' }}>{u.email}</div></div>) },
+          { key: 'user', label: t('admin_users_col_user'), render: u => (<div><div style={{ fontWeight: 700 }}>{u.name}</div><div style={{ fontSize: '0.72rem', color: 'var(--adm-muted)' }}>{contactLine(u)}</div></div>) },
           { key: 'role', label: t('admin_staff_col_role'), render: u => u.role },
           { key: 'dob', label: 'Date of Birth', render: u => dobDisplay(u) },
           { key: 'joined', label: t('admin_users_col_joined'), render: u => joinedDate(u.id) },
@@ -187,7 +194,8 @@ export default function UsersPage() {
       >
         {selected && (
           <>
-            <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>Email</span><span className={styles.drawerFieldValue}>{selected.email}</span></div>
+            <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>Phone</span><span className={styles.drawerFieldValue}>{selected.phoneNumber || '—'}{selected.phoneNumber && selected.phoneVerified ? ' ✓ verified' : ''}</span></div>
+            <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>Email</span><span className={styles.drawerFieldValue}>{hasRealEmail(selected) ? selected.email : 'Not provided (signed up with phone)'}</span></div>
             <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>Date of Birth</span><span className={styles.drawerFieldValue}>{dobDisplay(selected)}</span></div>
             <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>{t('admin_users_col_joined')}</span><span className={styles.drawerFieldValue}>{joinedDate(selected.id)}</span></div>
             <div className={styles.drawerField}><span className={styles.drawerFieldLabel}>Wallet Balance</span><span className={styles.drawerFieldValue}>₹{(selected.walletBalance ?? 0).toLocaleString('en-IN')}</span></div>
