@@ -29,7 +29,7 @@ const SLIDE_META = [
     symbol: '☉',
     symbolLabel: 'Surya',
     decorSvg: 'kundli',
-    image: '/Astrologist/A1.png',
+    image: '/Astrologist/A1.webp',
   },
   {
     id: 1,
@@ -40,7 +40,7 @@ const SLIDE_META = [
     symbol: '☽',
     symbolLabel: 'Chandra',
     decorSvg: 'Astrologist',
-    image: '/Astrologist/A2.png',
+    image: '/Astrologist/A2.webp',
   },
   {
     id: 2,
@@ -51,7 +51,7 @@ const SLIDE_META = [
     symbol: '♃',
     symbolLabel: 'Guru',
     decorSvg: 'report',
-    image: '/Astrologist/A3.png',
+    image: '/Astrologist/A3.webp',
   },
   {
     id: 3,
@@ -62,7 +62,7 @@ const SLIDE_META = [
     symbol: '◉',
     symbolLabel: 'Yantra',
     decorSvg: 'store',
-    image: '/Astrologist/A4.png',
+    image: '/Astrologist/A4.webp',
   },
   {
     id: 4,
@@ -73,7 +73,7 @@ const SLIDE_META = [
     symbol: '✦',
     symbolLabel: 'Nakshatra',
     decorSvg: 'academy',
-    image: '/Astrologist/A1.png',
+    image: '/Astrologist/A1.webp',
   },
 ];
 

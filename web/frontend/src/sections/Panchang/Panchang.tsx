@@ -503,7 +503,7 @@ export default function Panchang() {
                     <p className={styles.panchangDashDate}>{data ? pn(lang, 'weekday', data.vara) : '...'}</p>
                     <p className={styles.panchangDashBrand}>{T.sacredPanchang}{currentUser ? ` · ${currentUser.name}` : ''}</p>
                   </div>
-                  <img src="/images/acharya.png" alt="" aria-hidden="true" className={styles.panchangDashFigure} />
+                  <img src="/images/acharya.webp" alt="" aria-hidden="true" className={styles.panchangDashFigure} />
                 </div>
 
                 <div className={styles.panchangDashHeroRow}>

@@ -351,7 +351,7 @@ export default function PoojaSection() {
                 background: 'radial-gradient(ellipse at 50% 100%, rgba(210,155,50,0.25) 0%, rgba(180,100,30,0.1) 45%, transparent 75%)',
               }} />
               <img
-                src="/Astrologist/A3.png" alt="A pandit" draggable={false}
+                src="/Astrologist/A3.webp" alt="A pandit" draggable={false}
                 style={{
                   position: 'relative', display: 'block', width: '100%', height: '100%', objectFit: 'contain', objectPosition: 'bottom center',
                   filter: 'drop-shadow(0 -6px 24px rgba(180,130,50,0.18))',

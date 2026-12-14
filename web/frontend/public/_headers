@@ -17,6 +17,10 @@
 /*.png
   Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 
+# Optimised .webp copies: new filenames, safe to cache for 30 days.
+/*.webp
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
 # Vite fingerprints everything under /assets (content hash in the filename),
 # so these are safe to cache for a year and never revalidate.
 /assets/*
