@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
-import { disallowedPaths, staticSitemapRoutes } from './src/seo/routes.ts';
+import { disallowedPaths, routeForPage, staticSitemapRoutes } from './src/seo/routes.ts';
 import type { RouteDef } from './src/seo/routes.ts';
 import { jsonLdScript, routeLd } from './src/seo/jsonld.ts';
 import { CONTENT_DISCLAIMER, TOOL_CONTENT } from './src/seo/toolContent.ts';
@@ -40,7 +40,7 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-interface DynamicUrl { path: string; priority: number; changefreq: string }
+interface DynamicUrl { path: string; priority: number; changefreq: string; page?: string; title?: string; description?: string }
 
 async function dynamicUrls(apiUrl: string | undefined, warn: (m: string) => void): Promise<DynamicUrl[]> {
   if (!apiUrl) {
@@ -52,22 +52,17 @@ async function dynamicUrls(apiUrl: string | undefined, warn: (m: string) => void
     try { await fn(); } catch (e) { warn(`[seo] could not fetch ${label} for sitemap: ${(e as Error).message}`); }
   };
   await safe('blog posts', async () => {
-    const j = await getJson(`${apiUrl}/api/blog`) as { data?: { id: number }[] };
-    for (const p of j.data ?? []) out.push({ path: `/blog/${p.id}`, priority: 0.6, changefreq: 'monthly' });
+    const j = await getJson(`${apiUrl}/api/blog`) as { data?: { id: number; title?: string; excerpt?: string }[] };
+    for (const p of j.data ?? []) out.push({ path: `/blog/${p.id}`, priority: 0.6, changefreq: 'monthly', page: 'blog-detail',
+      title: p.title ? `${p.title} | TredevaAstro` : undefined, description: p.excerpt });
   });
   await safe('reports', async () => {
-    const j = await getJson(`${apiUrl}/api/reports`) as { data?: { id: number }[] };
-    for (const r of j.data ?? []) out.push({ path: `/reports/${r.id}`, priority: 0.7, changefreq: 'weekly' });
+    const j = await getJson(`${apiUrl}/api/reports`) as { data?: { id: number; title?: string; subtitle?: string; description?: string }[] };
+    for (const r of j.data ?? []) out.push({ path: `/reports/${r.id}`, priority: 0.7, changefreq: 'weekly', page: 'report-detail',
+      title: r.title ? `${r.title} | TredevaAstro` : undefined, description: r.description || r.subtitle });
   });
-  await safe('astrologers', async () => {
-    for (let page = 1; page <= 40; page++) {
-      const j = await getJson(`${apiUrl}/api/astrologers/catalog?limit=50&page=${page}`) as
-        { data?: { id: number }[]; pagination?: { total: number } };
-      const rows = j.data ?? [];
-      for (const a of rows) out.push({ path: `/astrologers/${a.id}`, priority: 0.7, changefreq: 'weekly' });
-      if (rows.length < 50 || page * 50 >= (j.pagination?.total ?? 0)) break;
-    }
-  });
+  // Astrologer profiles are deliberately not listed: the catalogue currently
+  // holds demo data, and a profile page has no prerendered shell of its own.
   return out;
 }
 
@@ -208,7 +203,17 @@ export function seoPlugin(opts: Options): Plugin {
         const cityUrls: DynamicUrl[] = [];
         await buildCityPanchangPages(base, siteUrl, warn,
           (fileName, source) => this.emitFile({ type: 'asset', fileName, source }), cityUrls);
-        const dyn = [...(await dynamicUrls(apiUrl, warn)), ...cityUrls];
+        const apiUrls = await dynamicUrls(apiUrl, warn);
+        // Give each blog post / report its own prerendered shell (title,
+        // description, canonical) so the raw HTML isn't the homepage's.
+        for (const d of apiUrls) {
+          if (!d.page || !d.title) continue;
+          const base0 = routeForPage(d.page);
+          const desc = (d.description ?? base0.description).replace(/\s+/g, ' ').trim().slice(0, 158);
+          this.emitFile({ type: 'asset', fileName: `${d.path.slice(1)}/index.html`,
+            source: renderShell(base, { ...base0, path: d.path, title: d.title, description: desc }, siteUrl, routes) });
+        }
+        const dyn = [...apiUrls, ...cityUrls];
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemap(siteUrl, routes, dyn) });
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobots(siteUrl) });
       },
