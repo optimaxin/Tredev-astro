@@ -40,7 +40,7 @@ const priv = (page: string, path: string, title: string): RouteDef => ({
 export const ROUTES: RouteDef[] = [
   // ── Public, indexable ──────────────────────────────────────────────────
   pub('home', '/', 'TredevaAstro — Free Kundli, Panchang & Daily Horoscope',
-    'Personalized Vedic astrology: free kundli, daily horoscope, panchang, verified astrologer consultations, detailed astrology reports and spiritual products.', 1.0, 'daily'),
+    'Personalized Vedic astrology: free kundli, daily horoscope, panchang, astrologer consultations, detailed astrology reports and spiritual products.', 1.0, 'daily'),
   pub('free-kundli', '/free-kundli', 'Free Kundli Online: Birth Chart & Janam Patri',
     'Generate your free Vedic kundli online with birth chart, planetary positions, nakshatra, dashas and yogas from your date, time and place of birth.', 0.9, 'weekly'),
   pub('horoscope', '/horoscope', 'Daily Horoscope: Today’s Rashifal, 12 Signs',

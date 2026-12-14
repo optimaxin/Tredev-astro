@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import './styles/globals.css';
 import { AppProvider, useAppContext, isWorkspaceRole, WORKSPACE_PAGES } from './context/AppContext';
 
@@ -17,7 +17,7 @@ import KundliChatWidget from './sections/KundliSection/KundliChatWidget';
 import { trackingService } from './services/trackingService';
 import { useSeo } from './seo/useSeo';
 import BrandLoader from './components/BrandLoader/BrandLoader';
-import SeoExplainer from './components/SeoExplainer/SeoExplainer';
+const SeoExplainer = lazy(() => import('./components/SeoExplainer/SeoExplainer'));
 
 // The Kundli page's own chat widget already knows the freshly-generated
 // chart's exact birth details; it renders itself there. Elsewhere on the
@@ -98,7 +98,7 @@ function AppContent() {
 
       <main>
         <PageRenderer />
-        <SeoExplainer page={page} selectedId={selectedId} />
+        <Suspense fallback={null}><SeoExplainer page={page} selectedId={selectedId} /></Suspense>
       </main>
 
       <Footer />

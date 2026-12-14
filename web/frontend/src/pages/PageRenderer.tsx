@@ -22,19 +22,19 @@ import CampaignBanner from '../sections/CampaignBanner/CampaignBanner';
 // pulls in the whole PDF template + chart code).
 const KundliSection = lazy(() => import('../sections/KundliSection/KundliSection'));
 import SeekGuidance from '../sections/SeekGuidance/SeekGuidance';
-import FreeTools from '../sections/FreeTools/FreeTools';
-import PanchangSection from '../sections/Panchang/Panchang';
-import CityPanchangPage from './CityPanchang/CityPanchangPage';
-import HoroscopeSection from '../sections/Horoscope/Horoscope';
-import AstrologersSection from '../sections/Astrologers/Astrologers';
-import AIAstrology from '../sections/AIAstrology/AIAstrology';
-import ReportsSection from '../sections/Reports/Reports';
-import StoreSection from '../sections/Store/Store';
-import PoojaSection from '../sections/Pooja/Pooja';
-import AcademySection from '../sections/Academy/Academy';
-import Testimonials from '../sections/Testimonials/Testimonials';
-import WhyTredevAstro from '../sections/WhyTredevAstro/WhyTredevAstro';
-import BlogSection from '../sections/Blog/Blog';
+const FreeTools = lazy(() => import('../sections/FreeTools/FreeTools'));
+const PanchangSection = lazy(() => import('../sections/Panchang/Panchang'));
+const CityPanchangPage = lazy(() => import('./CityPanchang/CityPanchangPage'));
+const HoroscopeSection = lazy(() => import('../sections/Horoscope/Horoscope'));
+const AstrologersSection = lazy(() => import('../sections/Astrologers/Astrologers'));
+const AIAstrology = lazy(() => import('../sections/AIAstrology/AIAstrology'));
+const ReportsSection = lazy(() => import('../sections/Reports/Reports'));
+const StoreSection = lazy(() => import('../sections/Store/Store'));
+const PoojaSection = lazy(() => import('../sections/Pooja/Pooja'));
+const AcademySection = lazy(() => import('../sections/Academy/Academy'));
+const Testimonials = lazy(() => import('../sections/Testimonials/Testimonials'));
+const WhyTredevAstro = lazy(() => import('../sections/WhyTredevAstro/WhyTredevAstro'));
+const BlogSection = lazy(() => import('../sections/Blog/Blog'));
 const AuthPage = lazy(() => import('./AuthPage/AuthPage'));
 // Premium Report screens are their own chunks: the viewer alone pulls in the
 // Markdown renderer + sanitizer, which no other page needs.
@@ -53,19 +53,43 @@ import { useRealtime } from '../realtime/RealtimeContext';
 import { calculatorService, CalculatorApiError } from '../services/calculatorService';
 import type { KundliFullResult } from '../services/calculatorService';
 import { toSavedBirthDetails } from '../utils/birthDetails';
-import {
-  HoroscopePage, ChoghadiyaPage, MuhuratFinderPage, AbhijitMuhuratPage, KundliMatchingPage,
-  NakshatraFinderPage, SadeSatiPage, LuckyPage, BabyNamePage, LalKitabPage,
-  KaalSarpDoshaPage, PitraDoshaPage, RahuKetuTransitPage, MoonSignPage, AscendantPage, NumerologyPage,
-  LifePathNumberPage, NameNumerologyPage, NumerologyMatchPage, FlamesPage, ChineseZodiacPage,
-  NumerologyHoroscopePage, VastuCalculatorPage, ordinal,
-} from './calculators/CalculatorPages';
+// The calculator pages are ~1.8k lines and only render on their own routes, so
+// each is its own lazy chunk instead of part of the entry bundle.
+const HoroscopePage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.HoroscopePage })));
+const ChoghadiyaPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.ChoghadiyaPage })));
+const MuhuratFinderPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.MuhuratFinderPage })));
+const AbhijitMuhuratPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.AbhijitMuhuratPage })));
+const KundliMatchingPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.KundliMatchingPage })));
+const NakshatraFinderPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.NakshatraFinderPage })));
+const SadeSatiPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.SadeSatiPage })));
+const LuckyPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.LuckyPage })));
+const BabyNamePage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.BabyNamePage })));
+const LalKitabPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.LalKitabPage })));
+const KaalSarpDoshaPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.KaalSarpDoshaPage })));
+const PitraDoshaPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.PitraDoshaPage })));
+const RahuKetuTransitPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.RahuKetuTransitPage })));
+const MoonSignPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.MoonSignPage })));
+const AscendantPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.AscendantPage })));
+const NumerologyPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.NumerologyPage })));
+const LifePathNumberPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.LifePathNumberPage })));
+const NameNumerologyPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.NameNumerologyPage })));
+const NumerologyMatchPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.NumerologyMatchPage })));
+const FlamesPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.FlamesPage })));
+const ChineseZodiacPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.ChineseZodiacPage })));
+const NumerologyHoroscopePage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.NumerologyHoroscopePage })));
+const VastuCalculatorPage = lazy(() => import('./calculators/CalculatorPages').then(m => ({ default: m.VastuCalculatorPage })));
+function ordinal(n: number): string {
+  if (n % 10 === 1 && n !== 11) return 'st';
+  if (n % 10 === 2 && n !== 12) return 'nd';
+  if (n % 10 === 3 && n !== 13) return 'rd';
+  return 'th';
+}
 import { astrologerService, AstrologerApiError } from '../services/astrologerService';
 import type { EffectivePrice, Review, UiAstrologer } from '../services/astrologerService';
 import { consultationService, ConsultationApiError } from '../services/consultationService';
 import type { MyConsultation } from '../services/consultationService';
-import ChatWindow from '../components/ChatWindow/ChatWindow';
-import CallWindow from '../components/CallWindow/CallWindow';
+const ChatWindow = lazy(() => import('../components/ChatWindow/ChatWindow'));
+const CallWindow = lazy(() => import('../components/CallWindow/CallWindow'));
 import RechargeWalletModal from '../components/RechargeWalletModal/RechargeWalletModal';
 import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
@@ -100,6 +124,9 @@ function PageContent() {
           <CampaignBanner />
           <SeekGuidance />
 
+          {/* Below-the-fold sections load as their own chunks so Hero paints first; the
+              placeholder reserves height so the footer doesn't jump while they stream in. */}
+          <Suspense fallback={<div style={{ minHeight: '100vh' }} aria-hidden />}>
           <div className="yantra-watermark-right">
             <ReportsSection featured />
           </div>
@@ -136,6 +163,7 @@ function PageContent() {
 
           <Testimonials />
           <WhyTredevAstro />
+          </Suspense>
         </>
       );
 
