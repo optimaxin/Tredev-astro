@@ -40,7 +40,10 @@ async function getJson(url: string): Promise<unknown> {
   }
 }
 
-interface DynamicUrl { path: string; priority: number; changefreq: string; page?: string; title?: string; description?: string }
+interface DynamicUrl { path: string; priority: number; changefreq: string; page?: string; title?: string; description?: string; body?: string[]; kicker?: string }
+
+/** Append the brand to a title only when it still fits in ~60 characters. */
+const withSite = (t: string): string => (`${t} | TredevaAstro`.length <= 60 ? `${t} | TredevaAstro` : t);
 
 async function dynamicUrls(apiUrl: string | undefined, warn: (m: string) => void): Promise<DynamicUrl[]> {
   if (!apiUrl) {
@@ -52,14 +55,21 @@ async function dynamicUrls(apiUrl: string | undefined, warn: (m: string) => void
     try { await fn(); } catch (e) { warn(`[seo] could not fetch ${label} for sitemap: ${(e as Error).message}`); }
   };
   await safe('blog posts', async () => {
-    const j = await getJson(`${apiUrl}/api/blog`) as { data?: { id: number; title?: string; excerpt?: string }[] };
+    const j = await getJson(`${apiUrl}/api/blog`) as { data?: { id: number; title?: string; excerpt?: string; content?: string; category?: string; date?: string; readTime?: string | number }[] };
     for (const p of j.data ?? []) out.push({ path: `/blog/${p.id}`, priority: 0.6, changefreq: 'monthly', page: 'blog-detail',
-      title: p.title ? `${p.title} | TredevaAstro` : undefined, description: p.excerpt });
+      title: p.title ? withSite(p.title) : undefined, description: p.excerpt,
+      body: String(p.content ?? '').split(/\n{2,}/).map(x => x.trim()).filter(Boolean),
+      kicker: [p.category, p.date, p.readTime ? `${p.readTime}${typeof p.readTime === 'number' ? ' min read' : ''}` : ''].filter(Boolean).join(' · ') });
   });
   await safe('reports', async () => {
-    const j = await getJson(`${apiUrl}/api/reports`) as { data?: { id: number; title?: string; subtitle?: string; description?: string }[] };
+    const j = await getJson(`${apiUrl}/api/reports`) as { data?: { id: number; title?: string; subtitle?: string; description?: string; pages?: number; sections?: number; category?: string }[] };
     for (const r of j.data ?? []) out.push({ path: `/reports/${r.id}`, priority: 0.7, changefreq: 'weekly', page: 'report-detail',
-      title: r.title ? `${r.title} | TredevaAstro` : undefined, description: r.description || r.subtitle });
+      title: r.title ? withSite(r.title.toLowerCase().includes('report') ? r.title : `${r.title} — Astrology Report`) : undefined,
+      description: r.description || r.subtitle,
+      body: [r.subtitle, r.description,
+        r.pages || r.sections ? `This personalized report runs to ${[r.pages ? `${r.pages} pages` : '', r.sections ? `${r.sections} sections` : ''].filter(Boolean).join(' across ')}, prepared from the birth details you provide.` : '',
+      ].filter((x): x is string => !!x),
+      kicker: r.category });
   });
   // Astrologer profiles are deliberately not listed: the catalogue currently
   // holds demo data, and a profile page has no prerendered shell of its own.
@@ -217,8 +227,12 @@ export function seoPlugin(opts: Options): Plugin {
           if (!d.page || !d.title) continue;
           const base0 = routeForPage(d.page);
           const desc = (d.description ?? base0.description).replace(/\s+/g, ' ').trim().slice(0, 158);
+          const h1 = d.title.replace(/ \| TredevaAstro$/, '');
+          const root = d.body?.length
+            ? `<main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.7"><article><h1>${esc(h1)}</h1>${d.kicker ? `<p><small>${esc(d.kicker)}</small></p>` : ''}${d.body.map(x => `<p>${esc(x)}</p>`).join('')}</article><nav aria-label="More"><a href="${d.page === 'blog-detail' ? '/blog' : '/reports'}">${d.page === 'blog-detail' ? 'All articles' : 'All reports'}</a> · <a href="/free-kundli">Free Kundli</a> · <a href="/panchang">Aaj Ka Panchang</a></nav></main>`
+            : undefined;
           this.emitFile({ type: 'asset', fileName: `${d.path.slice(1)}/index.html`,
-            source: renderShell(base, { ...base0, path: d.path, title: d.title, description: desc }, siteUrl, routes) });
+            source: renderShell(base, { ...base0, path: d.path, title: d.title, description: desc }, siteUrl, routes, root ? { root } : undefined) });
         }
         const dyn = [...apiUrls, ...cityUrls];
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemap(siteUrl, routes, dyn) });
