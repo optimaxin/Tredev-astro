@@ -3,8 +3,8 @@ import { CONTENT_DISCLAIMER, TOOL_CONTENT } from '../../seo/toolContent';
 // Renders the same explainer copy that seoPlugin.ts bakes into each tool
 // page's prerendered HTML, so it stays in the DOM after the app mounts
 // (Google indexes the rendered page) and is visible to every visitor.
-export default function SeoExplainer({ page }: { page: string }) {
-  const c = TOOL_CONTENT[page];
+export default function SeoExplainer({ page, selectedId }: { page: string; selectedId?: number | string | null }) {
+  const c = TOOL_CONTENT[page === 'guidance-info' ? `guidance-info:${selectedId ?? ''}` : page];
   if (!c) return null;
   return (
     <section

@@ -165,6 +165,125 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       { heading: 'Check timing first', label: 'Aaj Ka Panchang', href: '/panchang' },
     ],
   },
+  'guidance-info:marriage': {
+    about: [
+      'In Vedic astrology marriage is read mainly from the seventh house, its lord, Venus (for men and women alike, as the karaka of relationships) and Jupiter, with the Navamsa chart used to confirm the promise of the birth chart. Timing is judged from the dasha running at the time and from transits.',
+      'Compatibility between two people is traditionally checked by kundli matching (Ashtakoot Gun Milan), which compares the Moon nakshatras and signs, and by checking for Manglik dosha in both charts.',
+    ],
+    shows: [
+      'The seventh house, its lord and Venus in your chart',
+      'Kundli matching and Manglik dosha',
+      'Dasha and transit periods traditionally linked with marriage',
+    ],
+    faq: [
+      { q: 'Can astrology tell me exactly when I will marry?', a: 'No. Astrology can point to periods that are traditionally supportive of marriage, but it cannot give a certain date. Treat timing as a guide for reflection and plan around your own circumstances.' },
+      { q: 'Is a low Gun Milan score a reason not to marry?', a: 'Not by itself. The score is one input, and astrologers also look at Manglik status, dashas and the strength of both charts. The decision belongs to the two people and their families.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Kundli Matching', href: '/kundli-matching' },
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Related tools', label: 'Muhurat Finder', href: '/muhurat-finder' },
+    ],
+  },
+  'guidance-info:career': {
+    about: [
+      'The tenth house governs profession and public standing in Vedic astrology, and it is read with its lord, the planets placed in it, and the second and sixth houses for income and service. The planet Saturn is associated with discipline and work, and the Sun with authority.',
+      'Timing comes from the dasha and transit cycle. A strong tenth house does not guarantee events on demand, which is why a full chart is read rather than a single placement.',
+    ],
+    shows: [
+      'The tenth house and its lord in your chart',
+      'Fields and work styles traditionally linked to the chart’s planets',
+      'Dasha periods and their traditional themes for work',
+    ],
+    faq: [
+      { q: 'Can astrology tell me which career to choose?', a: 'It can suggest strengths and work styles from your chart, but it cannot replace your skills, education and opportunities. Use it as one input when you weigh a decision.' },
+      { q: 'When is a good time to start a business?', a: 'Traditional practice picks a muhurat using the tithi, nakshatra and weekday, and looks at your dasha. Check the muhurat for your city, and base the decision on your plan and finances first.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Related tools', label: 'Muhurat Finder', href: '/muhurat-finder' },
+      { heading: 'Related tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+    ],
+  },
+  'guidance-info:money': {
+    about: [
+      'Vedic astrology reads wealth from the second house (savings), the eleventh house (gains) and their lords, with the fifth and ninth houses supporting fortune. Combinations of these houses are called dhana yogas.',
+      'The dasha running at a given time shows which of these houses is active, which is how timing for income and expenses is discussed.',
+    ],
+    shows: [
+      'Wealth houses and dhana yogas in your chart',
+      'Dasha periods linked to income and expenses',
+      'Traditional remedies, shown as practices rather than guarantees',
+    ],
+    faq: [
+      { q: 'Can astrology tell me which investments to make?', a: 'No. It is not financial advice. Make investment decisions with a qualified financial adviser, and be wary of anyone who promises returns based on your chart.' },
+      { q: 'What is a dhana yoga?', a: 'A dhana yoga is a combination of planets linked with the wealth houses, such as the lords of the second and eleventh houses relating to each other. Its presence is read as potential, not as a guarantee.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Related tools', label: 'Daily Horoscope', href: '/horoscope' },
+    ],
+  },
+  'guidance-info:family': {
+    about: [
+      'Family life is read in the fourth house (home and mother), the fifth house (children) and the seventh and ninth houses for spouse and father. The Moon and Jupiter are also considered, because they relate to care and children.',
+      'Astrologers also compare charts within a family to discuss how relationships may feel, which is meant as a way to understand each other, not to assign blame.',
+    ],
+    shows: [
+      'The houses linked with home, children and parents',
+      'How the Moon and Jupiter are read for family',
+      'Traditional remedies and practices for household harmony',
+    ],
+    faq: [
+      { q: 'Can astrology predict whether I will have children?', a: 'Astrology discusses the fifth house and Jupiter for children and timing, but it cannot predict outcomes. Please consult a doctor for any health or fertility concern.' },
+      { q: 'Should I choose a baby’s name from the nakshatra?', a: 'Many families do, using the starting syllable of the birth nakshatra pada. It is a custom, not a rule, and you can choose any name you like.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Baby Name Finder', href: '/baby-name' },
+      { heading: 'Related tools', label: 'Nakshatra Finder', href: '/nakshatra-finder' },
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+    ],
+  },
+  'guidance-info:growth': {
+    about: [
+      'A birth chart can be read as a description of temperament, strengths and recurring themes. The ascendant shows how you approach life, the Moon shows your emotional nature, and the Sun shows your sense of purpose.',
+      'Used well, astrology is a prompt for self-reflection, not a script. It cannot decide for you, but it can give you a vocabulary for patterns you already notice.',
+    ],
+    shows: [
+      'Your ascendant, Moon sign and Sun sign and what they describe',
+      'Strengths and growth areas suggested by the chart',
+      'Dasha periods as phases for reflection',
+    ],
+    faq: [
+      { q: 'Can astrology tell me my life purpose?', a: 'It offers a framework, such as the Sun’s house and sign and the ninth house, but purpose is something you decide through experience. Treat the reading as a starting point for reflection.' },
+      { q: 'Which sign matters most, Sun or Moon?', a: 'In Vedic astrology the Moon sign is usually given more weight for personality and daily life, and the ascendant for how you present yourself. The Sun sign adds the sense of purpose.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Moon Sign', href: '/moon-sign' },
+      { heading: 'Related tools', label: 'Ascendant', href: '/ascendant' },
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+    ],
+  },
+  'guidance-info:spirituality': {
+    about: [
+      'Vedic astrology links the chart with dharma (duty), karma (action and its results) and moksha (liberation). The ninth house points to dharma, the twelfth to letting go, and the Moon’s nakshatra to the inner nature.',
+      'Practices such as mantra, charity, fasting and puja are traditionally suggested by astrologers, and the right one depends on your faith and family tradition.',
+    ],
+    shows: [
+      'The houses and planets linked with dharma and moksha',
+      'Rahu and Ketu and their role in the chart',
+      'Traditional practices suggested for spiritual growth',
+    ],
+    faq: [
+      { q: 'Do I need to follow astrological remedies?', a: 'No. Remedies are traditional practices and are optional. Follow the ones that fit your faith, keep them affordable and safe, and avoid anyone who pressures you to pay for them.' },
+      { q: 'What do Rahu and Ketu represent?', a: 'In Vedic astrology Rahu and Ketu are the lunar nodes, read as karmic themes of desire and detachment. Their meaning depends on the signs and houses they occupy in your chart.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Rahu Ketu Transit', href: '/rahu-ketu-transit' },
+      { heading: 'Related tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+    ],
+  },
   horoscope: {
     about: [
       'A Vedic horoscope, or rashifal, gives daily guidance for each of the twelve moon signs (rashis): Aries (Mesha) to Pisces (Meena). In Vedic astrology predictions are read from your Moon sign, which is the sign the Moon occupied when you were born.',

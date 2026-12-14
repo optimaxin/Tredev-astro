@@ -205,8 +205,8 @@ export function resolvePath(pathname: string): { page: string; selectedId: numbe
 export const GUIDANCE_IDS = ['marriage', 'career', 'money', 'family', 'growth', 'spirituality'] as const;
 
 const GUIDANCE_SEO: Record<string, { title: string; description: string }> = {
-  marriage: { title: 'Marriage Astrology — Matching & Timing', description: 'Vedic marriage astrology: when you will marry, compatibility, manglik dosha and remedies, with verified astrologers.' },
-  career: { title: 'Career & Business Astrology Guidance', description: 'Career and business astrology: best fields, job and business timing and dasha-based guidance from verified astrologers.' },
+  marriage: { title: 'Marriage Astrology — Matching & Timing', description: 'Vedic marriage astrology: when you will marry, compatibility, manglik dosha and remedies.' },
+  career: { title: 'Career & Business Astrology Guidance', description: 'Career and business astrology: best fields, job and business timing and dasha-based guidance.' },
   money: { title: 'Money & Finance Astrology — Wealth Yogas', description: 'Wealth astrology: dhana yogas, financial timing, investments and remedies read from your birth chart.' },
   family: { title: 'Family Astrology — Harmony & Children', description: 'Family astrology: relationships, children, parents and household harmony, with practical remedies.' },
   growth: { title: 'Personal Growth Astrology — Purpose', description: 'Understand your strengths, life purpose and growth path through your Vedic birth chart.' },

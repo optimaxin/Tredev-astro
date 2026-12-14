@@ -117,7 +117,7 @@ function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef
   const hidden = 'position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;';
   // Tool pages with explainer copy get visible, real content (replaced by the
   // app on mount); everything else keeps the compact metadata shell.
-  const tc = TOOL_CONTENT[r.page];
+  const tc = TOOL_CONTENT[r.page === 'guidance-info' ? `guidance-info:${r.path.split('/').pop()}` : r.page];
   const rootHtml = extra?.root !== undefined ? `<div id="root">${extra.root}</div>${extra.afterRoot ?? ''}` : tc
     ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(tc.h1 ?? r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${tc.faq ? `<h2>Frequently asked questions</h2>${tc.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : ''}${tc.links ? `<h2>${esc(tc.links[0].heading)}</h2><p>${tc.links.map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}<p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
     : `<div id="root"><div style="${hidden}"><h1>${t}</h1><p>${d}</p><nav aria-label="Site">${nav}</nav></div></div>`;

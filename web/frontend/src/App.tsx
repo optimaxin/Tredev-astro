@@ -98,7 +98,7 @@ function AppContent() {
 
       <main>
         <PageRenderer />
-        <SeoExplainer page={page} />
+        <SeoExplainer page={page} selectedId={selectedId} />
       </main>
 
       <Footer />
