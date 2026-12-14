@@ -334,6 +334,8 @@ function StaticCampaignBanner() {
                 src={slide.image}
                 alt=""
                 aria-hidden="true"
+                width={390}
+                height={520}
                 className={styles.slideAstrologistImg}
                 draggable={false}
               />

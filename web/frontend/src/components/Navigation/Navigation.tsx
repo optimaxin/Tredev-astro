@@ -151,7 +151,7 @@ export default function Navigation() {
           {/* site_logo_image is admin/staff-editable (Content page) — same
               override mechanism as every text key, just holding an image URL
               instead. Falls back to the built-in asset when unset. */}
-          <img src={t('site_logo_image') !== 'site_logo_image' ? t('site_logo_image') : '/logo-96.webp'} alt="" className={styles.logoStar} />
+          <img src={t('site_logo_image') !== 'site_logo_image' ? t('site_logo_image') : '/logo-96.webp'} alt="" width={48} height={48} className={styles.logoStar} />
           <span className={styles.logoText} translate="no">{t('nav_brand')}</span>
         </button>
 

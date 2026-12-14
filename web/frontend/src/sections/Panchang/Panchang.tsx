@@ -490,10 +490,10 @@ export default function Panchang() {
                   if it were English and mangle it. In English it translates
                   with the rest of the page like normal content. */}
               <div className={styles.panchangDash} ref={cardRef} lang={lang} translate={lang === 'en' ? undefined : 'no'}>
-                <img src="/logo.png" alt="" aria-hidden="true" className={styles.panchangDashWatermark} />
+                <img src="/logo.png" alt="" aria-hidden="true" width={512} height={512} className={styles.panchangDashWatermark} />
                 <div className={styles.panchangDashContent}>
                 <div className={styles.panchangDashBrandBlock}>
-                  <img src="/logo.png" alt="" aria-hidden="true" className={styles.panchangDashBrandLogo} />
+                  <img src="/logo-96.webp" alt="" aria-hidden="true" width={34} height={34} className={styles.panchangDashBrandLogo} />
                   <p className={styles.panchangDashBrandName}>{T.brand}</p>
                   <p className={styles.panchangDashBrandTagline}>{brandTagline}</p>
                 </div>
@@ -503,7 +503,7 @@ export default function Panchang() {
                     <p className={styles.panchangDashDate}>{data ? pn(lang, 'weekday', data.vara) : '...'}</p>
                     <p className={styles.panchangDashBrand}>{T.sacredPanchang}{currentUser ? ` · ${currentUser.name}` : ''}</p>
                   </div>
-                  <img src="/images/acharya.webp" alt="" aria-hidden="true" className={styles.panchangDashFigure} />
+                  <img src="/images/acharya.webp" alt="" aria-hidden="true" width={112} height={150} className={styles.panchangDashFigure} />
                 </div>
 
                 <div className={styles.panchangDashHeroRow}>

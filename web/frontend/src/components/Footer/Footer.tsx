@@ -86,7 +86,7 @@ export default function Footer() {
               aria-label="TredevaAstro home"
               style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
             >
-              <img src="/logo-96.webp" alt="" className={styles.logoStar} />
+              <img src="/logo-96.webp" alt="" width={48} height={48} className={styles.logoStar} />
               <span className={styles.logoText}>TredevaAstro</span>
             </button>
             <p className={styles.brandTagline}>

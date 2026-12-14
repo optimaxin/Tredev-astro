@@ -51,8 +51,30 @@ contentRouter.get('/testimonials', async (_req, res) => {
   res.json({ success: true, data: (await listTestimonials()).map(toPublicTestimonial) });
 });
 
+// A cover uploaded in the admin panel is stored as a base64 data URI (up to ~1.5 MB).
+// Inlining it in the list made GET /reports a >1 MB response on every home-page load,
+// so the public payload carries a cacheable URL instead and /reports/:id/cover serves
+// the decoded image. Covers that are already plain URLs pass through unchanged.
+function withCoverUrl(row: Parameters<typeof toPublicAstrologyReport>[0]) {
+  const pub = toPublicAstrologyReport(row);
+  if (pub.coverImage && pub.coverImage.startsWith('data:')) pub.coverImage = `/api/reports/${row.id}/cover`;
+  return pub;
+}
+
 contentRouter.get('/reports', async (_req, res) => {
-  res.json({ success: true, data: (await listAstrologyReports()).map(toPublicAstrologyReport) });
+  res.json({ success: true, data: (await listAstrologyReports()).map(withCoverUrl) });
+});
+
+contentRouter.get('/reports/:id/cover', async (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id)) return fail(res, 422, 'VALIDATION_ERROR', 'id must be an integer');
+  const row = await findAstrologyReportById(id);
+  const m = row?.cover_image ? /^data:(image\/(?:png|jpe?g|webp|gif));base64,([A-Za-z0-9+/=\s]+)$/.exec(row.cover_image) : null;
+  if (!m) return fail(res, 404, 'NOT_FOUND', 'Cover not found');
+  res.set('Content-Type', m[1]);
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.set('X-Content-Type-Options', 'nosniff');
+  res.send(Buffer.from(m[2].replace(/\s/g, ''), 'base64'));
 });
 
 // optionalAuth so an anonymous visitor's own (USER-targeted) broadcasts
@@ -83,7 +105,7 @@ contentRouter.get('/reports/:id', async (req, res) => {
   if (!Number.isInteger(id)) return fail(res, 422, 'VALIDATION_ERROR', 'id must be an integer');
   const row = await findAstrologyReportById(id);
   if (!row) return fail(res, 404, 'NOT_FOUND', 'Report not found');
-  res.json({ success: true, data: toPublicAstrologyReport(row) });
+  res.json({ success: true, data: withCoverUrl(row) });
 });
 
 // Report purchase creation moved to payments.routes.ts (POST

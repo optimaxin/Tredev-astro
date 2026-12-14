@@ -95,13 +95,18 @@ export interface DailyShlok {
   textHi: string;
 }
 
+const withCoverUrl = (r: AstrologyReport): AstrologyReport =>
+  r.coverImage && r.coverImage.startsWith('/api/') ? { ...r, coverImage: `${API_URL}${r.coverImage}` } : r;
+
 export const contentService = {
   getDailyShlok: (date: string) => request<DailyShlok | null>(`/api/daily-shlok?date=${encodeURIComponent(date)}`),
   listBlogPosts: () => request<BlogPost[]>('/api/blog'),
   getBlogPost: (id: number) => request<BlogPost>(`/api/blog/${id}`),
   listTestimonials: () => request<Testimonial[]>('/api/testimonials'),
-  listReports: () => request<AstrologyReport[]>('/api/reports'),
-  getReport: (id: number) => request<AstrologyReport>(`/api/reports/${id}`),
+  // The API now serves a heavy cover as a URL path (/api/reports/:id/cover) instead of an
+  // inline base64 data URI (one report was ~1.5 MB of JSON); resolve it against the API origin.
+  listReports: async () => (await request<AstrologyReport[]>('/api/reports')).map(withCoverUrl),
+  getReport: async (id: number) => withCoverUrl(await request<AstrologyReport>(`/api/reports/${id}`)),
   listActiveBroadcasts: () => request<Broadcast[]>('/api/broadcasts/active'),
   // Purchasing moved to paymentService.pay({ purpose: 'REPORT_PURCHASE', ... })
   // — a real Razorpay payment now gates it (see payments.routes.ts).
