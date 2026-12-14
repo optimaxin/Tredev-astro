@@ -134,16 +134,22 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   'muhurat-finder': {
     about: [
       'A muhurat is a window of time considered favourable for starting an important activity. Vedic astrology weighs the tithi, nakshatra, weekday and planetary positions to find suitable dates for weddings, griha pravesh (housewarming), buying a vehicle, launching a business and similar events.',
+      'The tithi, nakshatra, weekday (vara) and yoga are checked together, and periods such as Rahu Kaal are avoided. Traditions differ between regions and families, so results are best treated as a shortlist of dates to confirm with your family priest.',
     ],
     shows: [
       'Suggested auspicious dates and times for the event you choose',
       'The panchang factors behind each suggestion',
+    ],
+    faq: [
+      { q: 'Which events can I find a muhurat for?', a: 'Common choices are marriage, griha pravesh (housewarming), vehicle purchase, business launch, naming ceremony and travel. Each event favours different nakshatras and weekdays, which is why one date rarely suits everything.' },
+      { q: 'Why is a good date not always a good time?', a: 'A date can be favourable while parts of the day, such as Rahu Kaal, are not. A muhurat therefore names a window within the day, and the window is calculated for your city.' },
     ],
   },
   'abhijit-muhurat': {
     about: [
       'Abhijit Muhurat is a period of roughly 48 minutes around the middle of the day, centred on local solar noon. It is traditionally regarded as an especially favourable time for beginning work, and is often cited as an alternative when no other muhurat is available.',
       'Its exact start and end vary by city and by date.',
+      'Abhijit is the eighth of fifteen muhurats of the day and falls around local noon, when the Sun is at its highest. It lasts about 48 minutes and is centred on the midpoint between sunrise and sunset, so its time shifts with the season and your city.',
     ],
     shows: [
       'Today’s Abhijit Muhurat start and end time for your city',
@@ -151,16 +157,23 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
     ],
     faq: [
       { q: 'Abhijit muhurat kya hota hai aur kab hota hai?', a: 'It is the eighth of the fifteen daytime muhurtas, lasting about 48 minutes around local solar noon. The exact time changes with your city and the date, so check the timing for your location.' },
+      { q: 'Is Abhijit Muhurat auspicious every day?', a: 'It is widely considered auspicious for starting things when no better time is available, but many traditions say it is not observed on Wednesdays. Check the date as well as the time.' },
+      { q: 'Can Abhijit Muhurat override Rahu Kaal?', a: 'Opinions differ. Some sources treat Abhijit as strong enough to counter minor defects, while others avoid starting anything if it overlaps Rahu Kaal. Follow your family or priest’s tradition when they conflict.' },
     ],
   },
   'nakshatra-finder': {
     about: [
       'In Vedic astrology the zodiac is divided into 27 nakshatras, or lunar mansions, each spanning 13°20′ and split into four padas. Your janma nakshatra is the one the Moon was in when you were born, and it is used for naming, matching and for calculating dasha periods.',
+      'There are 27 nakshatras, each spanning 13 degrees 20 minutes of the zodiac and divided into four padas. Your birth nakshatra is the one the Moon occupied at birth, and it is used for naming, compatibility and the starting point of the Vimshottari dasha.',
     ],
     shows: [
       'Your birth nakshatra and pada',
       'The ruling planet and deity of your nakshatra',
       'Traditional characteristics associated with it',
+    ],
+    faq: [
+      { q: 'How do I find my birth nakshatra?', a: 'Enter your date, time and place of birth. The Moon’s sidereal position at that moment gives your nakshatra and pada. An exact birth time matters, because the Moon crosses a nakshatra in about a day.' },
+      { q: 'What is a nakshatra pada?', a: 'Each nakshatra is split into four quarters called padas. The pada gives a more specific sign position and, in many traditions, the starting syllable used when choosing a baby’s name.' },
     ],
   },
   'sade-sati': {
@@ -198,117 +211,195 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
     about: [
       'Pitra Dosha is a concept in Vedic astrology connected with the ancestral line. Astrologers look at factors such as the Sun, the ninth house and the influence of Rahu and Ketu to judge whether a chart carries this indication.',
       'Traditional remedies usually involve acts of remembrance and charity, such as offerings on Amavasya and Pitru Paksha.',
+      'Pitra dosha is described in Vedic astrology as an affliction in the birth chart that traditionally points to unresolved duties toward ancestors. It is usually judged from the Sun, the ninth house and its lord, and the influence of Rahu, Ketu or Saturn on them.',
     ],
     shows: [
       'Whether the chart shows traditional Pitra Dosha indications',
       'What those indications are understood to mean',
       'Commonly suggested remedies',
     ],
+    faq: [
+      { q: 'Is Pitra dosha a certain fact about my life?', a: 'No. It is a traditional interpretation of chart placements, and astrologers disagree about which combinations count. Treat the result as one reading, not a verdict.' },
+      { q: 'What are the usual remedies?', a: 'Traditional practices include shraddha and tarpan rites for ancestors, charity and feeding the needy. Which are appropriate depends on your family custom, so consult your priest rather than relying on a general list.' },
+    ],
   },
   'rahu-ketu-transit': {
     about: [
       'Rahu and Ketu are the lunar nodes. They move backwards through the zodiac and stay in each sign for about eighteen months, always opposite each other. Their transits are closely watched in Vedic astrology because they are linked to sudden changes and karmic themes.',
+      'Rahu and Ketu are the lunar nodes and always sit exactly opposite each other. They move backwards through the zodiac, taking about 18 months to cross one sign, so a node change is among the slower transits that astrologers track.',
     ],
     shows: [
       'The signs Rahu and Ketu are currently transiting and the dates of the change',
       'The effect of the transit on your Moon sign',
       'Traditional remedies for the period',
     ],
+    faq: [
+      { q: 'How often do Rahu and Ketu change sign?', a: 'About every 18 months, and always together, with Rahu and Ketu moving into opposite signs. A full cycle through the zodiac takes roughly 18 years.' },
+      { q: 'How is the effect on my Moon sign read?', a: 'In Vedic practice, transits are read from the Moon sign. The house a node occupies counted from your Moon sign shapes the reading, and the results are general rather than specific events.' },
+    ],
   },
   'moon-sign': {
     about: [
       'Your Moon sign, or Rashi, is the zodiac sign the Moon occupied at your birth. In Vedic astrology it is considered more important than the Sun sign for understanding mind, emotions and temperament, and it is the sign used for daily horoscopes and for transits such as Sade Sati.',
       'The Moon changes sign about every two and a quarter days, so birth time and place matter. Vedic astrology uses the sidereal zodiac, which usually gives a different sign from Western tropical charts.',
+      'In Vedic astrology the Moon sign is treated as the main sign for personality, emotions and daily horoscopes. Because it uses the sidereal zodiac, it often differs from the Sun sign in Western astrology, sometimes by a whole sign.',
     ],
     shows: ['Your Vedic Moon sign (Rashi)', 'Its ruling planet and element', 'Traditional traits linked to the sign'],
+    faq: [
+      { q: 'Why is my Moon sign different from my Sun sign?', a: 'The Sun changes sign about every month and the Moon about every two and a half days, so they are rarely the same. On top of that, Vedic astrology measures the zodiac about 24 degrees from the Western system.' },
+      { q: 'Do I need my exact birth time?', a: 'It helps. The Moon changes sign every two to three days, so a date and place alone are usually enough, but on a day when it changes sign the birth time decides which sign you are.' },
+    ],
   },
   ascendant: {
     about: [
       'The ascendant, or Lagna, is the zodiac sign rising on the eastern horizon at the moment of your birth. It sets the first house of your chart and therefore the position of every other house.',
       'Because the ascendant changes roughly every two hours, it needs an accurate birth time and place to calculate.',
+      'The ascendant, or Lagna, is the zodiac sign rising on the eastern horizon at your birth. It sets the first house of the chart and therefore the position of all twelve houses, which is why Vedic astrology considers it the anchor of the kundli.',
     ],
     shows: ['Your Vedic ascendant sign', 'Its ruling planet', 'What the rising sign indicates about personality and approach to life'],
+    faq: [
+      { q: 'Why does my birth time matter so much for the ascendant?', a: 'The ascendant changes roughly every two hours as the Earth rotates. A difference of 15 to 20 minutes can sometimes move it to the next sign, so an accurate birth time is important.' },
+      { q: 'Is the ascendant the same as the Sun sign?', a: 'No. The Sun sign depends on the date, while the ascendant depends on the time and place of birth. People born on the same day can have very different ascendants.' },
+    ],
   },
   numerology: {
     about: [
       'Numerology assigns meaning to numbers derived from your name and date of birth. Core numbers commonly include the destiny (expression) number, the soul (heart’s desire) number and the personality number, each reduced to a single digit.',
+      'Numerology reduces numbers to a single digit from 1 to 9 by adding digits. Your destiny number comes from your full date of birth, your soul number from the vowels in your name, and your personality number from the consonants, with master numbers 11, 22 and 33 often kept unreduced.',
     ],
     shows: ['Your core numerology numbers', 'The meaning of each number', 'Strengths and guidance associated with them'],
+    faq: [
+      { q: 'Which numerology system does this follow?', a: 'Several systems exist. The Chaldean and Pythagorean methods assign different values to letters, so the same name can give different numbers. Use the system your tradition follows and read the results as interpretation, not fact.' },
+      { q: 'Is numerology part of Vedic astrology?', a: 'They are separate traditions. Numerology works from numbers in your name and birth date, while Vedic astrology works from planetary positions at birth. Some practitioners use both.' },
+    ],
   },
   'life-path-number': {
     about: [
       'The life path number is calculated by adding the digits of your full date of birth and reducing the total to a single digit, with 11, 22 and 33 often kept as master numbers. Numerologists treat it as a summary of your life’s main lessons and direction.',
+      'The life path number is found by adding every digit of your full date of birth until a single digit remains, keeping 11, 22 and 33 as master numbers. Traditionally it describes the broad themes and lessons of a life.',
     ],
     shows: ['Your life path number', 'What it means for character, career and relationships'],
     faq: [
       { q: 'How is the life path number calculated?', a: 'Add all the digits of your full date of birth and keep adding until a single digit remains. For example, 12-03-1990 gives 1+2+0+3+1+9+9+0 = 25, then 2+5 = 7. Some numerologists keep 11, 22 and 33 as master numbers.' },
+      { q: 'How is the life path number calculated?', a: 'Add the day, month and year digits together and reduce the total. For example, 14 March 1990 gives 1+4+0+3+1+9+9+0 = 27, then 2+7 = 9, so the life path number is 9.' },
+      { q: 'Do master numbers replace the single digit?', a: 'Many numerologists keep 11, 22 and 33 as they are because they are considered to carry stronger themes, and also quote the reduced digit alongside. Practice differs, so both are usually shown.' },
     ],
   },
   'name-numerology': {
     about: [
       'Name numerology converts each letter of a name into a number and reduces the total to a single digit. The result is read as a vibration that colours personality and fortune. It is often used when choosing or adjusting a name.',
+      'Name numerology assigns a number to each letter and adds them, reducing the total to a single digit that is read as a trait of the name. Some people also use it when choosing a name or a business name.',
     ],
     shows: ['The numerology number of your name', 'Its meaning and associated traits'],
+    faq: [
+      { q: 'Which letter values are used?', a: 'The two common systems are Chaldean, which uses 1 to 8, and Pythagorean, which uses 1 to 9 in alphabet order. Results differ, so check which system the reading follows.' },
+      { q: 'Does the spelling of my name change the result?', a: 'Yes. Adding or dropping a letter changes the total and therefore the number. Use the spelling that appears on your documents or the one you are known by, and apply it consistently.' },
+    ],
   },
   'numerology-match': {
     about: [
       'Numerology compatibility compares the numbers of two people, drawn from their names or birth dates, to describe how well their energies tend to blend in friendship, love or partnership.',
+      'Numerology compatibility compares the numbers of two names or two birth dates. Traditional readings group numbers by their relationship, so some pairs are described as harmonious and others as needing effort.',
     ],
     shows: ['The numbers for both people', 'A compatibility reading and areas to work on'],
+    faq: [
+      { q: 'Is numerology compatibility a good basis for marriage decisions?', a: 'It is a light-hearted guide. For marriage, Vedic practice relies on kundli matching (Gun Milan), which compares the Moon positions of both charts, and even that should not replace a conversation between the families.' },
+      { q: 'Can two people with a low match still do well?', a: 'Yes. A compatibility score reflects a tradition’s interpretation of numbers, not the quality of a relationship, so a low score is not a reason to end one.' },
+    ],
   },
   flames: {
     about: [
       'FLAMES is a popular game, not a form of astrology. You write two names, cancel the letters they share, count what remains and use that count to eliminate letters from F-L-A-M-E-S: Friends, Love, Affection, Marriage, Enemies and Siblings. The last letter left is the result.',
       'It is meant for fun.',
+      'FLAMES is a popular game in India, not a form of astrology. You cancel the letters two names share, count the remaining letters, and use that count to eliminate letters of the word FLAMES until one remains.',
     ],
     shows: ['The relationship result for the two names you enter'],
+    faq: [
+      { q: 'What do the letters in FLAMES stand for?', a: 'Friends, Love, Affection, Marriage, Enemies and Siblings. The letter that survives the elimination is the result for the pair of names.' },
+      { q: 'Should I take the FLAMES result seriously?', a: 'No. It is a playful game with no astrological basis, and the result depends only on the spelling of the two names. For genuine compatibility, a kundli match is the traditional method.' },
+    ],
   },
   lucky: {
     about: [
       'Lucky numbers, colours, days and gemstones are traditionally chosen from your birth details, often using the ruling planet of your Moon sign or birth number. They are used as simple guides for everyday choices.',
+      'Lucky numbers, colours and days in numerology are usually derived from your birth date and name, and in Vedic practice from the ruling planet of your Moon sign or birth weekday. They are traditions meant as gentle guidance.',
     ],
     shows: ['Lucky numbers and colours', 'Favourable days', 'Gemstones traditionally linked to your planets'],
+    faq: [
+      { q: 'How are lucky numbers chosen?', a: 'Numerology reduces your date of birth or name to a number from 1 to 9, and each number is linked to a planet, colour and day. Different traditions link them differently, so lists vary between sources.' },
+      { q: 'Will wearing my lucky colour change my luck?', a: 'There is no evidence that it does. Many people simply find the colour and number meaningful, and that is the sensible way to use them.' },
+    ],
   },
   'baby-name': {
     about: [
       'In Hindu tradition a baby’s name often begins with a syllable linked to the birth nakshatra and pada. Each of the 27 nakshatras has four padas, and each pada is associated with a starting sound.',
       'This tool lists names by nakshatra, rashi and starting letter, together with their meanings.',
+      'In many Indian families a baby’s name starts with a syllable linked to the birth nakshatra and pada. Each of the four padas of a nakshatra has its own starting letters, which is why the same Moon sign can offer different first letters.',
     ],
     shows: ['Starting syllables for your baby’s nakshatra and pada', 'Name suggestions with meanings'],
+    faq: [
+      { q: 'How does the nakshatra give the first letter?', a: 'The baby’s Moon falls in one pada of one nakshatra, and that pada has traditional syllables, for example “Chu, Che, Cho, La” for Ashwini. The finder lists names beginning with the matching letters.' },
+      { q: 'Do I have to follow the nakshatra letter?', a: 'No. It is a custom, not a requirement. Many families choose a name they like and use the nakshatra name only in rituals, so use it as a starting list rather than a rule.' },
+    ],
   },
   'lal-kitab': {
     about: [
       'Lal Kitab is a distinct tradition of Indian astrology known for its own way of reading planets in houses and for simple, practical remedies called upay. Its approach differs from classical Parashari astrology.',
+      'Lal Kitab is a school of astrology from North India, associated with five Urdu-language books from the mid-twentieth century. It reads the same planets but uses its own house rules and is best known for simple, practical remedies rather than rituals.',
     ],
     shows: ['Planetary placements read in the Lal Kitab way', 'Predictions and the traditional upay for each'],
+    faq: [
+      { q: 'How is Lal Kitab different from Vedic astrology?', a: 'Lal Kitab treats the chart houses and planetary aspects in its own way, and it places more emphasis on everyday remedies. Its results can differ from a standard Vedic reading of the same chart.' },
+      { q: 'Are Lal Kitab remedies guaranteed to work?', a: 'No remedy is guaranteed. Treat them as traditional practices, avoid costly or risky ones, and never use them in place of medical, legal or financial advice.' },
+    ],
   },
   'chinese-zodiac': {
     about: [
       'The Chinese zodiac follows a twelve-year cycle of animals — Rat, Ox, Tiger, Rabbit, Dragon, Snake, Horse, Goat, Monkey, Rooster, Dog and Pig — combined with five elements. The animal is set by your birth year, and the year changes at the Chinese New Year, not on 1 January.',
+      'The Chinese zodiac assigns one of twelve animals to each year in a repeating cycle, and each animal is paired with one of five elements. The animal changes at the Chinese New Year, which falls between late January and mid-February, not on 1 January.',
     ],
     shows: ['Your animal sign and element', 'Traits and typical compatibility with other signs'],
+    faq: [
+      { q: 'Why does my animal depend on the Chinese New Year?', a: 'The Chinese calendar follows the Moon, so the year starts on a different date each year. If you were born in January or early February, your animal may be the one from the previous year.' },
+      { q: 'Is the Chinese zodiac related to the Vedic zodiac?', a: 'No. The Chinese zodiac is based on the year of birth and a twelve-year animal cycle, while the Vedic zodiac is based on the sidereal position of the Sun, Moon and planets.' },
+    ],
   },
   'vastu-calculator': {
     about: [
       'Vastu Shastra is the traditional Indian system of arranging homes and workplaces in harmony with the directions. It divides a space into the eight directions and a centre, each linked to an element and a purpose, such as the north-east for water and prayer or the south-east for fire and the kitchen.',
+      'Vastu Shastra is the traditional Indian system of architecture that assigns qualities to the eight directions and the centre of a space. It is used to guide where rooms, doors and objects are placed in a home or workplace.',
     ],
     shows: ['Which direction and zone each room falls in', 'Practical remedies for common Vastu concerns'],
+    faq: [
+      { q: 'What are the main Vastu directions?', a: 'North-east is linked to water and prayer, south-east to fire and the kitchen, south-west to earth and the master bedroom, and north-west to air. Traditions vary, so follow your own consultant’s guidance.' },
+      { q: 'Do I need to rebuild my house to follow Vastu?', a: 'No. Most guidance is about small changes, such as where you place a desk or a bed. Avoid expensive structural changes based on a general tool, and consult a qualified Vastu practitioner for anything major.' },
+    ],
   },
   'numerology-horoscope': {
     about: [
       'A numerology horoscope gives a daily outlook for each birth number from 1 to 9, drawn from the day’s numerical vibration in relation to your number.',
+      'A numerology horoscope links each day to a number and reads what the day suggests for each birth number from 1 to 9. It is a lighter, more general guide than a Vedic horoscope based on the Moon sign.',
     ],
     shows: ['Today’s outlook for your birth number', 'Lucky pointers for the day'],
+    faq: [
+      { q: 'How do I find my birth number?', a: 'Add the digits of your day of birth until one digit remains. Someone born on the 29th gives 2+9 = 11, then 1+1 = 2, so their birth number is 2.' },
+      { q: 'Is this the same as my daily rashifal?', a: 'No. The rashifal is read from your Moon sign in the Vedic system, while this reading is based on your birth number. They are different methods and can point in different directions.' },
+    ],
   },
   'astrology-tools': {
     about: [
       'This page collects every Vedic astrology tool on TredevaAstro in one place: kundli generation, kundli matching, dosha checks such as Sade Sati, Kaal Sarp and Pitra, panchang, choghadiya and muhurat timings, and numerology calculators.',
+      'Each tool uses the sidereal zodiac that Vedic astrology follows, and where a result depends on place, such as sunrise or the ascendant, it is calculated for the city or birth location you enter.',
     ],
     shows: [
       'Birth chart and matching tools',
       'Dosha and transit calculators',
       'Daily panchang, choghadiya and muhurat',
       'Numerology, baby name and vastu tools',
+    ],
+    faq: [
+      { q: 'Which tool should I start with?', a: 'Start with the free kundli. Your Moon sign, ascendant and nakshatra from it are the inputs for most other tools, including the daily horoscope, dosha checks and kundli matching.' },
+      { q: 'Are the results the same as a personal consultation?', a: 'No. The tools give calculated charts and general interpretations. A consultation with an astrologer can weigh your whole chart and circumstances, which a calculator cannot.' },
     ],
   },
 };
