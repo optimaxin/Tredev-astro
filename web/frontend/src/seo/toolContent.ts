@@ -71,6 +71,100 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       { heading: 'Popular tools', label: 'Abhijit Muhurat', href: '/abhijit-muhurat' },
     ],
   },
+  astrologers: {
+    about: [
+      'This page lists astrologers you can consult about your kundli, marriage, career, money, family or spiritual questions. A consultation is a conversation in which the astrologer reads your birth chart and discusses the questions you bring.',
+      'Before you book, have your date, time and place of birth ready, because an accurate chart depends on them. Write your questions down beforehand so the session stays focused.',
+    ],
+    shows: [
+      'Each astrologer’s profile, speciality and languages',
+      'Consultation options such as chat, call or video',
+      'How to book a session with your chosen astrologer',
+    ],
+    faq: [
+      { q: 'What should I prepare for an astrology consultation?', a: 'Your exact date, time and place of birth, and two or three specific questions. If you do not know your birth time, tell the astrologer, as it limits what can be read reliably.' },
+      { q: 'Can an astrologer predict my future with certainty?', a: 'No. Astrology offers a framework for reflection and timing, not guaranteed outcomes. Be cautious of anyone who promises certain results or asks you to make large payments for a remedy.' },
+    ],
+  },
+  reports: {
+    about: [
+      'An astrology report is a written analysis prepared from your own birth chart, in contrast to a general horoscope written for everyone who shares a sign. Reports focus on one area of life, such as love and marriage, career, wealth or purpose, and explain the planetary placements behind each point.',
+      'Because a report is built from your chart, it needs your date, time and place of birth. The more accurate the birth time, the more reliable the house and dasha details will be.',
+    ],
+    shows: [
+      'Reports by theme, with the number of pages and sections each contains',
+      'A description of what each report covers',
+      'How to order a report for your birth details',
+    ],
+    faq: [
+      { q: 'How is a report different from a free kundli?', a: 'A free kundli shows the chart itself: positions, dashas and yogas. A report interprets that chart for a particular theme in written form, so it suits you if you would rather read an explanation than study the chart.' },
+    ],
+  },
+  'premium-report': {
+    about: [
+      'The premium report is an in-depth written analysis of your whole birth chart. It goes beyond a single theme and covers the main areas of life together, with the planetary periods that shape each phase.',
+      'It is prepared from your date, time and place of birth, so please enter them carefully before you order.',
+    ],
+    shows: [
+      'An overview of your chart, ascendant and Moon sign',
+      'Life areas such as relationships, career, wealth and health',
+      'Planetary periods (dashas) and how they are read',
+    ],
+  },
+  store: {
+    about: [
+      'The store lists items used in Vedic astrology and worship, such as gemstones, rudraksha and yantras. In astrology a gemstone is traditionally chosen by chart, not by Sun sign alone, so it is best to consult an astrologer before wearing one.',
+      'Read each product’s description for its material, size and how it is meant to be used.',
+    ],
+    shows: [
+      'Products by category with descriptions',
+      'Details such as material and size where provided',
+      'How to add items to your cart and order',
+    ],
+    faq: [
+      { q: 'Should I wear a gemstone without consulting an astrologer?', a: 'Traditional practice advises against choosing a gemstone from your Sun sign alone. The stone is normally selected from your birth chart, and many astrologers suggest a trial period first. Gemstones do not replace medical, legal or financial advice.' },
+    ],
+  },
+  academy: {
+    about: [
+      'The academy is for people who want to learn Vedic astrology themselves, from the basics of the signs, houses and planets to reading a chart. Learning the vocabulary first makes every kundli, panchang and report easier to follow.',
+    ],
+    shows: [
+      'Courses and lessons on Vedic astrology',
+      'Topics from beginner to more advanced chart reading',
+      'How to enrol',
+    ],
+  },
+  blog: {
+    about: [
+      'The blog publishes articles on Vedic astrology and related traditions: the nakshatras, dashas, doshas such as Sade Sati, kundli matching, muhurat and daily practice. Articles explain a concept and how it is traditionally read, and they are written as general learning, not personal advice.',
+    ],
+    shows: [
+      'Articles by category with the date and reading time',
+      'Plain-language explanations of Vedic astrology terms',
+      'Links to the related free tools, such as the kundli and the panchang',
+    ],
+    links: [
+      { heading: 'Free tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Free tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+      { heading: 'Free tools', label: 'Kundli Matching', href: '/kundli-matching' },
+    ],
+  },
+  pooja: {
+    about: [
+      'A pooja is a ritual of worship, and many are traditionally timed by the panchang, with a particular tithi, nakshatra or weekday considered suitable for a given deity or purpose. This page lists the rituals offered.',
+      'If you are choosing a date, check the muhurat first so that the pooja falls at a favourable time.',
+    ],
+    shows: [
+      'The poojas and rituals offered',
+      'What each ritual is traditionally done for',
+      'How to book one',
+    ],
+    links: [
+      { heading: 'Check timing first', label: 'Muhurat Finder', href: '/muhurat-finder' },
+      { heading: 'Check timing first', label: 'Aaj Ka Panchang', href: '/panchang' },
+    ],
+  },
   horoscope: {
     about: [
       'A Vedic horoscope, or rashifal, gives daily guidance for each of the twelve moon signs (rashis): Aries (Mesha) to Pisces (Meena). In Vedic astrology predictions are read from your Moon sign, which is the sign the Moon occupied when you were born.',
