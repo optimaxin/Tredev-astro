@@ -327,7 +327,7 @@ export default function Navigation() {
       </div>
 
       {/* Mobile Menu */}
-      <div className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`} aria-hidden={!menuOpen}>
+      <div className={`${styles.mobileMenu} ${menuOpen ? styles.mobileMenuOpen : ''}`} inert={!menuOpen}>
         <div className={styles.mobileLinks}>
           {NAV_LINKS.map(link => {
             return (
