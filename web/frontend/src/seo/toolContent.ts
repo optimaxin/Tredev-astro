@@ -6,6 +6,8 @@
 import { CITIES } from './cities.ts';
 
 export interface ToolContent {
+  /** Optional H1 for the prerendered shell (defaults to the route title). */
+  h1?: string;
   /** Short explanatory paragraphs. */
   about: string[];
   /** "What you will see" bullet points. */
@@ -47,15 +49,48 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
       { q: 'What does each of the eight kootas measure?', a: 'Varna (1 point) relates to temperament, Vashya (2) to mutual influence, Tara (3) to health and fortune, Yoni (4) to natural compatibility, Graha Maitri (5) to mental friendship, Gana (6) to disposition, Bhakoot (7) to emotional bond and Nadi (8) to health and family lineage.' },
     ],
   },
+  home: {
+    h1: 'TredevaAstro: Vedic Astrology, Kundli, Panchang & Horoscope',
+    about: [
+      'TredevaAstro is a Vedic (Jyotish) astrology platform. You can generate a kundli from your date, time and place of birth, check daily panchang and choghadiya timings for your city, read your daily horoscope by Moon sign, and match two kundlis for marriage compatibility.',
+      'Vedic astrology reads the sky using the sidereal zodiac, the nine grahas and the 27 nakshatras. The tools here calculate planetary positions and timings with an astronomical ephemeris, so the results come from calculation rather than from a lookup table.',
+    ],
+    shows: [
+      'Kundli: ascendant, Moon sign, nakshatra, planetary positions, dashas and yogas',
+      'Panchang: tithi, nakshatra, yoga, karana, sunrise, sunset and Rahu Kaal for your city',
+      'Choghadiya and Abhijit Muhurat: auspicious and inauspicious periods of the day',
+      'Kundli matching: Ashtakoot Gun Milan for marriage compatibility',
+      'Dosha checks such as Sade Sati, Kaal Sarp and Pitra dosha',
+    ],
+    links: [
+      { heading: 'Popular tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Popular tools', label: 'Kundli Matching', href: '/kundli-matching' },
+      { heading: 'Popular tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+      { heading: 'Popular tools', label: 'Aaj Ka Choghadiya', href: '/choghadiya' },
+      { heading: 'Popular tools', label: 'Daily Horoscope', href: '/horoscope' },
+      { heading: 'Popular tools', label: 'Abhijit Muhurat', href: '/abhijit-muhurat' },
+    ],
+  },
   horoscope: {
     about: [
       'A Vedic horoscope, or rashifal, gives daily guidance for each of the twelve moon signs (rashis): Aries (Mesha) to Pisces (Meena). In Vedic astrology predictions are read from your Moon sign, which is the sign the Moon occupied when you were born.',
       'Daily readings reflect the current position of the planets relative to each sign, covering themes such as love, career, money and health.',
+      'Vedic astrology uses the sidereal zodiac, which is about 24 degrees behind the tropical zodiac used in Western astrology. For this reason your Vedic Moon sign, and often your Sun sign too, can differ from the sign you know from Western horoscopes.',
     ],
     shows: [
       'Today’s reading for each of the twelve moon signs',
       'Themes for relationships, work, finances and wellbeing',
       'The planetary movements the reading is based on',
+    ],
+    faq: [
+      { q: 'How do I find my Moon sign (rashi)?', a: 'Your Moon sign is the zodiac sign the Moon was in at your birth. It needs your date, time and place of birth, and you can get it from a free kundli. If your birth time is unknown, the date and place still give an approximate Moon sign, but it can be wrong when the Moon changed sign on the day you were born.' },
+      { q: 'Why does my Vedic horoscope differ from my Western one?', a: 'Vedic astrology measures the zodiac against the fixed stars (sidereal), while Western astrology measures it from the spring equinox (tropical). The two differ by the ayanamsa, currently about 24 degrees, so many people fall in a different sign in each system.' },
+      { q: 'Are daily horoscopes predictions I should act on?', a: 'Daily horoscopes are general guidance written for everyone who shares a Moon sign. They cannot account for your full birth chart, so treat them as a reflection prompt rather than a prediction, and do not make financial, medical or legal decisions from them.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Free Kundli', href: '/free-kundli' },
+      { heading: 'Related tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+      { heading: 'Related tools', label: 'Kundli Matching', href: '/kundli-matching' },
     ],
   },
   panchang: {
@@ -77,6 +112,7 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
     about: [
       'Choghadiya is a Vedic system that divides the day and the night into eight parts each, with every part ruled by a quality. Amrit, Shubh, Labh and Char are generally considered favourable, while Udveg, Kaal and Rog are considered less favourable.',
       'Because the periods are measured from sunrise and sunset, the table changes every day and for every location.',
+      'The eight day periods are counted from sunrise to sunset and the eight night periods from sunset to the next sunrise, so a day period is usually a little shorter or longer than a night period depending on the season. The first period of each day is ruled by that weekday’s planet, and the others follow in a fixed order.',
     ],
     shows: [
       'The day and night choghadiya table for your location',
@@ -85,6 +121,14 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
     ],
     faq: [
       { q: 'What is choghadiya and which slots are auspicious?', a: 'Choghadiya divides the day and the night into eight periods each. Amrit, Shubh and Labh are considered auspicious, Char is generally considered neutral to good and fine for travel, while Udveg, Kaal and Rog are usually avoided for important beginnings.' },
+      { q: 'How is choghadiya different from Rahu Kaal?', a: 'Rahu Kaal is a single period of about an hour and a half each day that is traditionally avoided for new ventures. Choghadiya splits the whole day and night into eight periods and rates each one, so the two are read together: a Shubh choghadiya that overlaps Rahu Kaal is usually still avoided.' },
+      { q: 'Does choghadiya change with my city?', a: 'Yes. Each period is measured from local sunrise and sunset, so the same weekday gives different timings in Delhi, Mumbai or Kolkata. Always use the table for the city where the activity will happen.' },
+      { q: 'Which choghadiya is best for starting something new?', a: 'Amrit, Shubh and Labh are the periods most often chosen for beginnings such as travel, buying or signing. For a wedding, housewarming or other major ceremony, a full muhurat that also checks tithi and nakshatra is the more complete guide.' },
+    ],
+    links: [
+      { heading: 'Related tools', label: 'Aaj Ka Panchang', href: '/panchang' },
+      { heading: 'Related tools', label: 'Abhijit Muhurat', href: '/abhijit-muhurat' },
+      { heading: 'Related tools', label: 'Muhurat Finder', href: '/muhurat-finder' },
     ],
   },
   'muhurat-finder': {

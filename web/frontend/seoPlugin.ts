@@ -109,7 +109,7 @@ function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef
   // app on mount); everything else keeps the compact metadata shell.
   const tc = TOOL_CONTENT[r.page];
   const rootHtml = extra?.root !== undefined ? `<div id="root">${extra.root}</div>${extra.afterRoot ?? ''}` : tc
-    ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${tc.faq ? `<h2>Frequently asked questions</h2>${tc.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : ''}${tc.links ? `<h2>${esc(tc.links[0].heading)}</h2><p>${tc.links.map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}<p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
+    ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(tc.h1 ?? r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${tc.faq ? `<h2>Frequently asked questions</h2>${tc.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : ''}${tc.links ? `<h2>${esc(tc.links[0].heading)}</h2><p>${tc.links.map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}<p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
     : `<div id="root"><div style="${hidden}"><h1>${t}</h1><p>${d}</p><nav aria-label="Site">${nav}</nav></div></div>`;
   html = html.replace(/<div id="root">[\s\S]*?<\/div>/, () => rootHtml);
   return html;
@@ -197,7 +197,14 @@ export function seoPlugin(opts: Options): Plugin {
         const warn = (m: string) => this.warn(m);
 
         for (const r of routes) {
-          if (r.path === '/') continue; // index.html itself already carries the home metadata
+          if (r.path === '/') {
+            // index.html already carries the home metadata; only its #root
+            // placeholder is swapped for the visible intro copy.
+            const home = renderShell(base, r, siteUrl, routes);
+            const rootDiv = /<div id="root">[\s\S]*?<\/div>/.exec(home);
+            if (rootDiv) indexAsset.source = base.replace(/<div id="root">[\s\S]*?<\/div>/, () => rootDiv[0]);
+            continue;
+          }
           this.emitFile({ type: 'asset', fileName: `${r.path.slice(1)}/index.html`, source: renderShell(base, r, siteUrl, routes) });
         }
         const cityUrls: DynamicUrl[] = [];
