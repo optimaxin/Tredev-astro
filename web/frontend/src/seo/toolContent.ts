@@ -52,7 +52,7 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
   home: {
     h1: 'TredevaAstro: Vedic Astrology, Kundli, Panchang & Horoscope',
     about: [
-      'TredevaAstro is a Vedic (Jyotish) astrology platform. You can generate a kundli from your date, time and place of birth, check daily panchang and choghadiya timings for your city, read your daily horoscope by Moon sign, and match two kundlis for marriage compatibility.',
+      'TredevaAstro (also written Tredeva Astro) is a Vedic (Jyotish) astrology platform. You can generate a kundli from your date, time and place of birth, check daily panchang and choghadiya timings for your city, read your daily horoscope by Moon sign, and match two kundlis for marriage compatibility.',
       'Vedic astrology reads the sky using the sidereal zodiac, the nine grahas and the 27 nakshatras. The tools here calculate planetary positions and timings with an astronomical ephemeris, so the results come from calculation rather than from a lookup table.',
     ],
     shows: [

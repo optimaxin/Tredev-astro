@@ -18,9 +18,10 @@ export const orgLd = (): Node => ({
   '@type': 'Organization',
   '@id': ORG_ID,
   name: SITE_NAME,
+  alternateName: ['Tredeva Astro', 'Tredeva Astrology', 'tredevaastro.com'],
   url: SITE_URL + '/',
   logo: abs(DEFAULT_OG_IMAGE),
-  description: 'Vedic astrology platform: free kundli, daily horoscope, panchang, verified astrologer consultations and astrology reports.',
+  description: 'Vedic astrology platform: free kundli, daily horoscope, panchang, astrologer consultations and astrology reports.',
 });
 
 export const websiteLd = (): Node => ({
@@ -28,6 +29,7 @@ export const websiteLd = (): Node => ({
   '@type': 'WebSite',
   '@id': WEBSITE_ID,
   name: SITE_NAME,
+  alternateName: ['Tredeva Astro', 'tredevaastro.com'],
   url: SITE_URL + '/',
   inLanguage: 'en-IN',
   publisher: { '@id': ORG_ID },
