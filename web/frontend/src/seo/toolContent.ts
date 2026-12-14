@@ -3,6 +3,8 @@
 // running JavaScript. Pure data, no browser/React imports. Each entry
 // describes the concept and what the tool reports; the app replaces it on mount.
 
+import { CITIES } from './cities.ts';
+
 export interface ToolContent {
   /** Short explanatory paragraphs. */
   about: string[];
@@ -10,6 +12,8 @@ export interface ToolContent {
   shows: string[];
   /** Short question/answer pairs targeting common search questions. */
   faq?: { q: string; a: string }[];
+  /** Related internal links shown under the copy. */
+  links?: { label: string; href: string; heading: string }[];
 }
 
 export const TOOL_CONTENT: Record<string, ToolContent> = {
@@ -267,3 +271,11 @@ export const TOOL_CONTENT: Record<string, ToolContent> = {
 
 export const CONTENT_DISCLAIMER =
   'Astrology is offered for guidance, reflection and entertainment. It is not a substitute for professional medical, legal or financial advice.';
+
+// Panchang by city: gives the programmatic city pages internal links from the
+// main panchang tool page (prerendered shell and in-app explainer).
+TOOL_CONTENT.panchang.links = CITIES.map(c => ({
+  heading: 'Panchang by city',
+  label: `Aaj ka panchang ${c.name}`,
+  href: `/panchang/${c.slug}`,
+}));

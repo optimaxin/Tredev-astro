@@ -25,6 +25,12 @@ export default function SeoExplainer({ page }: { page: string }) {
           ))}
         </>
       )}
+      {c.links && (
+        <>
+          <h2 style={{ color: 'var(--text-primary)', fontSize: '1.25rem', margin: '24px 0 8px' }}>{c.links[0].heading}</h2>
+          <p>{c.links.map((l, i) => (<span key={l.href}>{i > 0 && ' · '}<a href={l.href} style={{ color: 'inherit' }}>{l.label}</a></span>))}</p>
+        </>
+      )}
       <p><small>{CONTENT_DISCLAIMER}</small></p>
     </section>
   );

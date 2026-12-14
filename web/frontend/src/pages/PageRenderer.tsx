@@ -24,6 +24,7 @@ const KundliSection = lazy(() => import('../sections/KundliSection/KundliSection
 import SeekGuidance from '../sections/SeekGuidance/SeekGuidance';
 import FreeTools from '../sections/FreeTools/FreeTools';
 import PanchangSection from '../sections/Panchang/Panchang';
+import CityPanchangPage from './CityPanchang/CityPanchangPage';
 import HoroscopeSection from '../sections/Horoscope/Horoscope';
 import AstrologersSection from '../sections/Astrologers/Astrologers';
 import AIAstrology from '../sections/AIAstrology/AIAstrology';
@@ -265,6 +266,9 @@ function PageContent() {
 
     case 'pooja':
       return <PoojaSection />;
+
+    case 'city-panchang':
+      return <CityPanchangPage id={selectedId} />;
 
     case 'guidance-info':
       return <GuidanceInfoPage id={selectedId} />;

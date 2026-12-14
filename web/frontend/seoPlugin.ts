@@ -1,8 +1,13 @@
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import type { Plugin } from 'vite';
 import { disallowedPaths, staticSitemapRoutes } from './src/seo/routes.ts';
 import type { RouteDef } from './src/seo/routes.ts';
 import { jsonLdScript, routeLd } from './src/seo/jsonld.ts';
 import { CONTENT_DISCLAIMER, TOOL_CONTENT } from './src/seo/toolContent.ts';
+import { CITIES } from './src/seo/cities.ts';
+import { cityPanchangHtml, cityPanchangMeta, cityPanchangPath } from './src/seo/panchangPages.ts';
+import type { EmbeddedPanchang, PanchangData } from './src/seo/panchangPages.ts';
 
 // Build-time SEO output, driven by src/seo/routes.ts:
 //   • sitemap.xml  — every indexable static page, plus (best effort) every
@@ -84,7 +89,7 @@ function buildRobots(siteUrl: string): string {
   return lines.join('\n');
 }
 
-function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef[]): string {
+function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef[], extra?: { root?: string; afterRoot?: string }): string {
   const url = siteUrl + (r.path === '/' ? '/' : r.path);
   const title = r.page === 'home' || r.title.includes('TredevaAstro') ? r.title : `${r.title} | TredevaAstro`;
   const t = esc(title);
@@ -108,11 +113,72 @@ function renderShell(base: string, r: RouteDef, siteUrl: string, links: RouteDef
   // Tool pages with explainer copy get visible, real content (replaced by the
   // app on mount); everything else keeps the compact metadata shell.
   const tc = TOOL_CONTENT[r.page];
-  const rootHtml = tc
-    ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${tc.faq ? `<h2>Frequently asked questions</h2>${tc.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : ''}<p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
+  const rootHtml = extra?.root !== undefined ? `<div id="root">${extra.root}</div>${extra.afterRoot ?? ''}` : tc
+    ? `<div id="root"><main style="max-width:760px;margin:0 auto;padding:32px 20px;line-height:1.6"><h1>${esc(r.title.split(' — ')[0])}</h1><p>${d}</p>${tc.about.map(p => `<p>${esc(p)}</p>`).join('')}<h2>What you will see</h2><ul>${tc.shows.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${tc.faq ? `<h2>Frequently asked questions</h2>${tc.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : ''}${tc.links ? `<h2>${esc(tc.links[0].heading)}</h2><p>${tc.links.map(l => `<a href="${esc(l.href)}">${esc(l.label)}</a>`).join(' · ')}</p>` : ''}<p><small>${esc(CONTENT_DISCLAIMER)}</small></p><nav aria-label="More tools"><h2>More tools</h2>${nav}</nav></main></div>`
     : `<div id="root"><div style="${hidden}"><h1>${t}</h1><p>${d}</p><nav aria-label="Site">${nav}</nav></div></div>`;
   html = html.replace(/<div id="root">[\s\S]*?<\/div>/, () => rootHtml);
   return html;
+}
+
+
+const IST_MS = 5.5 * 3600_000;
+const addDays = (date: string, n: number) => new Date(Date.parse(date + 'T00:00:00Z') + n * 86_400_000).toISOString().slice(0, 10);
+
+// Daily city panchang pages. Each page is computed at build time with the
+// backend panchang engine (read at sunrise, so output never depends on when the
+// build ran). PANCHANG_DAYS (default 45, 0 disables) sets the rolling window;
+// a daily rebuild keeps the window and the "today" hub fresh.
+async function buildCityPanchangPages(
+  base: string, siteUrl: string, warn: (m: string) => void,
+  emit: (fileName: string, source: string) => void, urls: DynamicUrl[],
+): Promise<void> {
+  const days = Number(process.env.PANCHANG_DAYS ?? 45);
+  if (!(days > 0)) return;
+  let calculatePanchang: (d: string, lat: number, lon: number, o?: { sunriseConvention?: boolean }) => unknown;
+  try {
+    // Variable specifier on purpose: keeps the backend's sources (and their
+    // untyped `astronomia` import) out of this file's own type-check.
+    // Resolved from the project root: the bundled config lives in node_modules/.vite-temp.
+    const enginePath = pathToFileURL(resolve(process.cwd(), '../../backend/app/services/astrology/panchang.ts')).href;
+    ({ calculatePanchang } = await import(/* @vite-ignore */ enginePath));
+  } catch (e) {
+    warn(`[seo] city panchang pages skipped — engine failed to load: ${(e as Error).message}`);
+    return;
+  }
+  const today = new Date(Date.now() + IST_MS).toISOString().slice(0, 10);
+  const dates = Array.from({ length: days }, (_, i) => addDays(today, i));
+  const hidden = 'max-width:860px;margin:0 auto;padding:32px 20px;line-height:1.6';
+  let count = 0;
+  for (const city of CITIES) {
+    for (let i = 0; i < dates.length; i++) {
+      const date = dates[i];
+      const hub = i === 0;
+      try {
+        const data = calculatePanchang(date, city.lat, city.lon, { sunriseConvention: true }) as PanchangData;
+        const opts = {
+          hub,
+          prevDate: i > 1 ? dates[i - 1] : null,
+          nextDate: dates[i + 1] ?? null,
+          upcomingDates: hub ? dates.slice(1, 15) : undefined,
+        };
+        const meta = cityPanchangMeta(city, hub ? null : date);
+        const path = cityPanchangPath(city.slug, hub ? undefined : date);
+        const route: RouteDef = { page: 'city-panchang', path, title: meta.title, description: meta.description, index: true };
+        const embedded: EmbeddedPanchang = { city: city.slug, date, data, opts };
+        const json = JSON.stringify(embedded).replace(/</g, '\\u003c');
+        const html = renderShell(base, route, siteUrl, [], {
+          root: `<main style="${hidden}">${cityPanchangHtml(city, date, data, opts)}</main>`,
+          afterRoot: `<script type="application/json" id="panchang-data">${json}</script>`,
+        });
+        emit(`${path.slice(1)}/index.html`, html);
+        urls.push({ path, priority: hub ? 0.7 : 0.4, changefreq: 'daily' });
+        count++;
+      } catch (e) {
+        warn(`[seo] panchang ${city.slug} ${date} skipped: ${(e as Error).message}`);
+      }
+    }
+  }
+  console.log(`[seo] prerendered ${count} city panchang pages (${CITIES.length} cities × ${days} days)`);
 }
 
 export function seoPlugin(opts: Options): Plugin {
@@ -139,7 +205,10 @@ export function seoPlugin(opts: Options): Plugin {
           if (r.path === '/') continue; // index.html itself already carries the home metadata
           this.emitFile({ type: 'asset', fileName: `${r.path.slice(1)}/index.html`, source: renderShell(base, r, siteUrl, routes) });
         }
-        const dyn = await dynamicUrls(apiUrl, warn);
+        const cityUrls: DynamicUrl[] = [];
+        await buildCityPanchangPages(base, siteUrl, warn,
+          (fileName, source) => this.emitFile({ type: 'asset', fileName, source }), cityUrls);
+        const dyn = [...(await dynamicUrls(apiUrl, warn)), ...cityUrls];
         this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: buildSitemap(siteUrl, routes, dyn) });
         this.emitFile({ type: 'asset', fileName: 'robots.txt', source: buildRobots(siteUrl) });
       },

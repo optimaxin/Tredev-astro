@@ -224,7 +224,15 @@ export interface PanchangResult {
   choghadiya: { day: ChoghadiyaSegment[]; night: ChoghadiyaSegment[] } | null;
 }
 
-export function calculatePanchang(dateOnly: string, latitude: number, longitude: number): PanchangResult {
+export function calculatePanchang(
+  dateOnly: string,
+  latitude: number,
+  longitude: number,
+  // Statically generated (prerendered) pages must not depend on the instant
+  // they were built, so they pass `sunriseConvention: true` to read the five
+  // angas at sunrise even when the date happens to be today.
+  opts: { sunriseConvention?: boolean } = {},
+): PanchangResult {
   const [year, month, day] = dateOnly.split('-').map(Number);
   // Sunrise/sunset math works off the UTC calendar day — a small (sub-day)
   // simplification at extreme longitudes, not worth timezone-correcting for
@@ -253,7 +261,7 @@ export function calculatePanchang(dateOnly: string, latitude: number, longitude:
   // actually changed. So: for TODAY's date specifically, use the actual
   // current instant; for any other (past/future, browsed-via-date-picker)
   // date there's no "now" to speak of, so keep the sunrise convention.
-  const isRequestingToday = dateOnly === new Date().toISOString().slice(0, 10);
+  const isRequestingToday = !opts.sunriseConvention && dateOnly === new Date().toISOString().slice(0, 10);
   const angaInstant = isRequestingToday ? new Date() : (sunriseDate ?? midnightUtc);
   const positions = getPlanetaryPositions({ utcDate: angaInstant });
   const sun_ = positions.find(p => p.id === 'sun')!;

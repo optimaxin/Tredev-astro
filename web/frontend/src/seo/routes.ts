@@ -4,6 +4,8 @@
 // (AppContext, useSeo) AND the build-time plugin (seoPlugin.ts, which writes
 // sitemap.xml and per-route HTML shells) both import this file.
 
+import { cityPanchangMeta, parseCityPanchangId } from './panchangPages.ts';
+
 // Injected at build time by vite.config.ts (SITE_URL env); the fallback keeps
 // this file usable from plain Node and tests.
 declare const __SITE_URL__: string | undefined;
@@ -11,6 +13,7 @@ export const SITE_URL: string =
   (typeof __SITE_URL__ !== 'undefined' && __SITE_URL__) || 'https://tredevaastro.com';
 export const SITE_NAME = 'TredevaAstro';
 export const DEFAULT_OG_IMAGE = '/logo.png';
+
 
 export interface RouteDef {
   /** Internal page id (the `page` value in AppContext). */
@@ -132,6 +135,8 @@ export const ROUTES: RouteDef[] = [
     'Product details, benefits and pricing.', 0.5, 'monthly'),
   pub('course-detail', '/academy/:id', 'Course',
     'Course details, curriculum and pricing.', 0.6, 'monthly'),
+  pub('city-panchang', '/panchang/:id', 'City Panchang',
+    'Daily panchang for Indian cities: tithi, nakshatra, Rahu Kaal, Abhijit Muhurat and choghadiya.', 0.6, 'daily'),
   pub('guidance-info', '/guidance/:id', 'Astrology Guidance',
     'Vedic astrology guidance and remedies, with verified astrologers to consult.', 0.7, 'monthly'),
 
@@ -211,6 +216,11 @@ const GUIDANCE_SEO: Record<string, { title: string; description: string }> = {
 /** Static (non-entity) metadata for the current location. */
 export function seoForLocation(page: string, selectedId?: number | string | null): RouteDef {
   const r = routeForPage(page);
+  if (page === 'city-panchang') {
+    const parsed = selectedId != null ? parseCityPanchangId(String(selectedId)) : null;
+    if (!parsed) return { ...r, index: false };
+    return { ...r, ...cityPanchangMeta(parsed.city, parsed.date) };
+  }
   if (page === 'guidance-info' && selectedId != null) {
     const g = GUIDANCE_SEO[String(selectedId)];
     if (g) return { ...r, ...g };
