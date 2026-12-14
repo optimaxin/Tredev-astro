@@ -319,7 +319,7 @@ function StaticCampaignBanner() {
                     className={`${styles.counterDot} ${i === current ? styles.counterDotActive : ''}`}
                     onClick={e => { e.stopPropagation(); setCurrent(i); }}
                     aria-label={`Go to slide ${i + 1}`}
-                    style={{ background: i === current ? slide.accentColor : undefined }}
+                    style={{ backgroundColor: i === current ? slide.accentColor : undefined }}
                   />
                 ))}
               </div>

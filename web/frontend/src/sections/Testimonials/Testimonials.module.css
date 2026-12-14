@@ -112,24 +112,28 @@
 .dots {
   display: flex;
   justify-content: center;
-  gap: var(--space-2);
-  margin-bottom: var(--space-10);
+  gap: 0;
+  margin-bottom: calc(var(--space-10) - 8px);
 }
 
+/* 24x24 hit area (WCAG 2.5.8) around an 8px dot via padding + background-clip. */
 .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.15);
+  background-clip: content-box;
   border: none;
+  padding: 8px;
   cursor: pointer;
   transition: all var(--transition-base);
 }
 
 .dotActive {
   background: var(--gold-primary);
-  width: 24px;
-  border-radius: 4px;
+  background-clip: content-box;
+  width: 40px;
 }
 
 /* Mini Cards */

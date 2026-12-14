@@ -82,7 +82,7 @@ function ProductCard({ product: p }: { product: typeof EXTERNAL_STORE_PRODUCTS[0
 
       <div className={styles.productInfo}>
         <div className={styles.productCategory}>{t('cat_rudraksha')}</div>
-        <h4 className={styles.productName}>{p.name}</h4>
+        <h3 className={styles.productName}>{p.name}</h3>
 
         <div className={styles.productBottom}>
           <div className={styles.productPrice}>

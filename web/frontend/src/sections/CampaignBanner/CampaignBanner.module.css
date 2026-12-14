@@ -170,24 +170,28 @@
 
 .slideCounter {
   display: flex;
-  gap: 6px;
-  margin-top: 2rem;
+  gap: 0;
+  margin-top: calc(2rem - 9px);
+  margin-left: -9px; /* line the painted dot up with the text edge */
 }
 
+/* 24x24 hit area (WCAG 2.5.8) around a 6px dot: padding + background-clip keeps the
+   painted dot small while the button itself is large enough to tap. */
 .counterDot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
   background: rgba(241, 233, 220, 0.25);
+  background-clip: content-box;
   border: none;
   cursor: pointer;
   transition: all 0.3s ease;
-  padding: 0;
+  padding: 9px;
 }
 
 .counterDotActive {
-  width: 20px;
-  border-radius: 3px;
+  width: 38px;
 }
 
 /* Staff-uploaded banner's optional heading + button overlay (see
