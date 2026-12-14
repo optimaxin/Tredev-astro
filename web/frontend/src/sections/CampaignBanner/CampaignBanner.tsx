@@ -303,7 +303,7 @@ function StaticCampaignBanner() {
                   setPage(slide.ctaAction);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                style={{ background: slide.accentColor }}
+                style={{ background: slide.accentColor, color: readableOn(slide.accentColor) }}
               >
                 {slide.cta}
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
@@ -481,6 +481,14 @@ function DynamicBannerCarousel({ banners }: { banners: ApiBanner[] }) {
       </div>
     </section>
   );
+}
+
+/** Pick light or dark button text so it keeps >= 4.5:1 contrast on the slide's accent colour. */
+function readableOn(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const lin = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  return (1.05 / (L + 0.05)) >= (L + 0.05) / 0.0572 ? '#FAF7F0' : '#1A1208';
 }
 
 export default function CampaignBanner() {
