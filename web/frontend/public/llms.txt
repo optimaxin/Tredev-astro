@@ -1,0 +1,16 @@
+# TredevaAstro
+
+> Vedic (Jyotish) astrology platform: free kundli, daily panchang, choghadiya, muhurat finders, horoscopes and astrologer consultations.
+
+## Free tools
+- [Free Kundli](https://tredevaastro.com/free-kundli)
+- [Kundli Matching](https://tredevaastro.com/kundli-matching)
+- [Aaj Ka Panchang](https://tredevaastro.com/panchang)
+- [Aaj Ka Choghadiya](https://tredevaastro.com/choghadiya)
+- [Abhijit Muhurat](https://tredevaastro.com/abhijit-muhurat)
+- [Daily Horoscope](https://tredevaastro.com/horoscope)
+
+## Other
+- [Astrology reports](https://tredevaastro.com/reports)
+- [Blog](https://tredevaastro.com/blog)
+- [Sitemap](https://tredevaastro.com/sitemap.xml)

@@ -41,7 +41,7 @@ export const ROUTES: RouteDef[] = [
   // ── Public, indexable ──────────────────────────────────────────────────
   pub('home', '/', 'TredevaAstro — Your Sky. Your Story.',
     'Personalized Vedic astrology: free kundli, daily horoscope, panchang, verified astrologer consultations, detailed astrology reports and spiritual products.', 1.0, 'daily'),
-  pub('free-kundli', '/free-kundli', 'Free Kundli — Online Janam Kundli & Birth Chart',
+  pub('free-kundli', '/free-kundli', 'Free Kundli Online: Birth Chart & Janam Patri',
     'Generate your free Vedic kundli online with birth chart, planetary positions, nakshatra, dashas and yogas from your date, time and place of birth.', 0.9, 'weekly'),
   pub('horoscope', '/horoscope', 'Daily Horoscope — Today’s Rashifal for All 12 Zodiac Signs',
     'Read today’s Vedic horoscope for all twelve moon signs: love, career, money and health predictions, updated daily.', 0.9, 'daily'),
