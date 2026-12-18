@@ -744,6 +744,64 @@
   font-size: calc(var(--nav-cta-size) * 0.9);
 }
 
+/* bn/ta/te labels (nav links, CTAs, and the login label) are wider than the
+   pill can hold at ordinary laptop widths — the items don't shrink
+   (nowrap), so the login button was pushed past the pill's right edge and
+   clipped. Claw the space back from padding and gaps, and trim the link
+   text slightly, instead of letting anything overflow. */
+:global(html[lang='bn']) .nav,
+:global(html[lang='ta']) .nav,
+:global(html[lang='te']) .nav {
+  max-width: 1400px;
+  padding: 0 14px;
+}
+
+:global(html[lang='bn']) .inner,
+:global(html[lang='ta']) .inner,
+:global(html[lang='te']) .inner {
+  gap: 8px;
+}
+
+:global(html[lang='bn']) .links,
+:global(html[lang='ta']) .links,
+:global(html[lang='te']) .links {
+  gap: 7px;
+}
+
+:global(html[lang='bn']) .link,
+:global(html[lang='ta']) .link,
+:global(html[lang='te']) .link {
+  font-size: calc(var(--nav-link-size) * 0.92);
+}
+
+:global(html[lang='bn']) .actions,
+:global(html[lang='ta']) .actions,
+:global(html[lang='te']) .actions {
+  gap: 5px;
+}
+
+:global(html[lang='bn']) .logoText,
+:global(html[lang='ta']) .logoText,
+:global(html[lang='te']) .logoText {
+  font-size: 1.1rem;
+}
+
+:global(html[lang='bn']) .loginBtn,
+:global(html[lang='ta']) .loginBtn,
+:global(html[lang='te']) .loginBtn {
+  padding: 4px 10px;
+  gap: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+:global(html[lang='bn']) .loginBtn svg,
+:global(html[lang='ta']) .loginBtn svg,
+:global(html[lang='te']) .loginBtn svg {
+  width: 24px;
+  height: 24px;
+}
+
 @media (max-width: 1024px) {
   .links {
     display: none;
