@@ -6,7 +6,8 @@ import { validateRequiredEmail } from '../../utils/emailValidation';
 import { LockIcon, CheckCircleIcon, ClockIcon } from '../../components/Icons/Icons';
 import { paymentService, PaymentApiError, USER_CANCELLED, type PaymentStatusResult } from '../../services/paymentService';
 import type { ConsultationSlot } from '../../services/astrologerService';
-import { MEETING_TYPE_LABEL, dayLabelOf, timeOf } from './MeetingScheduler';
+import { dayLabelOf, timeOf } from './MeetingScheduler';
+import { useRaghavT } from './useRaghavT';
 import type { MeetingSelection } from './MeetingScheduler';
 import styles from './RaghavCheckout.module.css';
 
@@ -34,18 +35,21 @@ const inr = (n: number) => `₹${n.toLocaleString('en-IN', { minimumFractionDigi
 
 type Errors = Partial<Record<'name' | 'gender' | 'place' | 'phone' | 'dob' | 'time' | 'email', string>>;
 
-const TYPE_LABEL = MEETING_TYPE_LABEL;
+type RT = ReturnType<typeof useRaghavT>['rt'];
 
-function meetingToSelection(m: MeetingSelection): CheckoutSelection {
+function meetingToSelection(m: MeetingSelection, rt: RT, locale: string): CheckoutSelection {
   const when = m.durationMinutes === 480
-    ? `${dayLabelOf(m.startAt)}, ${timeOf(m.startAt)} – ${timeOf(m.startAt + 480 * 60_000)}`
-    : `${dayLabelOf(m.startAt)}, ${timeOf(m.startAt)}`;
-  const duration = m.durationMinutes === 480 ? 'Full Day (8 Hrs)' : m.durationMinutes === 60 ? '1 Hour' : '30 Min';
-  return { title: m.type === 'in_person' ? 'In-Person Meeting' : `${TYPE_LABEL[m.type]} Consultation`, mode: when, duration, price: m.price };
+    ? `${dayLabelOf(m.startAt, locale)}, ${timeOf(m.startAt)} – ${timeOf(m.startAt + 480 * 60_000)}`
+    : `${dayLabelOf(m.startAt, locale)}, ${timeOf(m.startAt)}`;
+  const duration = rt(m.durationMinutes === 480 ? 'rg_dl_480' : m.durationMinutes === 60 ? 'rg_dl_60' : 'rg_dl_30');
+  return {
+    title: m.type === 'in_person' ? rt('rg_co_in_person_title') : rt('rg_co_consultation_suffix', { type: rt(`rg_type_${m.type}`) }),
+    mode: when, duration, price: m.price,
+  };
 }
 
-function slotToSelection(slot: ConsultationSlot): CheckoutSelection {
-  return { title: `${TYPE_LABEL[slot.type]} Consultation`, mode: '', duration: `${slot.durationMinutes} Min`, price: slot.price };
+function slotToSelection(slot: ConsultationSlot, rt: RT): CheckoutSelection {
+  return { title: rt('rg_co_consultation_suffix', { type: rt(`rg_type_${slot.type}`) }), mode: '', duration: rt('rg_n_min', { n: slot.durationMinutes }), price: slot.price };
 }
 
 export default function RaghavCheckout({
@@ -65,7 +69,8 @@ export default function RaghavCheckout({
   onPaid?: (result: PaymentStatusResult) => void;
 }) {
   const { currentUser, setPage } = useAppContext();
-  const summary = selection ?? (meeting ? meetingToSelection(meeting) : slotToSelection(slot!));
+  const { rt, dateLocale } = useRaghavT();
+  const summary = selection ?? (meeting ? meetingToSelection(meeting, rt, dateLocale) : slotToSelection(slot!, rt));
   const [name, setName] = React.useState(currentUser?.name ?? '');
   const [gender, setGender] = React.useState<'Male' | 'Female' | ''>('');
   const [place, setPlace] = React.useState(currentUser?.birthPlace ?? '');
@@ -91,27 +96,27 @@ export default function RaghavCheckout({
 
   const applyCoupon = (raw: string) => {
     const code = raw.trim().toUpperCase();
-    if (!code) { setCouponMsg('Enter a coupon code.'); return; }
+    if (!code) { setCouponMsg(rt('rg_co_err_coupon_empty')); return; }
     const found = COUPONS.find(c => c.code === code);
-    if (!found) { setCoupon(null); setCouponMsg('This coupon code is not valid.'); return; }
-    if (couponDiscount(found, summary.price) === 0) { setCoupon(null); setCouponMsg('This coupon does not apply to this order.'); return; }
+    if (!found) { setCoupon(null); setCouponMsg(rt('rg_co_err_coupon_invalid')); return; }
+    if (couponDiscount(found, summary.price) === 0) { setCoupon(null); setCouponMsg(rt('rg_co_err_coupon_na')); return; }
     setCoupon(found);
     setCouponInput(found.code);
-    setCouponMsg(`${found.code} applied.`);
+    setCouponMsg(rt('rg_co_coupon_applied', { code: found.code }));
   };
 
   const validate = (): Errors => {
     const e: Errors = {};
-    if (!name.trim()) e.name = 'Please enter your full name.';
-    if (!gender) e.gender = 'Please select a gender.';
-    if (!place.trim() || !placePicked) e.place = 'Search and select your place of birth.';
+    if (!name.trim()) e.name = rt('rg_co_err_name');
+    if (!gender) e.gender = rt('rg_co_err_gender');
+    if (!place.trim() || !placePicked) e.place = rt('rg_co_err_place');
     const digits = phone.replace(/\D/g, '');
-    if (digits.length < 6 || digits.length > 15) e.phone = 'Enter a valid WhatsApp number.';
-    if (!dob) e.dob = 'Please enter your date of birth.';
-    else if (new Date(dob).getTime() > Date.now()) e.dob = 'Date of birth cannot be in the future.';
+    if (digits.length < 6 || digits.length > 15) e.phone = rt('rg_co_err_phone');
+    if (!dob) e.dob = rt('rg_co_err_dob');
+    else if (new Date(dob).getTime() > Date.now()) e.dob = rt('rg_co_err_dob_future');
     if (!timeUnknown) {
       const m = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
-      if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2]) > 59) e.time = 'Enter time as HH:MM (e.g. 07:30).';
+      if (!m || Number(m[1]) < 1 || Number(m[1]) > 12 || Number(m[2]) > 59) e.time = rt('rg_co_err_time');
     }
     if (email.trim()) {
       const emailIssue = validateRequiredEmail(email);
@@ -156,9 +161,9 @@ export default function RaghavCheckout({
       onPaid?.(result);
     } catch (err) {
       if (err instanceof PaymentApiError && err.code === USER_CANCELLED) {
-        setPayError('Payment cancelled.');
+        setPayError(rt('rg_co_err_cancelled'));
       } else {
-        setPayError(err instanceof PaymentApiError ? err.message : 'Could not start payment. Please try again.');
+        setPayError(err instanceof PaymentApiError ? err.message : rt('rg_co_err_start'));
       }
     } finally {
       setPaying(false);
@@ -173,12 +178,11 @@ export default function RaghavCheckout({
   return (
     <div className={styles.page}>
       <div className={styles.inner}>
-        <button className={styles.back} onClick={onBack}>← Back to consultations</button>
+        <button className={styles.back} onClick={onBack}>{rt('rg_co_back')}</button>
 
         {notice && (
           <div className={styles.notice} role="status">
-            Online payment for consultations with {astroName} isn't live yet, so nothing has been charged and your details were not saved.
-            We'll open booking here as soon as it is.
+            {rt('rg_co_notice', { name: astroName })}
           </div>
         )}
         {payError && (
@@ -188,20 +192,20 @@ export default function RaghavCheckout({
         <div className={styles.grid}>
           <div>
             <div className={styles.card}>
-              <h2 className={styles.title}>Details Required for your Consultation with {astroName}</h2>
+              <h2 className={styles.title}>{rt('rg_co_title', { name: astroName })}</h2>
               <div className={styles.fields}>
                 <div {...field('name')}>
-                  <label className={styles.label} htmlFor="rc-name">Full Name<span className={styles.req}>*</span></label>
-                  <input id="rc-name" className={inputCls('name')} value={name} onChange={e => setName(e.target.value)} placeholder="Full Name" autoComplete="name" />
+                  <label className={styles.label} htmlFor="rc-name">{rt('rg_co_full_name')}<span className={styles.req}>*</span></label>
+                  <input id="rc-name" className={inputCls('name')} value={name} onChange={e => setName(e.target.value)} placeholder={rt('rg_co_full_name')} autoComplete="name" />
                   {err('name')}
                 </div>
 
                 <div {...field('gender')}>
-                  <span className={styles.label}>Gender<span className={styles.req}>*</span></span>
-                  <div className={styles.genderRow} role="radiogroup" aria-label="Gender">
+                  <span className={styles.label}>{rt('rg_co_gender')}<span className={styles.req}>*</span></span>
+                  <div className={styles.genderRow} role="radiogroup" aria-label={rt('rg_co_gender')}>
                     {(['Male', 'Female'] as const).map(g => (
                       <label key={g} className={styles.radio}>
-                        <input type="radio" name="rc-gender" checked={gender === g} onChange={() => setGender(g)} /> {g}
+                        <input type="radio" name="rc-gender" checked={gender === g} onChange={() => setGender(g)} /> {rt(g === 'Male' ? 'rg_co_male' : 'rg_co_female')}
                       </label>
                     ))}
                   </div>
@@ -209,38 +213,38 @@ export default function RaghavCheckout({
                 </div>
 
                 <div {...field('place')}>
-                  <label className={styles.label} htmlFor="rc-place">Place of Birth<span className={styles.req}>*</span></label>
+                  <label className={styles.label} htmlFor="rc-place">{rt('rg_co_place')}<span className={styles.req}>*</span></label>
                   <LocationAutocomplete
                     id="rc-place" value={place} required
                     onChange={v => { setPlace(v); setPlacePicked(false); }}
                     onSelect={r => { setPlace(r.displayName); setPlacePicked(true); }}
-                    placeholder="Search and select place of birth"
+                    placeholder={rt('rg_co_place_ph')}
                     className={inputCls('place')}
                   />
                   {err('place')}
                 </div>
 
                 <div {...field('phone')}>
-                  <label className={styles.label} htmlFor="rc-phone">WhatsApp Number<span className={styles.req}>*</span></label>
+                  <label className={styles.label} htmlFor="rc-phone">{rt('rg_co_whatsapp')}<span className={styles.req}>*</span></label>
                   <div className={styles.phoneRow}>
-                    <select className={styles.input} value={dialIso} onChange={e => setDialIso(e.target.value)} aria-label="Country code">
+                    <select className={styles.input} value={dialIso} onChange={e => setDialIso(e.target.value)} aria-label={rt('rg_co_country_code')}>
                       {COUNTRY_CODES.map(c => <option key={c.iso2} value={c.iso2}>{flagEmoji(c.iso2)} +{c.dialCode}</option>)}
                     </select>
                     <input id="rc-phone" className={inputCls('phone')} value={phone} inputMode="tel" autoComplete="tel-national"
-                      onChange={e => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))} placeholder="WhatsApp Number" />
+                      onChange={e => setPhone(e.target.value.replace(/[^\d\s-]/g, ''))} placeholder={rt('rg_co_whatsapp')} />
                   </div>
-                  <div className={styles.hint}>Your session details will be sent to +{country.dialCode} on WhatsApp.</div>
+                  <div className={styles.hint}>{rt('rg_co_whatsapp_hint', { code: country.dialCode })}</div>
                   {err('phone')}
                 </div>
 
                 <div {...field('dob')}>
-                  <label className={styles.label} htmlFor="rc-dob">Date of Birth<span className={styles.req}>*</span></label>
+                  <label className={styles.label} htmlFor="rc-dob">{rt('rg_co_dob')}<span className={styles.req}>*</span></label>
                   <input id="rc-dob" type="date" className={inputCls('dob')} value={dob} max={new Date().toISOString().slice(0, 10)} onChange={e => setDob(e.target.value)} />
                   {err('dob')}
                 </div>
 
                 <div {...field('time')}>
-                  <label className={styles.label} htmlFor="rc-time">Time of Birth<span className={styles.req}>*</span></label>
+                  <label className={styles.label} htmlFor="rc-time">{rt('rg_co_tob')}<span className={styles.req}>*</span></label>
                   <div className={styles.timeRow}>
                     <input id="rc-time" className={inputCls('time')} value={time} disabled={timeUnknown} placeholder="HH:MM" inputMode="numeric" maxLength={5}
                       onChange={e => setTime(e.target.value.replace(/[^\d:]/g, ''))} />
@@ -251,50 +255,50 @@ export default function RaghavCheckout({
                     </div>
                   </div>
                   <label className={styles.check}>
-                    <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)} /> I don't know accurate time
+                    <input type="checkbox" checked={timeUnknown} onChange={e => setTimeUnknown(e.target.checked)} /> {rt('rg_co_tob_unknown')}
                   </label>
                   {err('time')}
                 </div>
 
                 <div className={styles.full} {...field('email')}>
-                  <label className={styles.label} htmlFor="rc-email">Email Address</label>
+                  <label className={styles.label} htmlFor="rc-email">{rt('rg_co_email')}</label>
                   <input id="rc-email" type="email" className={inputCls('email')} value={email} onChange={e => setEmail(e.target.value)} placeholder="email@example.com" autoComplete="email" />
                   {err('email')}
                 </div>
               </div>
 
               <p className={styles.terms}>
-                By clicking "Pay Now", I agree to the <button type="button" onClick={() => setPage('terms')}>Terms and Conditions.</button>
+                {rt('rg_co_terms_pre')}<button type="button" onClick={() => setPage('terms')}>{rt('rg_co_terms_link')}</button>
               </p>
             </div>
 
             <div className={styles.trust}>
-              <span><LockIcon size={16} /> Secure checkout</span>
-              <span><CheckCircleIcon size={16} /> Private &amp; confidential</span>
-              <span><ClockIcon size={16} /> Personal 1:1 session</span>
+              <span><LockIcon size={16} /> {rt('rg_co_trust_secure')}</span>
+              <span><CheckCircleIcon size={16} /> {rt('rg_co_trust_private')}</span>
+              <span><ClockIcon size={16} /> {rt('rg_co_trust_personal')}</span>
             </div>
           </div>
 
           <aside className={styles.side}>
             <div className={styles.card} style={{ padding: 'var(--space-5)' }}>
-              <div className={styles.sideTitle}>Apply Coupon</div>
+              <div className={styles.sideTitle}>{rt('rg_co_apply_coupon')}</div>
               <div className={styles.couponRow}>
-                <input className={styles.input} value={couponInput} onChange={e => setCouponInput(e.target.value)} placeholder="Enter coupon code"
-                  onKeyDown={e => { if (e.key === 'Enter') applyCoupon(couponInput); }} aria-label="Coupon code" />
-                <button className={styles.applyBtn} onClick={() => applyCoupon(couponInput)}>Apply</button>
+                <input className={styles.input} value={couponInput} onChange={e => setCouponInput(e.target.value)} placeholder={rt('rg_co_coupon_ph')}
+                  onKeyDown={e => { if (e.key === 'Enter') applyCoupon(couponInput); }} aria-label={rt('rg_co_coupon_aria')} />
+                <button className={styles.applyBtn} onClick={() => applyCoupon(couponInput)}>{rt('rg_co_apply')}</button>
               </div>
               {couponMsg && <div className={`${styles.couponMsg} ${coupon ? styles.couponOk : styles.error}`}>{couponMsg}</div>}
 
               {COUPONS.length > 0 && (
                 <>
-                  <div className={styles.sideTitle} style={{ marginTop: 'var(--space-5)' }}>Available Coupons</div>
+                  <div className={styles.sideTitle} style={{ marginTop: 'var(--space-5)' }}>{rt('rg_co_avail_coupons')}</div>
                   {COUPONS.map(c => (
                     <div key={c.code} className={styles.coupon}>
                       <div>
                         <div className={styles.couponCode}>{c.code}</div>
                         <div className={styles.couponDesc}>{c.description}</div>
                       </div>
-                      <button className={styles.applyBtn} style={{ padding: '6px 14px' }} onClick={() => applyCoupon(c.code)}>Apply</button>
+                      <button className={styles.applyBtn} style={{ padding: '6px 14px' }} onClick={() => applyCoupon(c.code)}>{rt('rg_co_apply')}</button>
                     </div>
                   ))}
                 </>
@@ -302,18 +306,18 @@ export default function RaghavCheckout({
             </div>
 
             <div className={styles.card} style={{ padding: 'var(--space-5)' }}>
-              <div className={styles.sideTitle}>Payment Summary</div>
+              <div className={styles.sideTitle}>{rt('rg_co_pay_summary')}</div>
               <div className={styles.summaryChip}>{summary.title}{summary.mode ? ` · ${summary.mode}` : ''} · {summary.duration}</div>
-              <div className={styles.sumRow}><span>Package price</span><strong>{inr(summary.price)}</strong></div>
-              {discount > 0 && <div className={styles.sumRow}><span>Coupon ({coupon?.code})</span><strong>− {inr(discount)}</strong></div>}
-              <div className={styles.total}><span>Total Payable</span><strong>{inr(total)}</strong></div>
+              <div className={styles.sumRow}><span>{rt('rg_co_pkg_price')}</span><strong>{inr(summary.price)}</strong></div>
+              {discount > 0 && <div className={styles.sumRow}><span>{rt('rg_co_coupon_line', { code: coupon?.code ?? '' })}</span><strong>− {inr(discount)}</strong></div>}
+              <div className={styles.total}><span>{rt('rg_co_total')}</span><strong>{inr(total)}</strong></div>
             </div>
           </aside>
         </div>
       </div>
 
       <div className={styles.payBar}>
-        <button className={styles.payBtn} disabled={paying} onClick={handlePay}>{paying ? 'Redirecting…' : `Pay now · ${inr(total)} →`}</button>
+        <button className={styles.payBtn} disabled={paying} onClick={handlePay}>{paying ? rt('rg_co_paying') : rt('rg_co_pay_btn', { price: inr(total) })}</button>
       </div>
     </div>
   );
