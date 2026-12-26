@@ -1,0 +1,93 @@
+/* Consultation format cards: one column on phones, two from 720px up. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5) var(--space-4);
+}
+
+.head { display: flex; align-items: center; gap: var(--space-3); }
+
+.icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--gold-primary);
+  background: var(--bg-primary);
+  color: var(--gold-primary);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--text-lg);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.description { margin: 0; font-size: var(--text-sm); line-height: 1.55; color: var(--text-secondary); }
+
+.prices { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--space-3); }
+
+.priceTile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  text-align: center;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+}
+
+.priceLabel { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* Sans with lining figures: the serif's old-style digits made prices uneven. */
+.price {
+  font-family: var(--font-sans);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--text-primary);
+}
+
+.options { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+
+.includes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.includes li { display: flex; gap: var(--space-2); font-size: var(--text-sm); line-height: 1.45; color: var(--text-secondary); }
+.includes svg { flex-shrink: 0; margin-top: 2px; color: var(--gold-primary); }
+
+.note { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+
+.card .button { width: 100%; min-height: 48px; border-radius: var(--radius-full); }
+
+@media (min-width: 720px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
+  .card { padding: var(--space-6); }
+}

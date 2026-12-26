@@ -11,8 +11,8 @@ import {
 } from '../../components/Icons/Icons';
 import type { IconProps } from '../../components/Icons/Icons';
 import pageStyles from '../PageRenderer.module.css';
-import { PillGroup, MODE_OPTIONS, DURATION_OPTIONS, PRICE_TABLE } from './RaghavPricingOptions';
-import type { Mode, Duration } from './RaghavPricingOptions';
+import ConsultationCards from './ConsultationCards';
+import type { ConsultationCard } from './ConsultationCards';
 import RaghavCheckout from './RaghavCheckout';
 import MeetingScheduler, { dayLabelOf, timeOf } from './MeetingScheduler';
 import type { MeetingSelection } from './MeetingScheduler';
@@ -148,191 +148,6 @@ const PLACEHOLDER_ASTROLOGER: UiAstrologer = {
 
 function formatSlotTime(ms: number): { day: string; time: string } {
   return { day: dayLabelOf(ms), time: timeOf(ms) };
-}
-
-// One "Consultation Call"-style pricing card — shared by the real
-// typeCards grid (Choose a Consultation, real price/duration/slot-count)
-// and the placeholder-mode grid (astro.price/callPrice/videoPrice are the
-// astrologer's advertised per-minute rate, which exists even before any
-// real ConsultationSlot does — so placeholder mode gets the same visual
-// instead of a bare text box, with no fabricated numbers).
-function PricingCard({
-  astro, type, info, durationLabel, price, footerNote, onBook, variant = 'standard', selectable = false,
-}: {
-  // Placeholder mode: shows Mode + Duration pills and
-  // prices from RaghavPricingOptions' PRICE_TABLE. Real-slot cards keep their
-  // fixed duration/price straight from the backend.
-  selectable?: boolean;
-  astro: UiAstrologer; type: MeetingType; info: { title: string; description: string; includes: string[] };
-  durationLabel: string; price: number; footerNote: string; onBook: (sel?: { mode: string; duration: string; price: number }) => void;
-  // 'photo' = the wide, image-led card (used for the one format that gets
-  // the "feature slot" in the bento layout) — big portrait up top instead
-  // of a small avatar, "Price Starting from" + "Consult Now" instead of a
-  // flat price row, matching the reference's Face-to-Face card anatomy.
-  variant?: 'standard' | 'photo';
-}) {
-  const TypeIcon = TYPE_META[type].Icon;
-  const [mode, setMode] = React.useState<Mode>('Normal');
-  const [duration, setDuration] = React.useState<Duration>('30 Min');
-  const priceRow = PRICE_TABLE[type];
-  const shownPrice = selectable && priceRow ? priceRow[mode][duration] : price;
-
-  if (variant === 'photo') {
-    return (
-      <motion.div
-        whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
-        style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column', height: '100%', padding: 0, overflow: 'hidden' }}
-      >
-        <div style={{ height: '220px', position: 'relative', flexShrink: 0, background: 'linear-gradient(135deg, var(--gold-secondary), var(--sacred-accent))' }}>
-          {astro.avatar ? (
-            <img src={astro.avatar} alt={astro.name} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-          ) : (
-            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <span style={{ fontFamily: 'var(--font-serif)', fontSize: '4rem', color: 'rgba(255,255,255,0.85)' }}>{astro.name.charAt(0)}</span>
-            </div>
-          )}
-        </div>
-        <div style={{ padding: 'var(--space-5)', display: 'flex', flexDirection: 'column', flex: 1 }}>
-          <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)', textAlign: 'center' }}>{info.title} with {astro.name}</div>
-          <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5, textAlign: 'center', marginTop: 'var(--space-2)' }}>{info.description}</p>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-5)', marginBottom: 'var(--space-2)' }}>What You Will Get:</div>
-          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
-            {info.includes.map(item => (
-              <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-                <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
-                {item}
-              </li>
-            ))}
-          </ul>
-          {selectable ? (
-            <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', marginTop: 'var(--space-4)', marginBottom: 'var(--space-3)' }}>
-              <PillGroup label="Mode" options={MODE_OPTIONS} value={mode} onChange={setMode} />
-              <PillGroup label="Duration" options={DURATION_OPTIONS} value={duration} onChange={setDuration} />
-            </div>
-          ) : (
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginTop: 'var(--space-4)', marginBottom: 'var(--space-2)' }}>Consultation Details:</div>
-          )}
-          <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
-            {!selectable && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
-                <ClockIcon size={13} /> {durationLabel}
-              </span>
-            )}
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
-              <TypeIcon size={13} /> {TYPE_META[type].label}
-            </span>
-          </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
-            <div>
-              <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>{selectable ? 'Price' : 'Price Starting From'}</div>
-              <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>₹{shownPrice.toLocaleString('en-IN')}</div>
-            </div>
-            <motion.button
-              className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
-              whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-              onClick={() => onBook(selectable ? { mode, duration, price: shownPrice } : undefined)}
-            >
-              Consult Now
-            </motion.button>
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
-
-  return (
-    <motion.div
-      whileHover={{ y: -4, boxShadow: '0 12px 28px rgba(0,0,0,0.12)' }}
-      style={{ ...card, border: '1px solid var(--border-strong)', display: 'flex', flexDirection: 'column', height: '100%' }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        <div style={{ width: '48px', height: '48px', borderRadius: '50%', overflow: 'hidden', background: 'var(--bg-primary)', border: '2px solid var(--gold-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          {astro.avatar ? <img src={astro.avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ color: 'var(--gold-primary)', fontFamily: 'var(--font-serif)' }}>{astro.name.charAt(0)}</span>}
-        </div>
-        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--gold-secondary)' }}>{info.title}</div>
-      </div>
-      <div style={{ height: '2px', background: 'var(--gold-primary)', opacity: 0.35, margin: 'var(--space-4) 0' }} />
-      <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{info.description}</p>
-      <div style={{ display: 'flex', gap: 'var(--space-6)', flexWrap: 'wrap', margin: 'var(--space-5) 0' }}>
-        {selectable && priceRow ? (
-          <>
-            <PillGroup label="Mode" options={MODE_OPTIONS} value={mode} onChange={setMode} />
-            <PillGroup label="Duration" options={DURATION_OPTIONS} value={duration} onChange={setDuration} />
-          </>
-        ) : (
-          <div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Duration:</div>
-            <span style={{ display: 'inline-block', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>{durationLabel}</span>
-          </div>
-        )}
-        <div>
-          <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Consultation Type:</div>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 600, padding: '6px 16px', borderRadius: 'var(--radius-full)', background: 'var(--gold-primary)', color: '#fff' }}>
-            <TypeIcon size={13} /> {TYPE_META[type].label}
-          </span>
-        </div>
-      </div>
-      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>Includes:</div>
-      <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', flex: 1 }}>
-        {info.includes.map(item => (
-          <li key={item} style={{ display: 'flex', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-            <CheckCircleIcon size={16} style={{ color: 'var(--gold-primary)', flexShrink: 0, marginTop: '2px' }} />
-            {item}
-          </li>
-        ))}
-      </ul>
-      <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: 'var(--space-3)' }}>{footerNote}</div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-5)', paddingTop: 'var(--space-4)', borderTop: '1px solid var(--border-subtle)' }}>
-        <div style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-base)', fontWeight: 600, color: 'var(--text-primary)' }}>Price: ₹{shownPrice.toLocaleString('en-IN')}</div>
-        <motion.button
-          className="btn btn-gold" style={{ borderRadius: 'var(--radius-full)', padding: '10px 28px' }}
-          whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}
-          onClick={() => onBook(selectable ? { mode, duration, price: shownPrice } : undefined)}
-        >
-          Book Now
-        </motion.button>
-      </div>
-    </motion.div>
-  );
-}
-
-// Lays out the 3 format cards as a bento (chat+voice stacked on the left,
-// video as a big image-led "feature" card spanning both rows on the right)
-// when all 3 are present — same 2-column + wide-photo-card asymmetry as the
-// reference page, instead of 3 identical boxes in a row. Falls back to an
-// even row when fewer than 3 formats currently have anything to show.
-function ConsultationGrid({
-  astro, cards, onBook, selectable = false,
-}: {
-  selectable?: boolean;
-  astro: UiAstrologer;
-  cards: { type: MeetingType; info: { title: string; description: string; includes: string[] }; durationLabel: string; price: number; footerNote: string }[];
-  onBook: (type: string, sel?: { mode: string; duration: string; price: number }) => void;
-}) {
-  if (cards.length === 3) {
-    const [a, b, c] = cards;
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gridTemplateRows: 'auto auto', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
-        <div style={{ gridColumn: 1, gridRow: 1 }}>
-          <PricingCard astro={astro} type={a.type} info={a.info} durationLabel={a.durationLabel} price={a.price} footerNote={a.footerNote} onBook={sel => onBook(a.type, sel)} selectable={selectable} />
-        </div>
-        <div style={{ gridColumn: 1, gridRow: 2 }}>
-          <PricingCard astro={astro} type={b.type} info={b.info} durationLabel={b.durationLabel} price={b.price} footerNote={b.footerNote} onBook={sel => onBook(b.type, sel)} selectable={selectable} />
-        </div>
-        <div style={{ gridColumn: 2, gridRow: '1 / span 2' }}>
-          <PricingCard astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={sel => onBook(c.type, sel)} variant="photo" selectable={selectable} />
-        </div>
-      </div>
-    );
-  }
-  return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 'var(--space-5)', marginTop: 'var(--space-4)' }}>
-      {cards.map(c => (
-        <PricingCard key={c.type} astro={astro} type={c.type} info={c.info} durationLabel={c.durationLabel} price={c.price} footerNote={c.footerNote} onBook={sel => onBook(c.type, sel)} selectable={selectable} />
-      ))}
-    </div>
-  );
 }
 
 function FaqItem({ q, a, open, onToggle }: { q: string; a: string; open: boolean; onToggle: () => void }) {
@@ -545,24 +360,42 @@ export default function RaghavBookingPage() {
     );
   }
 
-  // One card per format that has a rate and at least one open block — the
-  // price shown is the cheapest rate for that format (30 min if offered).
-  const openBlockCount = meetingAvail?.blocks.length ?? 0;
-  const typeCards = (['chat', 'voice', 'video', 'in_person'] as const)
-    .map(type => {
-      const rs = (meetingAvail?.rates ?? []).filter(r => r.type === type);
-      const count = type === 'in_person' ? (meetingAvail?.fullDays.length ?? 0) : openBlockCount;
-      if (rs.length === 0 || count === 0) return null;
-      const cheapest = rs.reduce((min, r) => (r.price < min.price ? r : min));
-      return { type, info: TYPE_CARD_INFO[type], cheapest, count };
-    })
-    .filter((c): c is NonNullable<typeof c> => c !== null);
   const faq = buildFaq(astro.name);
   const tags = Array.from(new Set([...astro.specialization, ...astro.category]));
   const goToAstrologersDirectory = () => {
     setPage('astrologers');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // A format with a rate is always listed, even with nothing open right now.
+  // In-person is listed even without a rate, as an enquiry.
+  const typeCards: ConsultationCard[] = (['chat', 'voice', 'video', 'in_person'] as const).flatMap(type => {
+    const rates = (meetingAvail?.rates ?? []).filter(r => r.type === type).sort((a, b) => a.durationMinutes - b.durationMinutes);
+    const inPerson = type === 'in_person';
+    if (rates.length === 0 && !inPerson) return [];
+    const open = inPerson ? (meetingAvail?.fullDays.length ?? 0) : (meetingAvail?.blocks.length ?? 0);
+    const bookable = rates.length > 0 && open > 0;
+    // The custom-time request form only takes online formats, so in-person enquiries go to Contact.
+    const enquire = inPerson && !bookable;
+    return [{
+      type,
+      Icon: TYPE_META[type].Icon,
+      info: TYPE_CARD_INFO[type],
+      prices: rates.map(r => ({
+        label: r.durationMinutes === 480 ? 'Full day (8 hrs)' : r.durationMinutes === 60 ? '1 hour' : '30 minutes',
+        price: r.price,
+      })),
+      footerNote: bookable
+        ? (inPerson ? `${open} full day${open > 1 ? 's' : ''} open` : `${open} one-hour slot${open > 1 ? 's' : ''} open`)
+        : (inPerson ? 'Dates are arranged on request' : 'No open slots right now — you can propose a time'),
+      buttonLabel: enquire ? 'Enquire Now' : 'Book Now',
+      onBook: () => {
+        if (!enquire) { openBookingWindow(type); return; }
+        setPage('contact-us');
+        window.scrollTo({ top: 0 });
+      },
+    }];
+  });
 
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-primary)' }}>
@@ -652,7 +485,7 @@ export default function RaghavBookingPage() {
         {/* Why choose */}
         <div style={{ marginTop: 'var(--space-10)', marginBottom: 'var(--space-10)' }}>
           <h3 className={pageStyles.contentSectionTitle}>Why Book Through This Page</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))', gap: 'var(--space-4)', marginTop: 'var(--space-4)' }}>
             {WHY_CHOOSE.map(w => (
               <motion.div key={w.title} whileHover={{ y: -3 }} style={{ ...card, display: 'flex', gap: 'var(--space-4)' }}>
                 <w.Icon size={28} style={{ color: 'var(--gold-primary)', flexShrink: 0 }} />
@@ -763,40 +596,26 @@ export default function RaghavBookingPage() {
         >
           <h3 className={pageStyles.contentSectionTitle}>Choose a Consultation</h3>
           {isPlaceholder ? (
-            <ConsultationGrid
-              astro={astro}
+            <ConsultationCards
               cards={(['chat', 'voice', 'video'] as const).map(type => ({
                 type,
+                Icon: TYPE_META[type].Icon,
                 info: TYPE_CARD_INFO[type],
-                durationLabel: '30 Min',
-                price: type === 'chat' ? astro.price : type === 'voice' ? astro.callPrice : astro.videoPrice,
+                prices: [],
+                selectable: true,
                 footerNote: "Opens once this astrologer's account is set up",
+                buttonLabel: 'Book Now',
+                onBook: sel => {
+                  if (!sel) return;
+                  setCheckout({ title: TYPE_CARD_INFO[type].title, ...sel });
+                  window.scrollTo({ top: 0 });
+                },
               }))}
-              onBook={(type, sel) => {
-                if (!sel) { openBookingWindow(type); return; }
-                setCheckout({ title: TYPE_CARD_INFO[type].title, ...sel });
-                window.scrollTo({ top: 0 });
-              }}
-              selectable
             />
           ) : meetingAvail === null ? (
             <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>Loading available slots…</p>
-          ) : typeCards.length === 0 ? (
-            <p className={pageStyles.contentText} style={{ marginTop: 'var(--space-4)' }}>No open slots right now — check back soon.</p>
           ) : (
-            <ConsultationGrid
-              astro={astro}
-              cards={typeCards.map(({ type, info, cheapest, count }) => ({
-                type,
-                info,
-                durationLabel: cheapest.durationMinutes === 480 ? 'Full Day (8 Hrs)' : cheapest.durationMinutes === 60 ? '1 Hour' : '30 Min',
-                price: cheapest.price,
-                footerNote: type === 'in_person'
-                  ? `${count} full day${count > 1 ? 's' : ''} open · 8 working hours`
-                  : `${count} one-hour slot${count > 1 ? 's' : ''} open · book 30 min or 1 hour`,
-              }))}
-              onBook={type => openBookingWindow(type)}
-            />
+            <ConsultationCards cards={typeCards} />
           )}
         </motion.div>
 
@@ -877,7 +696,7 @@ export default function RaghavBookingPage() {
         {bookingWindowOpen && (
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-4)' }}
+            style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.7)', zIndex: 1100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 'var(--space-4)' }}
             onClick={() => setBookingWindowOpen(false)}
           >
             <motion.div
@@ -886,7 +705,7 @@ export default function RaghavBookingPage() {
               onClick={e => e.stopPropagation()}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-2)' }}>
-                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-xl)', color: 'var(--text-primary)' }}>Book a Session with {astro.name}</h3>
+                <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: 'var(--text-lg)', lineHeight: 1.3, color: 'var(--text-primary)' }}>Book a Session with {astro.name}</h3>
                 <button onClick={() => setBookingWindowOpen(false)} style={{ background: 'none', border: 'none', fontSize: 'var(--text-lg)', color: 'var(--text-muted)', cursor: 'pointer' }}>✕</button>
               </div>
               {requestMode ? (

@@ -122,7 +122,7 @@
 .sumRow strong { color: var(--text-primary); }
 .total { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border-subtle); margin-top: var(--space-2); padding-top: var(--space-3); }
 .total span { font-weight: 700; color: var(--text-primary); }
-.total strong { font-family: var(--font-serif); font-size: var(--text-xl); color: var(--text-primary); }
+.total strong { font-family: var(--font-sans); font-variant-numeric: lining-nums; font-size: var(--text-xl); color: var(--text-primary); }
 
 .notice {
   background: rgba(214, 69, 69, 0.08); border: 1px solid rgba(214, 69, 69, 0.35);
