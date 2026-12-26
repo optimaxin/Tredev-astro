@@ -95,16 +95,17 @@ export interface DailyShlok {
   textHi: string;
 }
 
-// Cover artwork that ships with the site. Used when a report has no cover of its own
-// in the database, so a new site build shows the right cover even before the data catches up.
-const DEFAULT_COVERS: Record<string, string> = {
-  Career: '/images/career-report-cover.png',
-  Love: '/images/love-report-cover.png',
-};
+// Cover artwork that ships with the site. These reports always use it, whatever cover
+// value (or broken upload) the database happens to hold for them.
+const BUNDLED_COVERS: { match: (r: AstrologyReport) => boolean; src: string }[] = [
+  { match: r => r.category.trim().toLowerCase() === 'career' || /^career intelligence/i.test(r.title.trim()), src: '/images/career-report-cover.png' },
+  { match: r => r.category.trim().toLowerCase() === 'love' || /^love\s*(&|and)\s*relationships/i.test(r.title.trim()), src: '/images/love-report-cover.png' },
+];
 
 const withCoverUrl = (r: AstrologyReport): AstrologyReport => {
+  const bundled = BUNDLED_COVERS.find(c => c.match(r));
+  if (bundled) return { ...r, coverImage: bundled.src };
   if (r.coverImage && r.coverImage.startsWith('/api/')) return { ...r, coverImage: `${API_URL}${r.coverImage}` };
-  if (!r.coverImage && DEFAULT_COVERS[r.category]) return { ...r, coverImage: DEFAULT_COVERS[r.category] };
   return r;
 };
 
