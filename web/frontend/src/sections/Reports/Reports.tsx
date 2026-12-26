@@ -162,7 +162,7 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
           {(featured ? REPORTS.slice(0, 4) : REPORTS).map((report, i) => (
             <motion.div
               key={report.id}
-              className={`${styles.reportCard} ${hovered === report.id ? styles.cardHovered : ''} ${report.popular ? styles.cardPopular : ''}`}
+              className={`${styles.reportCard} ${hovered === report.id ? styles.cardHovered : ''} ${report.popular ? styles.cardPopular : ''} ${report.coverImage ? styles.cardArt : ''}`}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
@@ -179,9 +179,9 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
               style={{
                 '--card-color': report.coverColor || report.color,
                 cursor: 'pointer',
+                // Passed as a variable so .cardArt can apply it over the card's own !important backgrounds.
                 ...(report.coverImage ? {
-                  backgroundImage: `linear-gradient(rgba(17,23,44,0.72), rgba(17,23,44,0.72)), url(${report.coverImage})`,
-                  backgroundSize: 'cover', backgroundPosition: 'center',
+                  '--cover-layer': `linear-gradient(rgba(17,23,44,0.72), rgba(17,23,44,0.72)), url(${report.coverImage})`,
                 } : report.coverPattern && report.coverPattern !== 'none' ? {
                   backgroundImage: COVER_PATTERNS[report.coverPattern],
                 } : {}),
