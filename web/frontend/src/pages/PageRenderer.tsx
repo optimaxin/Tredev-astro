@@ -1617,7 +1617,22 @@ function ReportDetailPage({ id }: { id: any }) {
           </div>
 
           {/* Details & Pricing */}
-          <div className={styles.horoscopeDetailsCard} style={{ background: '#fff', borderColor: 'rgba(154,107,47,0.15)' }}>
+          <div
+            className={styles.horoscopeDetailsCard}
+            style={{
+              // Love reports get a soft, translucent heart-wreath backdrop (white wash keeps the text readable).
+              background: report.category === 'Love'
+                ? 'linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.78)), url(/images/love-report-bg.png) center / cover no-repeat'
+                : '#fff',
+              borderColor: 'rgba(154,107,47,0.15)',
+              // Darker text on the patterned Love backdrop so it stays easy to read.
+              ...(report.category === 'Love' ? {
+                '--color-text-dark': '#1c130e',
+                '--color-text-dark-2': '#2e221b',
+                '--color-gold-dark': '#6b4310',
+              } : {}),
+            } as React.CSSProperties}
+          >
             <h1 className={styles.pageTitle} style={{ color: 'var(--color-text-dark)', fontSize: '2.5rem', marginBottom: '8px' }}>
               {report.title}
             </h1>
