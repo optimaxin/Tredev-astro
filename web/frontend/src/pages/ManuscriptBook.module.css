@@ -41,7 +41,9 @@
 
 .coverFront {
   border: 0; margin: 0; cursor: pointer;
-  background: var(--cover-bg, var(--surface-elevated));
+  /* Solid backing: a cover image with transparent areas must not show the pages beneath it. */
+  background-color: var(--surface-elevated, #14192b);
+  background-image: var(--cover-bg, none);
   background-size: 100% 100%;
   background-position: center;
   display: flex; flex-direction: column; justify-content: space-between;
