@@ -1586,25 +1586,30 @@ function ReportDetailPage({ id }: { id: any }) {
           {/* Cover Display */}
           <div className={styles.bookDisplayColumn}>
             <div
-              className={`${styles.manuscriptViewer} ${flipped ? styles.manuscriptFlip : ''}`}
+              className={`${styles.manuscriptViewer} ${report.coverImage ? styles.manuscriptArt : ''} ${flipped ? styles.manuscriptFlip : ''}`}
               onClick={() => { setFlipped(true); setTimeout(() => setFlipped(false), 500); }}
               style={{
                 '--cover-color': report.coverColor || undefined,
                 ...(report.coverImage ? {
-                  '--cover-bg': `linear-gradient(rgba(245,240,231,0.35), rgba(245,240,231,0.35)), url(${report.coverImage})`,
+                  '--cover-bg': `url(${report.coverImage})`,
                 } : report.coverPattern && COVER_PATTERNS[report.coverPattern] ? {
                   '--cover-bg': COVER_PATTERNS[report.coverPattern],
                 } : {}),
               } as React.CSSProperties}
             >
               <div className={styles.manuscriptSpine} />
-              <div className={styles.manuscriptBorder} />
-              <h2 className={styles.manuscriptTitle}>{report.title}</h2>
-              <img src="/logo.png" alt="" className={styles.manuscriptLogoImg} />
-              <div className={styles.manuscriptBottom}>
-                <span className={styles.manuscriptLogo}>✦</span>
-                <div className={styles.manuscriptSeal}>TREDEVAASTRO GRANTH</div>
-              </div>
+              {!report.coverImage && <div className={styles.manuscriptBorder} />}
+              {report.coverImage ? (
+                // A cover image is full artwork with its own title and branding.
+                <span role="img" aria-label={`${report.title} cover`} />
+              ) : (<>
+                <h2 className={styles.manuscriptTitle}>{report.title}</h2>
+                <img src="/logo.png" alt="" className={styles.manuscriptLogoImg} />
+                <div className={styles.manuscriptBottom}>
+                  <span className={styles.manuscriptLogo}>✦</span>
+                  <div className={styles.manuscriptSeal}>TREDEVAASTRO GRANTH</div>
+                </div>
+              </>)}
             </div>
             <p className={styles.reviewText} style={{ color: 'var(--color-text-dark-2)', marginTop: '24px' }}>
               ✦ Traditional Book Preview (Open Manuscript View) ✦

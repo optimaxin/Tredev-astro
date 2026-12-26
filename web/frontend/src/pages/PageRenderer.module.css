@@ -759,6 +759,35 @@
   cursor: pointer;
 }
 
+.manuscriptViewer.manuscriptArt {
+  aspect-ratio: 595 / 841;
+  border: 0;
+  padding: 0;
+  background-size: 100% 100%;
+  border-radius: 2px 8px 8px 2px;
+  box-shadow: -15px 15px 40px rgba(0,0,0,0.5);
+}
+/* Spine sits beside the cover (not over it), exactly as tall as the cover. */
+.manuscriptArt .manuscriptSpine {
+  left: -10px;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, #2a0f14, #4a1a22 60%, #3a141b);
+  box-shadow: none;
+}
+
+/* Hinge/crease shading near the spine, like a real hardback cover. */
+.manuscriptViewer.manuscriptArt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,0.25) 0, rgba(0,0,0,0) 8%);
+}
+
 .manuscriptLogoImg {
   width: 88px;
   height: 88px;
