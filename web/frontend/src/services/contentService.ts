@@ -95,8 +95,18 @@ export interface DailyShlok {
   textHi: string;
 }
 
-const withCoverUrl = (r: AstrologyReport): AstrologyReport =>
-  r.coverImage && r.coverImage.startsWith('/api/') ? { ...r, coverImage: `${API_URL}${r.coverImage}` } : r;
+// Cover artwork that ships with the site. Used when a report has no cover of its own
+// in the database, so a new site build shows the right cover even before the data catches up.
+const DEFAULT_COVERS: Record<string, string> = {
+  Career: '/images/career-report-cover.png',
+  Love: '/images/love-report-cover.png',
+};
+
+const withCoverUrl = (r: AstrologyReport): AstrologyReport => {
+  if (r.coverImage && r.coverImage.startsWith('/api/')) return { ...r, coverImage: `${API_URL}${r.coverImage}` };
+  if (!r.coverImage && DEFAULT_COVERS[r.category]) return { ...r, coverImage: DEFAULT_COVERS[r.category] };
+  return r;
+};
 
 export const contentService = {
   getDailyShlok: (date: string) => request<DailyShlok | null>(`/api/daily-shlok?date=${encodeURIComponent(date)}`),
