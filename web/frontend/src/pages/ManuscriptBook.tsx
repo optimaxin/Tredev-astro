@@ -13,9 +13,14 @@ const CHAPTERS: Record<string, string[]> = {
 };
 const GENERIC = ['Your birth chart', 'Key planetary placements', 'Dasha periods', 'Gochara transits', 'Strengths & challenges', 'Remedies & guidance', 'Summary & next steps'];
 
-// Designed full-page artwork for the inside pages, per report category. Categories
-// without artwork fall back to the generated text pages below.
+// Designed full-page artwork for the inside pages, keyed by report title or, failing that,
+// category. Reports without artwork fall back to the generated text pages below.
 const PAGE_IMAGES: Record<string, { src: string; alt: string }[]> = {
+  'Premium Kundli': [
+    { src: '/images/kundli-report-pages/1-cosmic-blueprint.png', alt: 'Sample page: Your Cosmic Blueprint' },
+    { src: '/images/kundli-report-pages/2-disclaimer.png', alt: 'Sample page: Disclaimer' },
+    { src: '/images/kundli-report-pages/3-astrologer-message.png', alt: 'Sample page: A message from the astrologer' },
+  ],
   Love: [
     { src: '/images/love-report-pages/2-love-blueprint.png', alt: 'Sample page: Your Love Blueprint' },
     { src: '/images/love-report-pages/1-shiva-parvati.png', alt: 'Shiva and Parvati in meditation' },
@@ -46,7 +51,7 @@ export default function ManuscriptBook({ report }: { report: AstrologyReport }) 
     ...(hasArt ? { '--cover-bg': `url(${report.coverImage})` } : {}),
   } as CSSProperties;
 
-  const art = PAGE_IMAGES[report.category];
+  const art = PAGE_IMAGES[report.title] ?? PAGE_IMAGES[report.category];
   const pages = art ? art.map(a => <img key={a.src} src={a.src} alt={a.alt} className={styles.pageImg} draggable={false} />) : [
     <>
       <p className={styles.pageKicker}>Contents</p>

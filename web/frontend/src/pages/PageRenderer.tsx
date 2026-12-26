@@ -99,7 +99,11 @@ import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/pay
 const REPORT_CARD_BG: Record<string, { img: string; wash: number }> = {
   Love: { img: '/images/love-report-bg.png', wash: 0.78 },
   Career: { img: '/images/career-report-bg.png', wash: 0.6 },
+  // Keyed by title: other 'General' reports should keep the plain card.
+  'Premium Kundli': { img: '/images/kundli-report-bg.png', wash: 0.55 },
 };
+
+const reportCardBg = (r: { title: string; category: string }) => REPORT_CARD_BG[r.title] ?? REPORT_CARD_BG[r.category];
 
 
 export default function PageRenderer() {
@@ -1599,12 +1603,12 @@ function ReportDetailPage({ id }: { id: any }) {
             className={styles.horoscopeDetailsCard}
             style={{
               // Reports with a themed backdrop get it behind a white wash, which keeps the text readable.
-              background: REPORT_CARD_BG[report.category]
-                ? `linear-gradient(rgba(255,255,255,${REPORT_CARD_BG[report.category].wash}), rgba(255,255,255,${REPORT_CARD_BG[report.category].wash})), url(${REPORT_CARD_BG[report.category].img}) center / cover no-repeat`
+              background: reportCardBg(report)
+                ? `linear-gradient(rgba(255,255,255,${reportCardBg(report)!.wash}), rgba(255,255,255,${reportCardBg(report)!.wash})), url(${reportCardBg(report)!.img}) center / cover no-repeat`
                 : '#fff',
               borderColor: 'rgba(154,107,47,0.15)',
               // Darker text on a patterned backdrop so it stays easy to read.
-              ...(REPORT_CARD_BG[report.category] ? {
+              ...(reportCardBg(report) ? {
                 '--color-text-dark': '#0f0907',
                 '--color-text-dark-2': '#1a110c',
                 '--color-gold-dark': '#5a360a',
