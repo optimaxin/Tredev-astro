@@ -174,6 +174,28 @@
   border-color: rgba(184, 138, 59, 0.25);
 }
 
+/* "Our Celebrity Astrologer" tag — straddles the card's top border (half
+   above, half below) so it never covers the astrologer's name, which sits
+   at the top-right of the card content. */
+.featuredBadge {
+  position: absolute;
+  top: 0;
+  right: var(--space-5);
+  transform: translateY(-50%);
+  z-index: 1;
+  background: linear-gradient(135deg, var(--gold-primary, #c7a15a), #8a6a22);
+  color: #1c0f0c;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 999px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+}
+
 /* Avatar */
 .avatarWrap {
   position: relative;

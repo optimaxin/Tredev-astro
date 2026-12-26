@@ -24,6 +24,18 @@ const RASHIS = [
   { name: 'Meena', eng: 'Pisces' },
 ];
 
+// Real-photo icons used in the focus line instead of the generic planet icon.
+// The moon is cropped to a circle; Uranus keeps its rings (transparent cutout).
+const PHOTO_ICONS: Record<string, { src: string; size: number }> = {
+  moon: { src: '/images/planets/moon-photo.webp', size: 28 },
+  uranus: { src: '/images/planets/uranus-photo.webp', size: 34 },
+  mars: { src: '/images/planets/mars-photo.webp', size: 28 },
+  venus: { src: '/images/planets/venus-photo.webp', size: 28 },
+  mercury: { src: '/images/planets/mercury-photo.webp', size: 28 },
+  sun: { src: '/images/planets/sun-photo.webp', size: 32 },
+  pluto: { src: '/images/planets/pluto-photo.webp', size: 28 },
+};
+
 // Homepage teaser for the full Horoscope page (see
 // pages/calculators/CalculatorPages.tsx's HoroscopePage) — a compact rashi
 // picker plus the same "Today's Focus" line (1st-house transit) that page
@@ -118,7 +130,17 @@ export default function Horoscope() {
             )}
             {data && focusPlanet && (
               <p className={styles.focusLine}>
-                <PlanetIcon id={focusPlanet.id} size={24} />
+                {PHOTO_ICONS[focusPlanet.id] ? (
+                  <img
+                    src={PHOTO_ICONS[focusPlanet.id].src}
+                    alt={PLANET_META[focusPlanet.id]?.name}
+                    width={PHOTO_ICONS[focusPlanet.id].size}
+                    height={PHOTO_ICONS[focusPlanet.id].size}
+                    style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0 }}
+                  />
+                ) : (
+                  <PlanetIcon id={focusPlanet.id} size={24} />
+                )}
                 <span>
                   <strong className={styles.focusRashi}>
                     {isHindi ? HINDI_RASHI[current.eng] || current.name : current.name} ({current.eng}):

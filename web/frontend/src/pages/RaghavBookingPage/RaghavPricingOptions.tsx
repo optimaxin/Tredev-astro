@@ -18,8 +18,8 @@ export const PRICE_TABLE: Partial<Record<'chat' | 'voice' | 'video' | 'in_person
 
 // The "Mode: Normal | Urgent" / "Duration: 30 Min | 1 Hour" pill toggles.
 export function PillGroup<T extends string>({
-  label, options, value, onChange,
-}: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void }) {
+  label, options, value, onChange, display,
+}: { label: string; options: readonly T[]; value: T; onChange: (v: T) => void; display?: (v: T) => string }) {
   return (
     <div>
       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', marginBottom: 'var(--space-2)' }}>{label}:</div>
@@ -34,7 +34,7 @@ export function PillGroup<T extends string>({
                 background: active ? 'var(--gold-primary)' : 'transparent', color: active ? '#fff' : 'var(--text-secondary)',
               }}
             >
-              {o}
+              {display ? display(o) : o}
             </button>
           );
         })}

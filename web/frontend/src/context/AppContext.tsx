@@ -7,6 +7,7 @@ import { paymentService } from '../services/paymentService';
 import type { PaymentStatusResult } from '../services/paymentService';
 import { contentService } from '../services/contentService';
 import { pathFor, resolvePath } from '../seo/routes';
+import { RAGHAV_TRANSLATIONS } from '../data/raghavI18n';
 
 export interface BirthProfile {
   name: string;
@@ -3500,6 +3501,13 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     prod_6_benefit: 'గ్రహ దోషాల నివారణ మరియు మనశ్శాంతి',
   }
 };
+
+// Raghav booking-flow strings live in their own files (src/data/raghavI18n)
+// and are folded in here so t() finds them like any other key.
+for (const [lang, pack] of Object.entries(RAGHAV_TRANSLATIONS)) {
+  Object.assign(TRANSLATIONS[lang] ??= {}, pack);
+}
+
 const defaultProfile: BirthProfile = {
   name: 'Sparsh',
   dob: '1990-11-08',
