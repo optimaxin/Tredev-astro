@@ -33,6 +33,8 @@ export default function ManuscriptBook({ report }: { report: AstrologyReport }) 
   // t = how many leaves (cover first, then each page) have been turned over to the left.
   const [t, setT] = useState(0);
   const [scale, setScale] = useState(1);
+  // Each cover image keeps its own proportions, so the book matches it instead of stretching it.
+  const [ratio, setRatio] = useState(595 / 841);
   const wrapRef = useRef<HTMLDivElement>(null);
   const bookRef = useRef<HTMLDivElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -96,6 +98,12 @@ export default function ManuscriptBook({ report }: { report: AstrologyReport }) 
     if (wrapRef.current) ro.observe(wrapRef.current);
     return () => ro.disconnect();
   }, []);
+  useEffect(() => {
+    if (!report.coverImage) return;
+    const img = new Image();
+    img.onload = () => { if (img.naturalWidth && img.naturalHeight) setRatio(img.naturalWidth / img.naturalHeight); };
+    img.src = report.coverImage;
+  }, [report.coverImage]);
   useEffect(() => () => window.clearInterval(timer.current), []);
 
   const stop = () => window.clearInterval(timer.current);
@@ -113,7 +121,7 @@ export default function ManuscriptBook({ report }: { report: AstrologyReport }) 
 
   const bookStyle = {
     ...cssVars,
-    aspectRatio: hasArt ? '595 / 841' : '3 / 4',
+    aspectRatio: hasArt ? String(ratio) : '3 / 4',
     '--s': open ? scale : 1,
   } as CSSProperties;
 

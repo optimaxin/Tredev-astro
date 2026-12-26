@@ -180,7 +180,7 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
                 '--card-color': report.coverColor || report.color,
                 cursor: 'pointer',
                 ...(report.coverImage ? {
-                  backgroundImage: `linear-gradient(rgba(17,23,44,0.55), rgba(17,23,44,0.55)), url(${report.coverImage})`,
+                  backgroundImage: `linear-gradient(rgba(17,23,44,0.72), rgba(17,23,44,0.72)), url(${report.coverImage})`,
                   backgroundSize: 'cover', backgroundPosition: 'center',
                 } : report.coverPattern && report.coverPattern !== 'none' ? {
                   backgroundImage: COVER_PATTERNS[report.coverPattern],

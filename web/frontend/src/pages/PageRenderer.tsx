@@ -96,6 +96,12 @@ import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
 import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
 
+const REPORT_CARD_BG: Record<string, { img: string; wash: number }> = {
+  Love: { img: '/images/love-report-bg.png', wash: 0.78 },
+  Career: { img: '/images/career-report-bg.png', wash: 0.6 },
+};
+
+
 export default function PageRenderer() {
   return (
     <Suspense fallback={<BrandLoader variant="page" />}>
@@ -1592,16 +1598,18 @@ function ReportDetailPage({ id }: { id: any }) {
           <div
             className={styles.horoscopeDetailsCard}
             style={{
-              // Love reports get a soft, translucent heart-wreath backdrop (white wash keeps the text readable).
-              background: report.category === 'Love'
-                ? 'linear-gradient(rgba(255,255,255,0.78), rgba(255,255,255,0.78)), url(/images/love-report-bg.png) center / cover no-repeat'
+              // Reports with a themed backdrop get it behind a white wash, which keeps the text readable.
+              background: REPORT_CARD_BG[report.category]
+                ? `linear-gradient(rgba(255,255,255,${REPORT_CARD_BG[report.category].wash}), rgba(255,255,255,${REPORT_CARD_BG[report.category].wash})), url(${REPORT_CARD_BG[report.category].img}) center / cover no-repeat`
                 : '#fff',
               borderColor: 'rgba(154,107,47,0.15)',
-              // Darker text on the patterned Love backdrop so it stays easy to read.
-              ...(report.category === 'Love' ? {
-                '--color-text-dark': '#1c130e',
-                '--color-text-dark-2': '#2e221b',
-                '--color-gold-dark': '#6b4310',
+              // Darker text on a patterned backdrop so it stays easy to read.
+              ...(REPORT_CARD_BG[report.category] ? {
+                '--color-text-dark': '#0f0907',
+                '--color-text-dark-2': '#1a110c',
+                '--color-gold-dark': '#5a360a',
+                // A soft light halo keeps small text crisp where the photo is busy.
+                textShadow: '0 0 8px rgba(255,255,255,0.85), 0 0 2px rgba(255,255,255,0.9)',
               } : {}),
             } as React.CSSProperties}
           >
