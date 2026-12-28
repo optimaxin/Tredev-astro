@@ -12,6 +12,7 @@ import { authService, ApiRequestError } from '../services/authService';
 import PasswordInput from '../components/PasswordInput/PasswordInput';
 import { useSeoOverride } from '../seo/useSeo';
 import BrandLoader from '../components/BrandLoader/BrandLoader';
+import ManuscriptBook from './ManuscriptBook';
 import styles from './PageRenderer.module.css';
 
 // Import landing sections
@@ -94,6 +95,16 @@ import RechargeWalletModal from '../components/RechargeWalletModal/RechargeWalle
 import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
 import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
+
+const REPORT_CARD_BG: Record<string, { img: string; wash: number }> = {
+  Love: { img: '/images/love-report-bg.png', wash: 0.78 },
+  Career: { img: '/images/career-report-bg.png', wash: 0.6 },
+  // Keyed by title: other 'General' reports should keep the plain card.
+  'Premium Kundli': { img: '/images/kundli-report-bg.png', wash: 0.55 },
+};
+
+const reportCardBg = (r: { title: string; category: string }) => REPORT_CARD_BG[r.title] ?? REPORT_CARD_BG[r.category];
+
 
 export default function PageRenderer() {
   return (
@@ -1508,7 +1519,6 @@ function ReportDetailPage({ id }: { id: any }) {
   const [editingEmail, setEditingEmail] = useState(false);
   // One-shot flip animation on clicking the cover (see .manuscriptFlip) —
   // toggled via class rather than :active so it's visible on touch too.
-  const [flipped, setFlipped] = useState(false);
 
   useEffect(() => {
     contentService.getReport(Number(id)).then(setReport).catch(() => setReport(null));
@@ -1585,34 +1595,28 @@ function ReportDetailPage({ id }: { id: any }) {
         <div className={styles.reportDetailLayout}>
           {/* Cover Display */}
           <div className={styles.bookDisplayColumn}>
-            <div
-              className={`${styles.manuscriptViewer} ${flipped ? styles.manuscriptFlip : ''}`}
-              onClick={() => { setFlipped(true); setTimeout(() => setFlipped(false), 500); }}
-              style={{
-                '--cover-color': report.coverColor || undefined,
-                ...(report.coverImage ? {
-                  '--cover-bg': `linear-gradient(rgba(245,240,231,0.35), rgba(245,240,231,0.35)), url(${report.coverImage})`,
-                } : report.coverPattern && COVER_PATTERNS[report.coverPattern] ? {
-                  '--cover-bg': COVER_PATTERNS[report.coverPattern],
-                } : {}),
-              } as React.CSSProperties}
-            >
-              <div className={styles.manuscriptSpine} />
-              <div className={styles.manuscriptBorder} />
-              <h2 className={styles.manuscriptTitle}>{report.title}</h2>
-              <img src="/logo.png" alt="" className={styles.manuscriptLogoImg} />
-              <div className={styles.manuscriptBottom}>
-                <span className={styles.manuscriptLogo}>✦</span>
-                <div className={styles.manuscriptSeal}>TREDEVAASTRO GRANTH</div>
-              </div>
-            </div>
-            <p className={styles.reviewText} style={{ color: 'var(--color-text-dark-2)', marginTop: '24px' }}>
-              ✦ Traditional Book Preview (Open Manuscript View) ✦
-            </p>
+            <ManuscriptBook report={report} />
           </div>
 
           {/* Details & Pricing */}
-          <div className={styles.horoscopeDetailsCard} style={{ background: '#fff', borderColor: 'rgba(154,107,47,0.15)' }}>
+          <div
+            className={styles.horoscopeDetailsCard}
+            style={{
+              // Reports with a themed backdrop get it behind a white wash, which keeps the text readable.
+              background: reportCardBg(report)
+                ? `linear-gradient(rgba(255,255,255,${reportCardBg(report)!.wash}), rgba(255,255,255,${reportCardBg(report)!.wash})), url(${reportCardBg(report)!.img}) center / cover no-repeat`
+                : '#fff',
+              borderColor: 'rgba(154,107,47,0.15)',
+              // Darker text on a patterned backdrop so it stays easy to read.
+              ...(reportCardBg(report) ? {
+                '--color-text-dark': '#0f0907',
+                '--color-text-dark-2': '#1a110c',
+                '--color-gold-dark': '#5a360a',
+                // A soft light halo keeps small text crisp where the photo is busy.
+                textShadow: '0 0 8px rgba(255,255,255,0.85), 0 0 2px rgba(255,255,255,0.9)',
+              } : {}),
+            } as React.CSSProperties}
+          >
             <h1 className={styles.pageTitle} style={{ color: 'var(--color-text-dark)', fontSize: '2.5rem', marginBottom: '8px' }}>
               {report.title}
             </h1>

@@ -606,3 +606,11 @@ html[lang='hi'] .bundlePopularLabel, html[lang='mr'] .bundlePopularLabel { font-
 @media (max-width: 640px) {
   .premiumBanner { padding: var(--space-6); }
 }
+
+/* A report with cover artwork shows it in the dark theme, including "popular" and hovered
+   cards, whose own background shorthand would otherwise erase it. */
+:global(:root:not([data-theme='light'])) .reportCard.cardArt {
+  background-image: var(--cover-layer) !important;
+  background-size: cover !important;
+  background-position: center !important;
+}

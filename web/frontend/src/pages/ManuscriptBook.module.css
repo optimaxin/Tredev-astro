@@ -1,0 +1,136 @@
+/* Interactive report "book": click the cover to open it and page through a few sample pages. */
+.wrap { display: flex; flex-direction: column; align-items: center; width: 100%; }
+
+.book {
+  position: relative;
+  width: 100%;
+  max-width: 320px;
+  --s: 1;
+  transform: perspective(1500px) rotateY(-18deg) rotateX(4deg);
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(.45, .05, .25, 1);
+  border-radius: 2px 8px 8px 2px;
+}
+.book:not(.open):hover { transform: perspective(1500px) rotateY(-8deg) rotateX(1deg) translateY(-8px); }
+/* Open: the spine moves to the middle so the turned pages have room on the left. */
+.open { transform: perspective(1500px) translateX(calc(var(--s) * 50%)) scale(var(--s)) rotateY(0deg) rotateX(0deg); }
+.open .spine { opacity: 0; }
+
+.spine {
+  position: absolute; left: -10px; top: 0; bottom: 0; width: 10px;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(90deg, #2a0f14, #4a1a22 60%, #3a141b);
+  pointer-events: none;
+}
+
+/* Every leaf (cover, then each page) is hinged on the spine and turns to the left. */
+.leaf {
+  position: absolute; inset: 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(.45, .05, .25, 1);
+}
+.face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 2px 8px 8px 2px;
+  overflow: hidden;
+}
+.faceBack { transform: rotateY(180deg); }
+
+.coverFront {
+  border: 0; margin: 0; cursor: pointer;
+  /* Solid backing: a cover image with transparent areas must not show the pages beneath it. */
+  background-color: var(--surface-elevated, #14192b);
+  background-image: var(--cover-bg, none);
+  background-size: 100% 100%;
+  background-position: center;
+  display: flex; flex-direction: column; justify-content: space-between;
+  padding: var(--space-8) var(--space-6);
+}
+.coverFrontPlain { border: 8px solid var(--border-strong); }
+.coverFrontArt { padding: 0; }
+/* Soft hinge shading near the spine, blended into the cover colour. */
+.coverFront::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,0.25) 0, rgba(0,0,0,0) 8%);
+}
+/* Inside of the cover, and the unprinted reverse of each page. Their spine edge is on the right. */
+.endpaper {
+  border-radius: 8px 2px 2px 8px;
+  background: linear-gradient(270deg, rgba(0,0,0,0.3) 0, rgba(0,0,0,0) 10%), linear-gradient(120deg, #3a141b, #5a2530);
+  box-shadow: inset 0 0 0 6px rgba(214,170,90,0.35);
+}
+.blankPage {
+  border-radius: 8px 2px 2px 8px;
+  background: linear-gradient(270deg, #e3d7bf 0, #fbf6ea 9%, #f6efde 100%);
+}
+.backCover {
+  position: absolute; inset: 0; border-radius: 2px 8px 8px 2px;
+  background: linear-gradient(120deg, #3a141b, #5a2530);
+}
+
+/* Inner pages */
+.page {
+  background: linear-gradient(90deg, #e9dfcb 0, #fbf6ea 6%, #fbf6ea 100%);
+  color: #2b1f17;
+  border-radius: 2px 8px 8px 2px;
+  padding: 22px 18px 18px 26px;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  font-size: 12px; line-height: 1.5;
+}
+
+.pageKicker { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #8a6420; margin: 0 0 4px; }
+.pageTitle { font-family: var(--font-serif); font-size: 1.15rem; font-weight: 500; margin: 0 0 10px; color: #2b1f17; }
+.toc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.toc li { display: flex; align-items: baseline; gap: 6px; }
+.toc .dots { flex: 1; border-bottom: 1px dotted rgba(43,31,23,0.35); transform: translateY(-3px); }
+.toc .num { color: #8a6420; font-variant-numeric: tabular-nums; }
+.pageFoot { margin-top: auto; font-size: 9px; color: #8a6420; text-align: center; letter-spacing: 0.08em; }
+
+.lines { display: flex; flex-direction: column; gap: 7px; margin: 8px 0; }
+.line { height: 7px; border-radius: 4px; background: rgba(43,31,23,0.22); filter: blur(1.6px); }
+.lockNote { margin-top: 10px; padding: 8px 10px; border: 1px dashed rgba(138,100,32,0.6); border-radius: 6px; background: rgba(138,100,32,0.08); font-size: 11px; }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.fact { background: rgba(138,100,32,0.1); border-radius: 6px; padding: 8px; text-align: center; }
+.fact strong { display: block; font-family: var(--font-serif); font-size: 1.3rem; color: #6b4310; }
+.tick { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.tick li::before { content: '✦ '; color: #8a6420; }
+
+.controls { display: flex; align-items: center; gap: 12px; margin-top: 22px; min-height: 32px; }
+.ctl {
+  background: transparent; border: 1px solid rgba(154,107,47,0.55); color: var(--color-gold-dark, #8a6420);
+  border-radius: 999px; padding: 5px 14px; font-size: 12px; cursor: pointer;
+}
+.ctl:disabled { opacity: 0.35; cursor: default; }
+.dots2 { display: flex; gap: 6px; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(154,107,47,0.3); }
+.dotOn { background: #9a6b2f; }
+
+@media (prefers-reduced-motion: reduce) {
+  .book, .leaf { transition: none; }
+}
+
+/* Full-bleed artwork pages */
+.pageArt { padding: 0; background: #fbf6ea; }
+.pageImg { width: 100%; height: 100%; object-fit: cover; display: block; user-select: none; }
+.pageArt::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(0,0,0,0.22) 0, rgba(0,0,0,0) 7%);
+}
+
+.backCover { box-shadow: -15px 15px 40px rgba(0,0,0,0.5); }
+
+/* Love reports: the reverse of each page is a soft blush pink with a faint heart. */
+.blankPageLove {
+  background:
+    radial-gradient(circle at 50% 52%, rgba(214,90,130,0.16) 0, rgba(214,90,130,0) 28%),
+    linear-gradient(270deg, #efc3d1 0, #fbe3ec 9%, #fdeaf1 100%);
+  box-shadow: inset 0 0 0 5px rgba(184,70,110,0.14);
+}
+.blankPageLove::after {
+  content: '♥'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-size: 26px; color: rgba(184,70,110,0.35);
+}

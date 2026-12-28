@@ -95,8 +95,19 @@ export interface DailyShlok {
   textHi: string;
 }
 
-const withCoverUrl = (r: AstrologyReport): AstrologyReport =>
-  r.coverImage && r.coverImage.startsWith('/api/') ? { ...r, coverImage: `${API_URL}${r.coverImage}` } : r;
+// Cover artwork that ships with the site. These reports always use it, whatever cover
+// value (or broken upload) the database happens to hold for them.
+const BUNDLED_COVERS: { match: (r: AstrologyReport) => boolean; src: string }[] = [
+  { match: r => r.category.trim().toLowerCase() === 'career' || /^career intelligence/i.test(r.title.trim()), src: '/images/career-report-cover.png' },
+  { match: r => r.category.trim().toLowerCase() === 'love' || /^love\s*(&|and)\s*relationships/i.test(r.title.trim()), src: '/images/love-report-cover.png' },
+];
+
+const withCoverUrl = (r: AstrologyReport): AstrologyReport => {
+  const bundled = BUNDLED_COVERS.find(c => c.match(r));
+  if (bundled) return { ...r, coverImage: bundled.src };
+  if (r.coverImage && r.coverImage.startsWith('/api/')) return { ...r, coverImage: `${API_URL}${r.coverImage}` };
+  return r;
+};
 
 export const contentService = {
   getDailyShlok: (date: string) => request<DailyShlok | null>(`/api/daily-shlok?date=${encodeURIComponent(date)}`),
