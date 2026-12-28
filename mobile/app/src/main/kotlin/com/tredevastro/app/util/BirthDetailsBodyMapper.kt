@@ -16,6 +16,21 @@ suspend fun BirthDetailsState.resolvedCoordinates(): ApiResult<Pair<Double, Doub
     val lat = resolvedLatitude
     val lng = resolvedLongitude
     if (lat != null && lng != null) return ApiResult.Success(lat to lng)
+    return coordinatesFor(place)
+}
+
+/** The general geocoder puts "kosi ka" in Cyprus; the suggestion list ranks Indian towns first. */
+suspend fun coordinatesFor(place: String): ApiResult<Pair<Double, Double>> {
+    val first = (safeApiCall { ApiClient.service.placeSuggest(place.trim()) } as? ApiResult.Success)?.data?.firstOrNull()
+    if (first != null) {
+        val lat = first.latitude
+        val lng = first.longitude
+        if (lat != null && lng != null) return ApiResult.Success(lat to lng)
+        first.placeId?.let { id ->
+            val resolved = safeApiCall { ApiClient.service.resolvePlace(id) }
+            if (resolved is ApiResult.Success) return ApiResult.Success(resolved.data.latitude to resolved.data.longitude)
+        }
+    }
     return when (val geo = safeApiCall { ApiClient.service.geocode(place) }) {
         is ApiResult.Success -> ApiResult.Success(geo.data.latitude to geo.data.longitude)
         is ApiResult.Failure -> ApiResult.Failure(geo.message)

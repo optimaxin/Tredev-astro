@@ -47,15 +47,19 @@ fun PlaceAutocompleteField(
     onResolved: (latitude: Double, longitude: Double) -> Unit,
     modifier: Modifier = Modifier,
     label: String = tr("Place of birth"),
+    // Replaces the default text field for screens that draw their own.
+    input: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalAppColors.current
     val scope = rememberCoroutineScope()
     var suggestions by remember { mutableStateOf<List<PlaceSuggestionDto>>(emptyList()) }
     var resolving by remember { mutableStateOf(false) }
+    // The label just chosen (or filled in beforehand), so it does not open the list by itself.
+    var picked by remember { mutableStateOf<String?>(value.ifBlank { null }) }
 
     LaunchedEffect(value) {
         val trimmed = value.trim()
-        if (trimmed.length < 2) {
+        if (trimmed.length < 2 || value == picked) {
             suggestions = emptyList()
             return@LaunchedEffect
         }
@@ -67,6 +71,7 @@ fun PlaceAutocompleteField(
     }
 
     fun pick(s: PlaceSuggestionDto) {
+        picked = s.label
         onValueChange(s.label)
         suggestions = emptyList()
         val lat = s.latitude
@@ -87,7 +92,7 @@ fun PlaceAutocompleteField(
     }
 
     Column(modifier = modifier) {
-        OutlinedTextField(
+        if (input != null) input() else OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
             label = { Text(label) },

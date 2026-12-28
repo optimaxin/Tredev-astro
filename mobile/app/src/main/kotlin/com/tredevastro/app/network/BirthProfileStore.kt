@@ -27,6 +27,8 @@ object BirthProfileStore {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
+    fun clear() = prefs.edit().clear().apply()
+
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_DONE, value).apply()
@@ -41,7 +43,8 @@ object BirthProfileStore {
         set(value) = prefs.edit().putString(KEY_GENDER, value).apply()
 
     var dobMillis: Long?
-        get() = prefs.getLong(KEY_DOB_MILLIS, -1L).takeIf { it >= 0 }
+        // -1 means "not set"; dates before 1970 are other negative numbers and are real.
+        get() = prefs.getLong(KEY_DOB_MILLIS, -1L).takeIf { it != -1L }
         set(value) = prefs.edit().putLong(KEY_DOB_MILLIS, value ?: -1L).apply()
 
     var hour: Int?

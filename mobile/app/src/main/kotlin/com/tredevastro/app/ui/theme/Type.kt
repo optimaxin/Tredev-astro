@@ -1,7 +1,9 @@
 package com.tredevastro.app.ui.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -12,16 +14,25 @@ import com.tredevastro.app.R
 // Mirrors the "Vedic Sanctuary" type scale from the Stitch design
 // (Extra/stitch_tredev_mobile_app_design/vedic_sanctuary_light/DESIGN.md):
 // Noto Serif for headings, DM Sans for body/labels.
+// The headline face. The customer Figma design sets headings in Cormorant Garamond
+// (SIL Open Font License); the name is kept so screens do not all have to change.
+@OptIn(ExperimentalTextApi::class)
+private fun cormorant(weight: FontWeight, axis: Int) =
+    Font(R.font.cormorant_garamond_variable, weight, variationSettings = FontVariation.Settings(FontVariation.weight(axis)))
+
 val NotoSerif = FontFamily(
-    Font(R.font.noto_serif_variable, FontWeight.Normal),
-    Font(R.font.noto_serif_variable, FontWeight.Medium),
-    Font(R.font.noto_serif_variable, FontWeight.SemiBold),
+    cormorant(FontWeight.Normal, 600),
+    cormorant(FontWeight.Medium, 604),
+    cormorant(FontWeight.SemiBold, 700),
 )
-val DmSans = FontFamily(
-    Font(R.font.dm_sans_variable, FontWeight.Normal),
-    Font(R.font.dm_sans_variable, FontWeight.Medium),
-    Font(R.font.dm_sans_variable, FontWeight.Bold),
-)
+@OptIn(ExperimentalTextApi::class)
+private fun dmSans(weight: FontWeight) =
+    Font(R.font.dm_sans_variable, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight + 1)))
+
+// Each weight sets the variable axis; without it every weight draws as Regular. Android skips a
+// setting equal to the last one it applied, even to another font, so no two Font entries in the
+// app may ask for the same number: DM Sans adds 1, Lora 2, Playfair 3.
+val DmSans = FontFamily(dmSans(FontWeight.Normal), dmSans(FontWeight.Medium), dmSans(FontWeight.SemiBold), dmSans(FontWeight.Bold))
 
 val AppTypography = Typography(
     displayLarge = TextStyle(fontFamily = NotoSerif, fontWeight = FontWeight.Medium, fontSize = 30.sp, lineHeight = 38.sp, letterSpacing = (-0.01).em),

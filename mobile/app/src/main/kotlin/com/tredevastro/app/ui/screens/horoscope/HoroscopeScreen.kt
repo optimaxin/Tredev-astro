@@ -2,26 +2,43 @@ package com.tredevastro.app.ui.screens.horoscope
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.LocalFireDepartment
+import androidx.compose.material.icons.filled.VpnKey
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Landscape
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.WaterDrop
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,489 +47,345 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tredevastro.app.R
 import com.tredevastro.app.data.HOUSE_MEANINGS
 import com.tredevastro.app.data.PLANET_META
 import com.tredevastro.app.data.ZODIAC_SIGNS
-import com.tredevastro.app.data.ZodiacSign
 import com.tredevastro.app.data.ordinal
 import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.ApiClient
 import com.tredevastro.app.network.ApiResult
 import com.tredevastro.app.network.HoroscopeBody
 import com.tredevastro.app.network.HoroscopePeriodBody
-import com.tredevastro.app.network.dto.TransitDto
-import com.tredevastro.app.network.dto.UpcomingTransitDto
 import com.tredevastro.app.network.safeApiCall
-import com.tredevastro.app.ui.components.CosmicBackground
-import com.tredevastro.app.ui.components.DarkButton
 import com.tredevastro.app.ui.components.ErrorBlock
-import com.tredevastro.app.ui.components.GlassCard
-import com.tredevastro.app.ui.components.HeroBanner
 import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.theme.LocalAppColors
 import com.tredevastro.app.ui.theme.NotoSerif
+import kotlinx.coroutines.launch
 
-// Exact port of web/frontend/src/pages/calculators/CalculatorPages.tsx's
-// HoroscopePage() — same periods, same forecast categories/houses, same
-// benefic/malefic sets, same period->planet-subset rules. Kept in sync by
-// hand; there's no shared token source between the web and native apps.
+private val Ink = Color(0xFF1C1230)
+private val Soft = Color(0xFF4A4250)
+private val Gold = Color(0xFFB98220)
+private val Deep = Color(0xFF7A4C0C)
+private val Card = Color(0xFFFDF1DE)
+private val Edge = Color(0xFFF5DFB8)
+private val SignTint = ColorFilter.tint(Color(0xFF9A6A18))
+private val DeepFill = Brush.horizontalGradient(listOf(Color(0xFFB07A22), Color(0xFF734608)))
 
-private data class PeriodTab(val key: String, val label: String, val apiPeriod: String?)
-
-private val PERIODS = listOf(
-    PeriodTab("daily", "Daily", null),
-    PeriodTab("weekly", "Weekly", "weekly"),
-    PeriodTab("weekly-love", "Weekly Love", "weekly"),
-    PeriodTab("monthly", "Monthly", "monthly"),
-    PeriodTab("half-year", "Half-Year", "half-year"),
-    PeriodTab("full-year", "Full Year", "full-year"),
-)
-
-private data class ForecastCategory(val label: String, val emoji: String, val houses: List<Int>)
-
-private val FORECAST_CATEGORIES = listOf(
-    ForecastCategory("Love & Relationships", "💞", listOf(5, 7)),
-    ForecastCategory("Career & Growth", "💼", listOf(10)),
-    ForecastCategory("Health & Wellness", "🌿", listOf(1, 6)),
-    ForecastCategory("Finance & Gains", "💰", listOf(2, 11)),
-)
-
-private val NATURAL_BENEFIC = setOf("jupiter", "venus", "moon")
-private val NATURAL_MALEFIC = setOf("saturn", "mars", "sun", "rahu", "ketu")
-
-private val PERIOD_RELEVANT_PLANETS: Map<String, List<String>?> = mapOf(
-    "daily" to null,
-    "weekly" to listOf("sun", "mercury", "venus", "mars", "jupiter", "saturn", "rahu", "ketu"),
-    "weekly-love" to listOf("sun", "mercury", "venus", "mars", "jupiter", "saturn", "rahu", "ketu"),
-    "monthly" to listOf("sun", "mercury", "venus", "mars", "jupiter", "saturn", "rahu", "ketu"),
-    "half-year" to listOf("mars", "jupiter", "saturn", "rahu", "ketu"),
-    "full-year" to listOf("mars", "jupiter", "saturn", "rahu", "ketu"),
-)
-
-private val FORECAST_HEADING = mapOf(
-    "daily" to "Today's Forecast",
-    "weekly" to "This Week's Forecast",
-    "weekly-love" to "This Week's Forecast",
-    "monthly" to "This Month's Forecast",
-    "half-year" to "This Half-Year's Forecast",
-    "full-year" to "This Year's Forecast",
-)
-
-private val RASHI_ORDER = ZODIAC_SIGNS.map { it.eng }
-
-private fun houseFromRashi(rashiEng: String, moonRashiIndex0: Int): Int {
-    val idx = RASHI_ORDER.indexOf(rashiEng)
-    if (idx == -1) return 0
-    return ((idx - moonRashiIndex0 + 12) % 12) + 1
+private fun periodIcon(key: String): ImageVector = when (key) {
+    "weekly-love" -> Icons.Outlined.FavoriteBorder
+    "daily", "weekly" -> Icons.Outlined.CalendarMonth
+    else -> Icons.Outlined.StarOutline
 }
 
-private fun buildForecastReading(
-    houses: List<Int>,
-    transits: List<TransitDto>,
-    upcoming: List<UpcomingTransitDto>,
-    moonRashiIndex0: Int,
-): String {
-    val inPlay = transits.filter { it.house in houses }
-    val currentSentences = inPlay.map { t ->
-        val meta = PLANET_META[t.id]
-        val name = meta?.name ?: t.id
-        val quality = meta?.quality?.lowercase() ?: ""
-        val retro = if (t.retrograde) " (retrograde — go slow here)" else ""
-        "$name in your ${ordinal(t.house)} house brings $quality$retro."
-    }
-    val upcomingSentences = upcoming
-        .map { it to houseFromRashi(it.toRashi, moonRashiIndex0) }
-        .filter { (_, house) -> house in houses }
-        .map { (ev, house) ->
-            val meta = PLANET_META[ev.planetId]
-            "${meta?.name ?: ev.planetId} enters your ${ordinal(house)} house around ${ev.date.take(10)}."
-        }
-    val sentences = currentSentences + upcomingSentences
-    return if (sentences.isNotEmpty()) sentences.joinToString(" ") else "Nothing major here right now."
+private fun elementIcon(element: String): ImageVector = when (element) {
+    "Fire" -> Icons.Filled.LocalFireDepartment
+    "Water" -> Icons.Outlined.WaterDrop
+    "Air" -> Icons.Outlined.Air
+    else -> Icons.Outlined.Landscape
 }
 
-private data class HoroscopeData(
-    val moonSignRashi: String,
-    val date: String,
-    val transits: List<TransitDto>,
-    val upcomingTransits: List<UpcomingTransitDto> = emptyList(),
-)
+/** The sign picked on Home, taken once by the next Horoscope screen. */
+object PendingSign {
+    var index = 0
+}
 
 @Composable
-fun HoroscopeScreen() {
-    val colors = LocalAppColors.current
-    var selectedSignIndex by remember { mutableIntStateOf(0) }
-    var periodIndex by remember { mutableIntStateOf(0) }
-    val sign = ZODIAC_SIGNS[selectedSignIndex]
+fun HoroscopeScreen(onTalk: () -> Unit) {
+    var signIndex by rememberSaveable { mutableIntStateOf(PendingSign.index.also { PendingSign.index = 0 }) }
+    var periodIndex by rememberSaveable { mutableIntStateOf(0) }
+    val sign = ZODIAC_SIGNS[signIndex]
     val period = PERIODS[periodIndex]
 
     var data by remember { mutableStateOf<HoroscopeData?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
-    var breakdownExpanded by remember { mutableStateOf(false) }
+    var breakdownOpen by remember { mutableStateOf(false) }
+    var openCategory by remember { mutableStateOf<String?>(null) }
+    var signMenu by remember { mutableStateOf(false) }
+    val signs = rememberLazyListState()
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(sign.eng, period.key, reloadKey) {
         data = null
         errorMessage = null
-        val result = if (period.apiPeriod == null) {
-            safeApiCall { ApiClient.service.getDailyHoroscope(HoroscopeBody(sign.eng)) }
-        } else {
-            safeApiCall { ApiClient.service.getHoroscopePeriod(HoroscopePeriodBody(sign.eng, period.apiPeriod)) }
-        }
-        when (result) {
-            is ApiResult.Success -> {
-                val value = result.data
-                data = if (value is com.tredevastro.app.network.dto.HoroscopePeriodDto) {
-                    HoroscopeData(value.moonSignRashi, value.date, value.transits, value.upcomingTransits)
-                } else {
-                    val daily = value as com.tredevastro.app.network.dto.DailyHoroscopeDto
-                    HoroscopeData(daily.moonSignRashi, daily.date, daily.transits)
-                }
+        openCategory = null
+        if (period.apiPeriod == null) {
+            when (val result = safeApiCall { ApiClient.service.getDailyHoroscope(HoroscopeBody(sign.eng)) }) {
+                is ApiResult.Success -> result.data.let { data = HoroscopeData(it.moonSignRashi, it.date, it.transits) }
+                is ApiResult.Failure -> errorMessage = result.message
             }
-            is ApiResult.Failure -> errorMessage = result.message
+        } else {
+            when (val result = safeApiCall { ApiClient.service.getHoroscopePeriod(HoroscopePeriodBody(sign.eng, period.apiPeriod)) }) {
+                is ApiResult.Success -> result.data.let { data = HoroscopeData(it.moonSignRashi, it.date, it.transits, it.upcomingTransits) }
+                is ApiResult.Failure -> errorMessage = result.message
+            }
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
+    Column(
+        modifier = Modifier.fillMaxSize().background(Color(0xFFFEF5E6)).verticalScroll(scroll).padding(horizontal = 13.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Hero(sign.iconRes, onExplore = { scope.launch { scroll.animateScrollTo(scroll.maxValue) } })
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        Ruled("✦  ${tr("RASHI RASHIPHAL")}  ✦", Gold, 10, Modifier.padding(top = 13.dp))
+        Text(
+            tr("Real, freshly-computed planetary transits, read against your Moon Sign — not a canned prediction."),
+            color = Soft, fontSize = 10.sp, lineHeight = 13.sp, textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 5.dp, start = 34.dp, end = 34.dp),
+        )
+
+        LazyRow(
+            modifier = Modifier.padding(top = 9.dp).fillMaxWidth().height(34.dp).background(Color(0xFFFBE8C8), RoundedCornerShape(50)),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            item {
-                HeroBanner(
-                    title = tr("Free Horoscopes"),
-                    subtitle = tr("Real transits, read against your Moon Sign"),
-                    iconRes = ZODIAC_SIGNS[selectedSignIndex].iconRes,
-                    modifier = Modifier.padding(bottom = 16.dp),
-                )
-            }
-
-            item {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-                    Text(tr("RASHI RASHIPHAL"), color = colors.goldPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
-                    Text("✦ ❖ ✦", color = colors.goldPrimary, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
-                    Text(
-                        tr("Real, freshly-computed planetary transits, read against your Moon Sign — not a canned prediction."),
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
-                    )
+            items(PERIODS.size) { i ->
+                val tab = PERIODS[i]
+                val active = i == periodIndex
+                val color = if (active) Color.White else Ink
+                Row(
+                    Modifier.height(34.dp).clip(RoundedCornerShape(50))
+                        .then(if (active) Modifier.background(DeepFill) else Modifier)
+                        .clickable { periodIndex = i; breakdownOpen = false }.padding(horizontal = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(periodIcon(tab.key), null, tint = color, modifier = Modifier.size(13.dp))
+                    Text(tr(tab.label), color = color, fontSize = 10.sp, modifier = Modifier.padding(start = 6.dp))
                 }
             }
+        }
 
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    items(PERIODS.size) { index ->
-                        val tab = PERIODS[index]
-                        val selected = index == periodIndex
-                        Text(
-                            tr(tab.label),
-                            color = if (selected) colors.bgPrimary else colors.textSecondary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Medium,
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(if (selected) colors.goldPrimary else Color.Transparent)
-                                .clickable { periodIndex = index; breakdownExpanded = false }
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                        )
+        Row(Modifier.padding(top = 12.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LazyRow(state = signs, modifier = Modifier.weight(1f).padding(start = 14.dp), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                items(ZODIAC_SIGNS.size) { i ->
+                    val item = ZODIAC_SIGNS[i]
+                    val active = i == signIndex
+                    Column(Modifier.width(43.dp).clickable { signIndex = i }, horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            Modifier.size(43.dp).background(Color(0xFFFCEACB), CircleShape).border(1.dp, if (active) Gold else Color.Transparent, CircleShape),
+                            contentAlignment = Alignment.Center,
+                        ) { Image(painterResource(item.iconRes), item.eng, contentScale = ContentScale.Fit, colorFilter = SignTint, modifier = Modifier.size(36.dp)) }
+                        Text(tr(item.eng), color = if (active) Ink else Soft, fontSize = 9.sp, maxLines = 1, softWrap = false, modifier = Modifier.padding(top = 4.dp))
                     }
                 }
             }
+            Box(
+                Modifier.padding(start = 8.dp, bottom = 14.dp).size(22.dp).clip(CircleShape).background(Color(0xFFFBE8C8))
+                    .clickable { scope.launch { signs.animateScrollToItem((signs.firstVisibleItemIndex + 4).coerceAtMost(ZODIAC_SIGNS.size - 1)) } },
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "More signs", tint = Ink, modifier = Modifier.size(16.dp)) }
+        }
 
-            item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    items(ZODIAC_SIGNS.size) { index ->
-                        SignChip(sign = ZODIAC_SIGNS[index], selected = index == selectedSignIndex, onClick = { selectedSignIndex = index })
+        // Sign details and the forecast share one card.
+        Column(
+            Modifier.padding(top = 12.dp).fillMaxWidth().shadow(2.dp, RoundedCornerShape(16.dp)).background(Color(0xFFFEF8EC)).padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(Modifier.fillMaxWidth().padding(start = 35.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(tr(sign.sanskrit), color = Ink, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 20.sp, lineHeight = 22.sp)
+                    Text(tr("${sign.eng} Moon Sign"), color = Ink, fontSize = 11.sp)
+                }
+                Box {
+                    Row(
+                        Modifier.background(Color(0xFFFBE9CA), RoundedCornerShape(50)).clickable { signMenu = true }.padding(horizontal = 11.dp, vertical = 5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(tr(sign.eng), color = Deep, fontSize = 10.sp)
+                        Icon(Icons.Filled.KeyboardArrowDown, null, tint = Deep, modifier = Modifier.padding(start = 4.dp).size(13.dp))
+                    }
+                    DropdownMenu(expanded = signMenu, onDismissRequest = { signMenu = false }) {
+                        ZODIAC_SIGNS.forEachIndexed { i, option ->
+                            DropdownMenuItem(text = { Text(tr(option.eng)) }, onClick = { signIndex = i; signMenu = false })
+                        }
                     }
                 }
             }
-
-            item { SignDetailCard(sign = sign, modifier = Modifier.padding(bottom = 16.dp)) }
+            Row(Modifier.padding(top = 8.dp, start = 35.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Spec("Ruling Graha", sign.rulingGraha, Icons.Outlined.StarOutline, Modifier.weight(1f))
+                Spec("Element", sign.element, elementIcon(sign.element), Modifier.weight(1f))
+                Spec("Traditional Key", "Rashi", Icons.Filled.VpnKey, Modifier.weight(1.2f))
+            }
 
             val current = data
             if (current == null) {
-                if (errorMessage != null) {
-                    item { ErrorBlock(message = errorMessage ?: "", onRetry = { reloadKey++ }) }
-                } else {
-                    item { LoadingBlock() }
-                }
+                if (errorMessage != null) ErrorBlock(message = errorMessage.orEmpty(), onRetry = { reloadKey++ }) else LoadingBlock()
             } else {
-                item {
+                Row(Modifier.padding(top = 9.dp).fillMaxWidth().background(Card, RoundedCornerShape(11.dp)).padding(11.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("✦", color = Gold, fontSize = 15.sp)
                     Text(
                         tr("Real planetary transits for ${current.date}, counted as houses from ${sign.eng} (treated as your Moon Sign) — the standard Vedic approach for rashi-based predictions."),
-                        color = colors.textSecondary,
-                        fontSize = 12.sp,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(bottom = 14.dp),
+                        color = Ink, fontSize = 9.5.sp, lineHeight = 13.sp, modifier = Modifier.padding(start = 12.dp),
                     )
                 }
-
-                item {
-                    val relevant = PERIOD_RELEVANT_PLANETS[period.key]
-                    val forecastTransits = if (relevant != null) current.transits.filter { it.id in relevant } else current.transits
-                    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                        Text(
-                            tr(FORECAST_HEADING[period.key] ?: "Forecast"),
-                            color = colors.goldPrimary,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(bottom = 10.dp),
-                        )
-                        FORECAST_CATEGORIES.chunked(2).forEach { row ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                row.forEach { cat ->
-                                    ForecastCard(
-                                        category = cat,
-                                        text = buildForecastReading(cat.houses, forecastTransits, current.upcomingTransits, selectedSignIndex),
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
+                Ruled(tr(FORECAST_HEADING[period.key] ?: "Forecast"), Deep, 15, Modifier.padding(top = 9.dp))
+                val relevant = PERIOD_RELEVANT_PLANETS[period.key]
+                val transits = if (relevant != null) current.transits.filter { it.id in relevant } else current.transits
+                fun reading(category: ForecastCategory) = buildForecastReading(category.houses, transits, current.upcomingTransits, signIndex)
+                FORECAST_CATEGORIES.chunked(2).forEach { row ->
+                    Row(Modifier.padding(top = 7.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        row.forEach { category ->
+                            Forecast(category, reading(category), Modifier.weight(1f).fillMaxHeight()) {
+                                openCategory = if (openCategory == category.label) null else category.label
                             }
-                            androidx.compose.foundation.layout.Spacer(modifier = Modifier.size(10.dp))
                         }
                     }
                 }
-
-                item {
-                    Column(modifier = Modifier.padding(bottom = 16.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clickable { breakdownExpanded = !breakdownExpanded },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                tr("Full technical transit breakdown"),
-                                color = colors.goldPrimary,
-                                fontSize = 13.sp,
-                                modifier = Modifier.weight(1f),
-                            )
-                            Icon(
-                                if (breakdownExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                                contentDescription = null,
-                                tint = colors.goldPrimary,
-                            )
-                        }
-                        if (breakdownExpanded) {
-                            val sorted = remember(current) { current.transits.sortedBy { it.house } }
-                            Column(modifier = Modifier.padding(top = 10.dp)) {
-                                sorted.forEach { t -> TransitRow(transit = t) }
-                            }
-                            if (current.upcomingTransits.isNotEmpty()) {
-                                Text(
-                                    tr("Upcoming Sign Changes This Period"),
-                                    color = colors.goldPrimary,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.padding(top = 18.dp, bottom = 8.dp),
-                                )
-                                current.upcomingTransits.forEach { ev -> UpcomingRow(event = ev) }
-                            }
-                            Text(
-                                tr("Dot colors show each planet's classical natural temperament (green = benefic, red = malefic, grey = neutral) — a fixed classical property of the planet itself, not a verdict on today specifically."),
-                                color = colors.textMuted,
-                                fontSize = 11.sp,
-                                lineHeight = 16.sp,
-                                modifier = Modifier.padding(top = 14.dp),
-                            )
-                        }
+                FORECAST_CATEGORIES.firstOrNull { it.label == openCategory }?.let { category ->
+                    Column(Modifier.padding(top = 7.dp).fillMaxWidth().background(Card, RoundedCornerShape(11.dp)).padding(12.dp)) {
+                        Text("${category.emoji} ${tr(category.label)}", color = Deep, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                        Text(tr(reading(category)), color = Soft, fontSize = 11.sp, lineHeight = 16.sp, modifier = Modifier.padding(top = 5.dp))
                     }
                 }
-
-                item { AstrologerCtaCard() }
             }
         }
+
+        data?.let { current ->
+            Row(
+                Modifier.padding(top = 10.dp).height(24.dp).background(Color(0xFFFCEBCB), RoundedCornerShape(50)).clickable { breakdownOpen = !breakdownOpen }.padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(tr("Full technical transit breakdown"), color = Ink, fontSize = 10.sp)
+                Icon(if (breakdownOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, null, tint = Ink, modifier = Modifier.padding(start = 8.dp).size(15.dp))
+            }
+            if (breakdownOpen) Breakdown(current)
+        }
+
+        Row(
+            Modifier.padding(top = 10.dp).fillMaxWidth().shadow(2.dp, RoundedCornerShape(16.dp)).background(Color(0xFFFEF8EC)).padding(horizontal = 22.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(30.dp).background(Color(0xFFFBE9CA), CircleShape), contentAlignment = Alignment.Center) {
+                Text("A", color = Deep, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(tr("Want a full reading?"), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
+                Text(tr("Talk to a live Vedic astrologer"), color = Soft, fontSize = 9.sp)
+            }
+            Row(
+                Modifier.clip(RoundedCornerShape(11.dp)).background(DeepFill).clickable(onClick = onTalk).padding(horizontal = 18.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Filled.Call, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Text(tr("Talk"), color = Color.White, fontSize = 11.sp, modifier = Modifier.padding(start = 6.dp))
+            }
+        }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun SignChip(sign: ZodiacSign, selected: Boolean, onClick: () -> Unit) {
-    val colors = LocalAppColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick)) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(CircleShape)
-                .background(if (selected) colors.goldPrimary.copy(alpha = 0.15f) else colors.surface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Image(
-                painter = painterResource(sign.iconRes),
-                contentDescription = sign.eng,
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.size(38.dp),
-            )
+private fun Hero(icon: Int, onExplore: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().height(86.dp).clip(RoundedCornerShape(16.dp))
+            .background(Brush.horizontalGradient(listOf(Color(0xFFDFAE55), Color(0xFFF8DFAE), Color(0xFFF9E3B8)))),
+    ) {
+        Image(painterResource(R.drawable.horoscope_sky), null, contentScale = ContentScale.FillHeight, modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        Row(Modifier.fillMaxSize().padding(start = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(67.dp).shadow(3.dp, CircleShape).background(Color(0xFFFFFDF7)), contentAlignment = Alignment.Center) {
+                Image(painterResource(icon), null, colorFilter = SignTint, modifier = Modifier.size(54.dp))
+            }
+            Column(Modifier.padding(start = 12.dp)) {
+                Text(tr("Free Horoscopes"), color = Ink, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 21.sp)
+                Text(tr("Real transits, read against\nyour Moon Sign"), color = Ink, fontSize = 10.sp, lineHeight = 14.sp)
+            }
         }
         Text(
-            tr(sign.eng),
-            color = if (selected) colors.goldPrimary else colors.textMuted,
-            fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            modifier = Modifier.padding(top = 4.dp),
+            tr("Explore") + "  →", color = Ink, fontSize = 10.sp,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 13.dp, bottom = 7.dp).shadow(2.dp, RoundedCornerShape(50))
+                .background(Color(0xFFFDF0D6)).clickable(onClick = onExplore).padding(horizontal = 11.dp, vertical = 5.dp),
         )
     }
 }
 
+/** A heading with a fading gold rule on each side. */
 @Composable
-private fun SignDetailCard(sign: ZodiacSign, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
-            Text(tr(sign.sanskrit), color = colors.textPrimary, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-            Text(tr("${sign.eng} Moon Sign"), color = colors.textSecondary, fontSize = 12.sp)
+private fun Ruled(text: String, color: Color, size: Int, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Color.Transparent, Gold))))
+        Text(text, color = color, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = size.sp, maxLines = 1, modifier = Modifier.padding(horizontal = 10.dp))
+        Box(Modifier.weight(1f).height(1.dp).background(Brush.horizontalGradient(listOf(Gold, Color.Transparent))))
+    }
+}
 
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SpecBox(label = "Ruling Graha", value = sign.rulingGraha, modifier = Modifier.weight(1f))
-                SpecBox(label = "Element", value = sign.element, modifier = Modifier.weight(1f))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .background(colors.bgSecondary, RoundedCornerShape(10.dp))
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                ) {
-                    Text(tr("Traditional Key"), color = colors.textMuted, fontSize = 10.sp)
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
-                        Image(painter = painterResource(sign.iconRes), contentDescription = null, modifier = Modifier.size(14.dp))
-                        Text(tr("Rashi"), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
-                    }
+@Composable
+private fun Spec(label: String, value: String, icon: ImageVector, modifier: Modifier) {
+    val shape = RoundedCornerShape(10.dp)
+    Column(modifier.background(Card, shape).border(1.dp, Edge, shape).padding(vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(tr(label), color = Soft, fontSize = 8.5.sp, maxLines = 1)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 3.dp)) {
+            Icon(icon, null, tint = Color(0xFFD89A2B), modifier = Modifier.size(12.dp))
+            Text(tr(value), color = Ink, fontSize = 11.sp, maxLines = 1, modifier = Modifier.padding(start = 5.dp))
+        }
+    }
+}
+
+@Composable
+private fun Forecast(category: ForecastCategory, text: String, modifier: Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(modifier.clip(shape).background(Card).border(1.dp, Edge, shape).clickable(onClick = onClick).padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(category.emoji, fontSize = 17.sp, modifier = Modifier.align(Alignment.Top))
+        Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
+            Text(tr(category.label), color = Color(0xFF4A2608), fontWeight = FontWeight.SemiBold, fontSize = 8.5.sp, lineHeight = 11.sp)
+            Text(tr(text), color = Soft, fontSize = 7.5.sp, lineHeight = 10.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+        }
+        Box(Modifier.size(15.dp).background(Color(0xFFFBE6C0), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Ink, modifier = Modifier.size(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun Breakdown(current: HoroscopeData) {
+    Column(Modifier.padding(top = 8.dp).fillMaxWidth().background(Card, RoundedCornerShape(14.dp)).padding(13.dp)) {
+        current.transits.sortedBy { it.house }.forEach { t ->
+            val name = PLANET_META[t.id]?.name ?: t.id
+            val dot = when (t.id) {
+                in NATURAL_BENEFIC -> Color(0xFF4CAF7D)
+                in NATURAL_MALEFIC -> Color(0xFFC85A5A)
+                else -> Color(0xFF9A9A9A)
+            }
+            Row(Modifier.padding(vertical = 4.dp)) {
+                Box(Modifier.padding(top = 5.dp).size(7.dp).background(dot, CircleShape))
+                Column(Modifier.padding(start = 9.dp)) {
+                    Text(tr("$name in ${t.rashi}") + if (t.retrograde) "  ℞" else "", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Text(tr("${ordinal(t.house)} house — ${HOUSE_MEANINGS[t.house] ?: ""}"), color = Soft, fontSize = 10.sp)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun SpecBox(label: String, value: String, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    Column(
-        modifier = modifier
-            .background(colors.bgSecondary, RoundedCornerShape(10.dp))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    ) {
-        Text(tr(label), color = colors.textMuted, fontSize = 10.sp)
-        Text(tr(value), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-    }
-}
-
-@Composable
-private fun ForecastCard(category: ForecastCategory, text: String, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    Column(
-        modifier = modifier
-            .background(colors.goldPrimary.copy(alpha = 0.05f), RoundedCornerShape(8.dp))
-            .padding(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(category.emoji, fontSize = 15.sp)
-            Text(tr(category.label), color = colors.goldPrimary, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp))
-        }
-        Text(tr(text), color = colors.textSecondary, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(top = 6.dp))
-    }
-}
-
-@Composable
-private fun TransitRow(transit: TransitDto) {
-    val colors = LocalAppColors.current
-    val meta = PLANET_META[transit.id]
-    val dotColor = when {
-        transit.id in NATURAL_BENEFIC -> Color(0xFF4CAF7D)
-        transit.id in NATURAL_MALEFIC -> Color(0xFFC85A5A)
-        else -> Color(0xFF9A9A9A)
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(modifier = Modifier.padding(top = 6.dp).size(8.dp).background(dotColor, CircleShape))
-        Column(modifier = Modifier.weight(1f).padding(start = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (meta?.iconRes != null) {
-                    Image(painter = painterResource(meta.iconRes), contentDescription = null, modifier = Modifier.size(16.dp))
-                } else {
-                    Text(meta?.symbol ?: "", color = colors.textPrimary, fontSize = 14.sp)
-                }
-                Text(
-                    tr("${meta?.name ?: transit.id} in ${transit.rashi}"),
-                    color = colors.textPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.padding(start = 6.dp),
-                )
-                if (transit.retrograde) {
-                    Text(
-                        tr("℞ Retrograde"),
-                        color = Color(0xFFC85A5A),
-                        fontSize = 10.sp,
-                        modifier = Modifier
-                            .padding(start = 6.dp)
-                            .background(Color(0xFFC85A5A).copy(alpha = 0.15f), RoundedCornerShape(10.dp))
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
+        if (current.upcomingTransits.isNotEmpty()) {
+            Text(tr("Upcoming Sign Changes This Period"), color = Deep, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+            current.upcomingTransits.forEach { event ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                    Text("${PLANET_META[event.planetId]?.name ?: event.planetId}: ${event.fromRashi} → ${event.toRashi}", color = Ink, fontSize = 10.5.sp, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(event.date.take(10), color = Soft, fontSize = 10.sp)
                 }
             }
-            Text(
-                tr("${ordinal(transit.house)} house — ${HOUSE_MEANINGS[transit.house] ?: ""}"),
-                color = colors.textMuted,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 2.dp),
-            )
         }
-    }
-}
-
-@Composable
-private fun UpcomingRow(event: UpcomingTransitDto) {
-    val colors = LocalAppColors.current
-    val meta = PLANET_META[event.planetId]
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
-            if (meta?.iconRes != null) {
-                Image(painter = painterResource(meta.iconRes), contentDescription = null, modifier = Modifier.size(14.dp))
-            } else {
-                Text(meta?.symbol ?: "", color = colors.textPrimary, fontSize = 12.sp)
-            }
-            Text(
-                "${meta?.name ?: event.planetId}: ${event.fromRashi} → ${event.toRashi}",
-                color = colors.textPrimary,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(start = 6.dp),
-            )
-        }
-        Text(event.date.take(10), color = colors.textMuted, fontSize = 11.sp)
-    }
-}
-
-@Composable
-private fun AstrologerCtaCard(modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(44.dp).background(colors.goldPrimary.copy(alpha = 0.15f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text("A", color = colors.goldPrimary, fontWeight = FontWeight.Bold, fontFamily = NotoSerif, fontSize = 18.sp)
-            }
-            Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(tr("Want a full reading?"), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(tr("Talk to a live Vedic astrologer"), color = colors.textMuted, fontSize = 11.sp)
-            }
-            DarkButton(text = tr("Talk"), onClick = {}, fillWidth = false, compact = true, leadingIcon = Icons.Filled.Call)
-        }
+        Text(
+            tr("Dot colors show each planet's classical natural temperament (green = benefic, red = malefic, grey = neutral) — a fixed classical property of the planet itself, not a verdict on today specifically."),
+            color = Soft, fontSize = 9.5.sp, lineHeight = 14.sp, modifier = Modifier.padding(top = 10.dp),
+        )
     }
 }

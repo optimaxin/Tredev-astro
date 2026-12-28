@@ -13,10 +13,13 @@ object ApiClient {
      * (see web/frontend/src/services/apiUrl.ts). */
     const val BASE_URL = "https://tredev-astro-backend.onrender.com/"
 
+    /** Set from the app's manifest flags before the first call. */
+    var debugBuild = false
+
     val service: ApiService by lazy {
         val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()
 
-        val logging = HttpLoggingInterceptor().apply { level = HttpLoggingInterceptor.Level.BODY }
+        val logging = HttpLoggingInterceptor().apply { level = if (debugBuild) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE }
         val authInterceptor = okhttp3.Interceptor { chain ->
             val token = TokenStore.accessToken
             val request = if (token != null) {
@@ -28,6 +31,7 @@ object ApiClient {
         }
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(authInterceptor)
+            .authenticator(TokenRefresher)
             .addInterceptor(logging)
             // Render's free tier spins the backend down after ~15 min idle —
             // the first request after that can take 30-50s to cold-start.

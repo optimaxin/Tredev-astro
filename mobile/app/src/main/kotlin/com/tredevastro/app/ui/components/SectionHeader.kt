@@ -37,7 +37,8 @@ fun SectionHeader(
             text = tr(title),
             color = colors.textPrimary,
             fontFamily = NotoSerif,
-            fontSize = 24.sp,
+            fontSize = 26.sp,
+            lineHeight = 34.sp,
             textAlign = align,
         )
     }

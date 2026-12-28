@@ -28,7 +28,7 @@ fun GlassCard(
     val interactionSource = remember { MutableInteractionSource() }
     val pressed = if (onClick != null) interactionSource.collectIsPressedAsState().value else false
     val scale by animateFloatAsState(if (pressed) 0.98f else 1f, label = "card-scale")
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(20.dp)
 
     val clickableModifier = if (onClick != null) {
         Modifier.clickable(interactionSource = interactionSource, indication = null, onClick = onClick)

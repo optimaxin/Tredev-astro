@@ -1,5 +1,12 @@
 package com.tredevastro.app.ui.screens.onboarding
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material3.SelectableDates
+import androidx.compose.ui.text.style.TextAlign
+import com.tredevastro.app.ui.components.LanguagePill
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -19,18 +26,19 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePicker
@@ -55,7 +63,8 @@ import com.tredevastro.app.network.BirthDetailsPatchBody
 import com.tredevastro.app.network.BirthProfileStore
 import com.tredevastro.app.network.NamePatchBody
 import com.tredevastro.app.network.TokenStore
-import com.tredevastro.app.ui.components.CosmicBackground
+import com.tredevastro.app.ui.components.AuthBackground
+import com.tredevastro.app.ui.components.BrandEmblem
 import com.tredevastro.app.ui.components.GoldButton
 import com.tredevastro.app.ui.components.OutlineGoldButton
 import com.tredevastro.app.ui.components.PlaceAutocompleteField
@@ -66,6 +75,8 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
+
+private val ProgressFill = Color(0xFF4A1A22)
 
 private enum class Step { NAME, GENDER, DOB, TOB, POB, PROMO }
 
@@ -82,11 +93,12 @@ private val STEP_ORDER = listOf(Step.NAME, Step.GENDER, Step.DOB, Step.TOB, Step
  * account (same backend the website writes to) when signed in — a guest
  * keeps them local-only, same trust level as the rest of guest mode. */
 @Composable
-fun OnboardingScreen(onComplete: () -> Unit) {
+fun OnboardingScreen(onComplete: () -> Unit, isHindi: Boolean, onToggleLanguage: (Boolean) -> Unit) {
     var step by remember { mutableStateOf(Step.NAME) }
     var name by remember { mutableStateOf(BirthProfileStore.name ?: TokenStore.userName.orEmpty()) }
     var gender by remember { mutableStateOf<String?>(BirthProfileStore.gender) }
-    var dobMillis by remember { mutableStateOf(BirthProfileStore.dobMillis) }
+    // A future date saved by the earlier picker is dropped, so it has to be picked again.
+    var dobMillis by remember { mutableStateOf(BirthProfileStore.dobMillis?.takeIf { it <= System.currentTimeMillis() }) }
     var hour by remember { mutableStateOf(BirthProfileStore.hour) }
     var minute by remember { mutableStateOf(BirthProfileStore.minute) }
     var place by remember { mutableStateOf(BirthProfileStore.place ?: "") }
@@ -137,22 +149,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
+        AuthBackground(showWheel = step != Step.DOB && step != Step.TOB)
 
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                if (stepIndex > 0 && step != Step.PROMO) {
-                    IconButton(onClick = { goTo(STEP_ORDER[stepIndex - 1]) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
-                    }
-                } else {
-                    Spacer(modifier = Modifier.size(48.dp))
+        Column(modifier = Modifier.fillMaxSize().systemBarsPadding().imePadding().padding(horizontal = 28.dp)) {
+            // The frames have no back arrow or step count; the phone's Back goes a step back.
+            BackHandler(enabled = stepIndex > 0 && step != Step.PROMO) { goTo(STEP_ORDER[stepIndex - 1]) }
+            Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                LanguagePill(isHindi, onToggleLanguage)
+                Spacer(Modifier.weight(1f))
+                if (step == Step.PROMO) {
+                    Icon(Icons.Filled.Close, "Close", tint = colors.textPrimary, modifier = Modifier.clip(CircleShape).background(colors.surface).clickable(onClick = onComplete).padding(6.dp).size(20.dp))
                 }
-                Spacer(modifier = Modifier.weight(1f))
-                if (step != Step.PROMO) {
-                    Text(tr("Step ${stepIndex + 1} of ${STEP_ORDER.size - 1}"), color = colors.textMuted, fontSize = 12.sp)
-                }
-                Spacer(modifier = Modifier.size(48.dp))
             }
 
             if (step != Step.PROMO) {
@@ -160,17 +167,17 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 8.dp)
-                        .height(4.dp)
+                        .padding(top = 14.dp, bottom = 8.dp)
+                        .height(3.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(colors.bgSecondary),
+                        .background(colors.goldPrimary),
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth(progress)
                             .fillMaxSize()
                             .clip(RoundedCornerShape(999.dp))
-                            .background(colors.goldPrimary),
+                            .background(ProgressFill),
                     )
                 }
             }
@@ -225,13 +232,16 @@ private fun StepScaffold(
     continueLabel: String = "Continue",
     onNext: () -> Unit,
     secondaryAction: (@Composable () -> Unit)? = null,
+    centred: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalAppColors.current
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Spacer(modifier = Modifier.size(24.dp))
-        Text(tr(title), color = colors.textPrimary, fontFamily = NotoSerif, fontSize = 26.sp)
-        Text(tr(subtitle), color = colors.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 28.dp))
+        BrandEmblem(modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 16.dp))
+        // Only the name frame is centred; the rest read from the left.
+        val align = if (centred) TextAlign.Center else TextAlign.Start
+        Text(tr(title), color = colors.textPrimary, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 32.sp, lineHeight = 36.sp, textAlign = align, modifier = Modifier.fillMaxWidth())
+        Text(tr(subtitle), color = colors.textSecondary, fontSize = 13.sp, textAlign = align, modifier = Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 28.dp))
         content()
         Spacer(modifier = Modifier.size(28.dp))
         GoldButton(text = tr(continueLabel), onClick = onNext)
@@ -242,11 +252,13 @@ private fun StepScaffold(
 
 @Composable
 private fun NameStep(name: String, onNameChange: (String) -> Unit, error: String?, onNext: () -> Unit) {
-    StepScaffold(title = "What should we call you?", subtitle = "Your name, as it'll appear on your Kundli.", onNext = onNext) {
+    StepScaffold(title = "What should we call you?", subtitle = "Your name, as it'll appear on your Kundli.", onNext = onNext, centred = true) {
         OutlinedTextField(
             value = name,
             onValueChange = onNameChange,
-            label = { Text(tr("Full name")) },
+            placeholder = { Text(tr("Full Name")) },
+            leadingIcon = { Icon(Icons.Filled.AccountCircle, null, tint = LocalAppColors.current.goldPrimary) },
+            shape = RoundedCornerShape(50),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = birthFieldColors(),
@@ -257,9 +269,9 @@ private fun NameStep(name: String, onNameChange: (String) -> Unit, error: String
 
 @Composable
 private fun GenderStep(selected: String?, onSelect: (String) -> Unit, onNext: () -> Unit) {
-    StepScaffold(title = "Which best describes you?", subtitle = "Helps us address you right — never shared or shown to anyone.", onNext = onNext) {
+    StepScaffold(title = "Your Gender ?", subtitle = "Helps us address you right — never shared or shown to anyone.", onNext = onNext) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            listOf("Male", "Female", "Other").forEach { option ->
+            listOf("Male", "Female", "Others").forEach { option ->
                 GenderOption(label = option, selected = selected == option, onClick = { onSelect(option) })
             }
         }
@@ -273,9 +285,9 @@ private fun GenderOption(label: String, selected: Boolean, onClick: () -> Unit) 
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(if (selected) colors.goldPrimary.copy(alpha = 0.15f) else colors.bgSecondary)
-            .border(width = 1.dp, color = if (selected) colors.goldPrimary else Color.Transparent, shape = RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) colors.surfaceHighlight else colors.surface)
+            .border(width = 1.dp, color = if (selected) colors.goldPrimary else colors.borderStrong, shape = RoundedCornerShape(50))
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 16.dp),
     ) {
@@ -291,12 +303,26 @@ private fun GenderOption(label: String, selected: Boolean, onClick: () -> Unit) 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DobStep(dobMillis: Long?, onDobChange: (Long) -> Unit, onNext: () -> Unit) {
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = dobMillis)
-    StepScaffold(title = "When were you born?", subtitle = "Your date of birth — the foundation of your Kundli.", onNext = {
-        pickerState.selectedDateMillis?.let(onDobChange)
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = dobMillis?.takeIf { it <= System.currentTimeMillis() },
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= System.currentTimeMillis()
+            override fun isSelectableYear(year: Int) = year <= Calendar.getInstance().get(Calendar.YEAR)
+        },
+    )
+    val colors = LocalAppColors.current
+    StepScaffold(title = "When were you Born ?", subtitle = "Your date of birth — the foundation of your Kundli.", onNext = {
+        pickerState.selectedDateMillis?.let { onDobChange(localNoon(it)) }
         onNext()
     }) {
-        DatePicker(state = pickerState, showModeToggle = false, modifier = Modifier.fillMaxWidth())
+        DatePicker(
+            state = pickerState,
+            showModeToggle = false,
+            title = null,
+            // The picker needs 360dp for all seven days, the whole screen, so it ignores the side padding.
+            modifier = Modifier.requiredWidth(360.dp),
+            colors = DatePickerDefaults.colors(containerColor = colors.surface),
+        )
     }
 }
 
@@ -306,8 +332,8 @@ private fun TobStep(hour: Int?, minute: Int?, onTimeChange: (Int, Int) -> Unit, 
     val colors = LocalAppColors.current
     val pickerState = rememberTimePickerState(initialHour = hour ?: 6, initialMinute = minute ?: 0, is24Hour = false)
     StepScaffold(
-        title = "What time were you born?",
-        subtitle = "Optional, but the more precise your chart, the better — skip if you don't know it.",
+        title = "What time were you Born ?",
+        subtitle = "Skip if you don't know it.",
         onNext = {
             onTimeChange(pickerState.hour, pickerState.minute)
             onNext()
@@ -324,7 +350,7 @@ private fun TobStep(hour: Int?, minute: Int?, onTimeChange: (Int, Int) -> Unit, 
 
 @Composable
 private fun PobStep(place: String, onPlaceChange: (String) -> Unit, onResolved: (Double, Double) -> Unit, error: String?, onNext: () -> Unit) {
-    StepScaffold(title = "Where were you born?", subtitle = "Your birth city — used to read your chart's houses correctly.", onNext = onNext) {
+    StepScaffold(title = "Where were you Born ?", subtitle = "Your birth city — used to read your chart's houses correctly.", onNext = onNext) {
         PlaceAutocompleteField(value = place, onValueChange = onPlaceChange, onResolved = onResolved, modifier = Modifier.fillMaxWidth())
         if (error != null) Text(tr(error), color = Color(0xFFC0392B), fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
     }
@@ -338,29 +364,38 @@ private fun PromoStep(onComplete: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(84.dp)
-                .clip(CircleShape)
-                .background(colors.goldPrimary.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.CardGiftcard, contentDescription = null, tint = colors.goldPrimary, modifier = Modifier.size(42.dp))
+        Box(Modifier.size(132.dp).border(1.dp, colors.goldPrimary.copy(alpha = 0.4f), CircleShape), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(84.dp).clip(CircleShape).background(colors.goldPrimary.copy(alpha = 0.18f)), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.CardGiftcard, contentDescription = null, tint = colors.goldPrimary, modifier = Modifier.size(42.dp))
+            }
         }
         Text(
             tr("Your First Chat is FREE!"),
             color = colors.textPrimary,
             fontFamily = NotoSerif,
-            fontSize = 26.sp,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.SemiBold,
+            lineHeight = 36.sp,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 20.dp),
         )
         Text(
             tr("Talk to a real Vedic astrologer about your chart — on us, for your very first session."),
             color = colors.textSecondary,
             fontSize = 14.sp,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 10.dp, start = 12.dp, end = 12.dp),
         )
         GoldButton(text = tr("Let's Begin"), onClick = onComplete, modifier = Modifier.padding(top = 32.dp))
     }
+}
+
+/** The picker gives midnight UTC, which west of Greenwich is the evening before.
+ * Noon here keeps the day that was tapped. */
+private fun localNoon(utcMidnight: Long): Long {
+    val picked = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = utcMidnight }
+    return Calendar.getInstance().apply {
+        clear()
+        set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH), 12, 0)
+    }.timeInMillis
 }

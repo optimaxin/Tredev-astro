@@ -81,10 +81,13 @@ private fun DateAndPlaceFields(state: BirthDetailsState, onStateChange: (BirthDe
             modifier = Modifier.fillMaxWidth(),
             colors = birthFieldColors(),
         )
+        // The pick reports label then coordinates, so the second change builds on the first.
+        val latest = remember { arrayOf(state) }
+        latest[0] = state
         PlaceAutocompleteField(
             value = state.place,
-            onValueChange = { onStateChange(state.copy(place = it, resolvedLatitude = null, resolvedLongitude = null)) },
-            onResolved = { lat, lng -> onStateChange(state.copy(resolvedLatitude = lat, resolvedLongitude = lng)) },
+            onValueChange = { latest[0] = latest[0].copy(place = it, resolvedLatitude = null, resolvedLongitude = null); onStateChange(latest[0]) },
+            onResolved = { lat, lng -> latest[0] = latest[0].copy(resolvedLatitude = lat, resolvedLongitude = lng); onStateChange(latest[0]) },
             modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
         )
     }

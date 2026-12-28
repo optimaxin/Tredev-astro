@@ -1,13 +1,8 @@
 package com.tredevastro.app.ui.screens.tools
 
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,21 +11,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.ApiResult
 import com.tredevastro.app.network.dto.ApiEnvelope
 import com.tredevastro.app.network.safeApiCall
 import com.tredevastro.app.ui.components.BirthDetailsForm
-import com.tredevastro.app.ui.components.CosmicBackground
 import com.tredevastro.app.ui.components.ErrorBlock
+import com.tredevastro.app.ui.components.ForWhom
+import com.tredevastro.app.ui.components.savedBirthDetails
 import com.tredevastro.app.ui.components.GlassCard
-import com.tredevastro.app.ui.components.GoldButton
-import com.tredevastro.app.ui.components.HeroBanner
 import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.components.OutlineGoldButton
+import com.tredevastro.app.ui.components.ToolButton
+import com.tredevastro.app.ui.components.ToolNote
+import com.tredevastro.app.ui.components.ToolPage
 import com.tredevastro.app.ui.components.rememberBirthDetailsState
-import com.tredevastro.app.ui.theme.LocalAppColors
 import com.tredevastro.app.util.resolvedCoordinates
 import com.tredevastro.app.util.toBirthDetailsBody
 import kotlinx.coroutines.launch
@@ -47,14 +40,18 @@ fun <T> BirthToolScreen(
     buttonText: String,
     onBack: () -> Unit,
     call: suspend (com.tredevastro.app.network.BirthDetailsBody) -> ApiEnvelope<T>,
+    // True when resultContent draws its own cards.
+    ownCards: Boolean = false,
+    // Start with the design's "For you / For Other" step.
+    askWhom: Boolean = false,
     resultContent: @Composable (T) -> Unit,
 ) {
-    val colors = LocalAppColors.current
     val scope = rememberCoroutineScope()
     val stateHolder = rememberBirthDetailsState()
     var state by stateHolder
 
     var result by remember { mutableStateOf<T?>(null) }
+    var asked by remember { mutableStateOf(!askWhom) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
@@ -79,37 +76,35 @@ fun <T> BirthToolScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            HeroBanner(title = title, subtitle = subtitle, onBack = onBack, modifier = Modifier.padding(bottom = 20.dp))
-
-            val current = result
+    val current = result
+    if (!asked) {
+        ToolPage(onBack) {
+            ForWhom(title) { forSelf ->
+                if (forSelf) state = savedBirthDetails()
+                asked = true
+            }
+        }
+        return
+    }
+    ToolPage(onBack, footer = {
+        if (current != null) {
+            ToolButton("Check Another", filled = false) { result = null }
+        } else {
+            errorMessage?.let { ErrorBlock(message = it, onRetry = { generate() }) }
+            if (isLoading) LoadingBlock() else ToolButton(buttonText) { if (canGenerate) generate() }
+            if (!canGenerate && !isLoading) ToolNote("Fill in your name, date and place of birth to continue.")
+        }
+    }) {
+        RingHero(title, subtitle, height = 147, digits = false)
+        Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
             if (current == null) {
                 BirthDetailsForm(state = state, onStateChange = { state = it })
-                if (isLoading) {
-                    LoadingBlock(modifier = Modifier.padding(top = 16.dp))
-                } else {
-                    GoldButton(text = buttonText, onClick = { generate() }, modifier = Modifier.padding(top = 20.dp))
-                    if (!canGenerate) {
-                        Text(
-                            tr("Fill in your name, date and place of birth to continue."),
-                            color = colors.textMuted,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 8.dp),
-                        )
-                    }
-                    if (errorMessage != null) {
-                        ErrorBlock(message = errorMessage ?: "", onRetry = { generate() })
-                    }
-                }
+            } else if (ownCards) {
+                resultContent(current)
             } else {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(18.dp)) {
-                        resultContent(current)
-                    }
+                    Column(modifier = Modifier.padding(18.dp)) { resultContent(current) }
                 }
-                OutlineGoldButton(text = "Check Another", onClick = { result = null }, modifier = Modifier.padding(top = 20.dp))
             }
         }
     }

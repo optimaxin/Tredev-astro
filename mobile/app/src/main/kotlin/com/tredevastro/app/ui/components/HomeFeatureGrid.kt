@@ -10,7 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,15 +54,17 @@ private fun FeatureTile(tool: Tool, onClick: () -> Unit, modifier: Modifier = Mo
     ) {
         Box(
             modifier = Modifier
-                .size(64.dp)
-                .background(colors.goldPrimary.copy(alpha = 0.14f), CircleShape),
+                .fillMaxWidth()
+                .height(86.dp)
+                .background(colors.surface, RoundedCornerShape(18.dp))
+                .border(1.dp, colors.goldSoft, RoundedCornerShape(18.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val vectorIcon = tool.icon
             if (vectorIcon != null) {
-                Icon(vectorIcon, contentDescription = null, tint = colors.goldPrimary, modifier = Modifier.size(32.dp))
+                Icon(vectorIcon, contentDescription = null, tint = colors.goldPrimary, modifier = Modifier.size(34.dp))
             } else {
-                Image(painter = painterResource(tool.iconRes ?: R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.size(36.dp))
+                Image(painter = painterResource(tool.iconRes ?: R.drawable.ic_launcher_foreground), contentDescription = null, colorFilter = ColorFilter.tint(colors.goldPrimary), modifier = Modifier.size(42.dp))
             }
         }
         Text(

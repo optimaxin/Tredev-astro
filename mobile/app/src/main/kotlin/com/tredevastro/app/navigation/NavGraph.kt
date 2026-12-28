@@ -1,5 +1,11 @@
 package com.tredevastro.app.navigation
 
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.platform.LocalContext
+import android.content.Context
+import android.net.Uri
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -19,7 +25,9 @@ import com.tredevastro.app.data.WalletStore
 import com.tredevastro.app.ui.components.AppTopBar
 import com.tredevastro.app.ui.components.BottomNavBar
 import com.tredevastro.app.ui.screens.alltools.AllToolsScreen
+import com.tredevastro.app.ui.screens.astrologers.AstrologerProfileScreen
 import com.tredevastro.app.ui.screens.astrologers.AstrologersScreen
+import com.tredevastro.app.ui.screens.astrologers.ScheduleScreen
 import com.tredevastro.app.ui.screens.auth.LoginScreen
 import com.tredevastro.app.ui.screens.gemstone.GemstoneScreen
 import com.tredevastro.app.ui.screens.tools.BabyNameScreen
@@ -48,6 +56,8 @@ import com.tredevastro.app.ui.screens.panchang.PanchangScreen
 import com.tredevastro.app.ui.screens.pooja.PoojaScreen
 import com.tredevastro.app.ui.screens.sadesati.SadeSatiScreen
 import com.tredevastro.app.ui.screens.profile.ProfileScreen
+import com.tredevastro.app.ui.screens.reports.ReportDetailScreen
+import com.tredevastro.app.ui.screens.reports.ReportsScreen
 import com.tredevastro.app.ui.screens.splash.SplashScreen
 import com.tredevastro.app.ui.screens.wallet.WalletScreen
 import com.tredevastro.app.ui.screens.webview.WebViewScreen
@@ -64,15 +74,25 @@ fun TredevaAstroNavHost(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val showBottomBar = BottomTab.entries.any { it.route == currentRoute }
+    val showBottomBar = BottomTab.entries.any { it.route == currentRoute } || currentRoute == Routes.ASTROLOGER ||
+        currentRoute == Routes.REPORT ||
+        currentRoute in listOf(Routes.KUNDLI, Routes.HOROSCOPE, Routes.PANCHANG, Routes.POOJA)
+    // Profile draws its own "Menu" header.
+    // Profile and the astrologer frames draw their own headers.
+    val showTopBar = showBottomBar && currentRoute !in setOf(Routes.PROFILE, Routes.ASTROLOGERS, Routes.ASTROLOGER)
     val colors = LocalAppColors.current
-    var isHindi by remember { mutableStateOf(false) }
+    val prefs = LocalContext.current.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+    var isHindi by remember { mutableStateOf(prefs.getBoolean("hindi", false)) }
+    LaunchedEffect(isHindi) { prefs.edit().putBoolean("hindi", isHindi).apply() }
 
+    // Home is the root of the tabs. (The graph's start is the splash screen, which is gone by then.)
     fun goToTab(route: String) {
+        if (route == Routes.HOME && navController.popBackStack(Routes.HOME, inclusive = false)) return
         navController.navigate(route) {
-            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            popUpTo(Routes.HOME) { saveState = true }
             launchSingleTop = true
-            restoreState = true
+            // A waiting "Book a Pandit" filter needs a fresh Astrologers screen.
+            restoreState = PendingAstrologerFilter.category == null
         }
     }
 
@@ -84,10 +104,9 @@ fun TredevaAstroNavHost(
     Scaffold(
         containerColor = colors.bgPrimary,
         topBar = {
-            if (showBottomBar) {
+            if (showTopBar) {
                 AppTopBar(
-                    onProfileClick = { navController.navigate(Routes.PROFILE) },
-                    onWalletClick = { navController.navigate(Routes.WALLET) },
+                    onCartClick = { goToTab(Routes.TREDEVASTORE) },
                     isHindi = isHindi,
                     onToggleLanguage = { isHindi = it },
                 )
@@ -99,10 +118,15 @@ fun TredevaAstroNavHost(
             }
         },
     ) { insets ->
+        // Sign-in and onboarding draw their artwork edge to edge, behind the system bars.
+        // One modifier chain with changing values: swapping chains left the insets marked as
+        // consumed, which put the sign-in screen's language switch under the status bar.
+        val edgeToEdge = currentRoute == Routes.LOGIN || currentRoute == Routes.ONBOARDING
+        val screenInsets = if (edgeToEdge) PaddingValues() else insets
         NavHost(
             navController = navController,
             startDestination = Routes.SPLASH,
-            modifier = Modifier.padding(insets),
+            modifier = Modifier.padding(screenInsets).consumeWindowInsets(screenInsets).imePadding(),
         ) {
             composable(Routes.SPLASH) {
                 SplashScreen(
@@ -137,14 +161,26 @@ fun TredevaAstroNavHost(
                         popUpTo(Routes.LOGIN) { inclusive = true }
                     }
                 }
-                LoginScreen(onContinue = afterAuth, onGuest = afterAuth)
+                LoginScreen(
+                    onContinue = afterAuth,
+                    onGuest = afterAuth,
+                    isHindi = isHindi,
+                    onToggleLanguage = { isHindi = it },
+                )
             }
 
             composable(Routes.ONBOARDING) {
                 OnboardingScreen(
+                    isHindi = isHindi,
+                    onToggleLanguage = { isHindi = it },
                     onComplete = {
-                        navController.navigate(Routes.HOME) {
-                            popUpTo(Routes.ONBOARDING) { inclusive = true }
+                        // Editing from Profile just goes back there.
+                        if (navController.previousBackStackEntry?.destination?.route == Routes.PROFILE) {
+                            navController.popBackStack()
+                        } else {
+                            navController.navigate(Routes.HOME) {
+                                popUpTo(Routes.ONBOARDING) { inclusive = true }
+                            }
                         }
                     },
                 )
@@ -160,9 +196,32 @@ fun TredevaAstroNavHost(
 
             composable(Routes.KUNDLI) { KundliScreen() }
 
-            composable(Routes.ASTROLOGERS) { AstrologersScreen() }
+            composable(Routes.ASTROLOGERS) {
+                AstrologersScreen(
+                    onBack = { navController.popBackStack() },
+                    onOpenProfile = { navController.navigate(Routes.astrologer(it)) },
+                    onSchedule = { navController.navigate(Routes.schedule(it)) },
+                    onOpenWallet = { navController.navigate(Routes.WALLET) },
+                    isHindi = isHindi,
+                    onToggleLanguage = { isHindi = it },
+                )
+            }
 
-            composable(Routes.HOROSCOPE) { HoroscopeScreen() }
+            composable(Routes.ASTROLOGER) { entry ->
+                AstrologerProfileScreen(
+                    id = entry.arguments?.getString("id")?.toIntOrNull() ?: -1,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.SCHEDULE) { entry ->
+                ScheduleScreen(
+                    id = entry.arguments?.getString("id")?.toIntOrNull() ?: -1,
+                    onBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(Routes.HOROSCOPE) { HoroscopeScreen(onTalk = { goToTab(Routes.ASTROLOGERS) }) }
 
             composable(Routes.PANCHANG) { PanchangScreen(onBack = { navController.popBackStack() }) }
 
@@ -198,11 +257,32 @@ fun TredevaAstroNavHost(
             composable(Routes.ABHIJIT_MUHURAT) { AbhijitMuhuratScreen(onBack = { navController.popBackStack() }) }
 
             composable(Routes.TREDEVASTORE) {
-                WebViewScreen(url = "https://tredevastore.com/", title = "TredevaStore", onBack = { navController.popBackStack() })
+                WebViewScreen(url = "https://tredevastore.com/", title = "TredevaStore", onBack = null)
+            }
+
+            composable(Routes.REPORTS) {
+                ReportsScreen(
+                    onOpenReport = { navController.navigate(Routes.report(it)) },
+                    onViewAll = { navController.navigate(Routes.info("reports")) },
+                )
+            }
+
+            composable(Routes.REPORT) { entry ->
+                ReportDetailScreen(
+                    reportId = entry.arguments?.getString("id")?.toIntOrNull() ?: 0,
+                    onSelect = { navController.navigate(Routes.info(Uri.encode("reports/${entry.arguments?.getString("id")}"))) },
+                )
+            }
+
+            composable(Routes.INFO) { entry ->
+                val page = entry.arguments?.getString("page").orEmpty()
+                WebViewScreen(url = "https://tredevaastro.com/$page", title = "TredevaAstro", onBack = { navController.popBackStack() })
             }
 
             composable(Routes.WALLET) {
                 WalletScreen(
+                    isHindi = isHindi,
+                    onToggleLanguage = { isHindi = it },
                     onBack = { navController.popBackStack() },
                     onSignIn = {
                         navController.navigate(Routes.LOGIN) {
@@ -233,6 +313,12 @@ fun TredevaAstroNavHost(
                     onSignIn = goToLogin,
                     onSignOut = goToLogin,
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
+                    isHindi = isHindi,
+                    onToggleLanguage = { isHindi = it },
+                    onBack = { goToTab(Routes.HOME) },
+                    onEditProfile = { navController.navigate(Routes.ONBOARDING) },
+                    onOpenTab = { goToTab(it) },
+                    onOpenPage = { navController.navigate(Routes.info(Uri.encode(it))) },
                 )
             }
         }

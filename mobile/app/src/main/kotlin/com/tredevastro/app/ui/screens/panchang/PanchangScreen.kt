@@ -1,11 +1,13 @@
 package com.tredevastro.app.ui.screens.panchang
 
-import android.content.Intent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,13 +15,26 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Block
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.NightsStay
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Spa
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.WbTwilight
+import androidx.compose.material.icons.outlined.FilterVintage
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,589 +44,222 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tredevastro.app.R
 import com.tredevastro.app.data.PLANET_META
-import com.tredevastro.app.data.ZODIAC_SIGNS
 import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.ApiClient
 import com.tredevastro.app.network.ApiResult
 import com.tredevastro.app.network.PanchangBody
+import com.tredevastro.app.network.dto.GrahaPositionDto
 import com.tredevastro.app.network.dto.PanchangDto
 import com.tredevastro.app.network.safeApiCall
-import com.tredevastro.app.ui.components.CosmicBackground
 import com.tredevastro.app.ui.components.ErrorBlock
-import com.tredevastro.app.ui.components.GlassCard
-import com.tredevastro.app.ui.components.HeroBanner
 import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.theme.LocalAppColors
+import com.tredevastro.app.ui.theme.NotoSerif
 import com.tredevastro.app.util.formatIsoTime24h
 import com.tredevastro.app.util.formatWindow24h
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-// New Delhi — matches the website's own hardcoded default location before a
-// visitor searches their own city (Panchang.tsx has no geolocation either).
-private const val DEFAULT_LATITUDE = 28.6139
-private const val DEFAULT_LONGITUDE = 77.2090
-private const val DEFAULT_LOCATION_NAME = "New Delhi, India"
+private const val LATITUDE = 28.6139
+private const val LONGITUDE = 77.2090
+private const val LOCATION = "New Delhi, India"
 
-/** Ports web/frontend/src/sections/Panchang/PanchangSharePoster.tsx pixel-for-
- * pixel-in-spirit — same ivory/gold poster layout, same section order, same
- * copy — as a real Bitmap drawn via plain android.graphics (the website
- * builds it with html2canvas over real DOM; there's no Compose equivalent of
- * that, so this draws the same visual result directly instead). */
-private object SharePalette {
-    val page = android.graphics.Color.parseColor("#FAF5E9")
-    val panel = android.graphics.Color.parseColor("#FFFDF6")
-    val edge = android.graphics.Color.parseColor("#DCC9A0")
-    val gold = android.graphics.Color.parseColor("#9B6F1F")
-    val goldDim = android.graphics.Color.parseColor("#A8895A")
-    val ink = android.graphics.Color.parseColor("#3A2C18")
-    val accent = android.graphics.Color.parseColor("#B8501D")
-}
-
-private fun buildPanchangShareBitmap(context: android.content.Context, p: PanchangDto, location: String): android.graphics.Bitmap {
-    val res = context.resources
-    val s = 1.5f
-    fun px(v: Float) = v * s
-
-    val width = px(900f).toInt()
-    val maxHeight = px(1780f).toInt()
-    val bitmap = android.graphics.Bitmap.createBitmap(width, maxHeight, android.graphics.Bitmap.Config.ARGB_8888)
-    val canvas = android.graphics.Canvas(bitmap)
-    canvas.drawColor(SharePalette.page)
-
-    fun serif(size: Float, color: Int, bold: Boolean = false, italic: Boolean = false, letterSpacingEm: Float = 0f) =
-        android.graphics.Paint().apply {
-            isAntiAlias = true
-            textSize = size
-            this.color = color
-            val style = when {
-                bold && italic -> android.graphics.Typeface.BOLD_ITALIC
-                bold -> android.graphics.Typeface.BOLD
-                italic -> android.graphics.Typeface.ITALIC
-                else -> android.graphics.Typeface.NORMAL
-            }
-            typeface = android.graphics.Typeface.create(android.graphics.Typeface.SERIF, style)
-            if (letterSpacingEm != 0f) letterSpacing = letterSpacingEm
-        }
-
-    fun centerText(text: String, cx: Float, baseline: Float, paint: android.graphics.Paint) {
-        canvas.drawText(text, cx - paint.measureText(text) / 2f, baseline, paint)
-    }
-
-    fun panelRect(top: Float, height: Float, left: Float, right: Float): android.graphics.RectF {
-        val rect = android.graphics.RectF(left, top, right, top + height)
-        val fill = android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.panel }
-        val stroke = android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.edge; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(1f) }
-        val radius = px(10f)
-        canvas.drawRoundRect(rect, radius, radius, fill)
-        canvas.drawRoundRect(rect, radius, radius, stroke)
-        return rect
-    }
-
-    fun vDivider(x: Float, top: Float, bottom: Float) {
-        canvas.drawLine(x, top, x, bottom, android.graphics.Paint().apply { color = SharePalette.edge; strokeWidth = px(1f) })
-    }
-
-    val outerPad = px(26f)
-    val cardLeft = outerPad
-    val cardRight = width - outerPad
-    val contentPadH = px(24f)
-    val contentX = cardLeft + contentPadH
-    val contentRight = cardRight - contentPadH
-    val contentW = contentRight - contentX
-    val cx = (contentX + contentRight) / 2f
-
-    var y = outerPad + px(22f)
-
-    // Header divider + logo/title/Om + shloka
-    centerText("❖ ── ✦ ── ❖", cx, y + px(10f), serif(px(14f), SharePalette.goldDim, letterSpacingEm = 0.25f))
-    y += px(38f)
-
-    val logoSize = px(58f).toInt()
-    val logoBitmap = android.graphics.Bitmap.createScaledBitmap(
-        android.graphics.BitmapFactory.decodeResource(res, R.drawable.logo_mark), logoSize, logoSize, true,
-    )
-    val titlePaint = serif(px(48f), SharePalette.gold)
-    val omPaint = serif(px(36f), SharePalette.accent)
-    val titleText = "TredevaAstro"
-    val gap = px(14f)
-    val rowW = logoSize + gap + titlePaint.measureText(titleText) + gap + omPaint.measureText("ॐ")
-    val rowTop = y
-    val rowH = px(64f)
-    var rowX = cx - rowW / 2f
-    canvas.drawBitmap(logoBitmap, rowX, rowTop + (rowH - logoSize) / 2f, null)
-    rowX += logoSize + gap
-    canvas.drawText(titleText, rowX, rowTop + rowH / 2f + px(16f), titlePaint)
-    rowX += titlePaint.measureText(titleText) + gap
-    canvas.drawText("ॐ", rowX, rowTop + rowH / 2f + px(12f), omPaint)
-    y += rowH + px(12f)
-
-    val shlokaPaint = serif(px(17f), SharePalette.ink)
-    centerText("वक्रतुंड महाकाय, सूर्यकोटि समप्रभ।", cx, y + px(15f), shlokaPaint)
-    y += px(28f)
-    centerText("निर्विघ्नं कुरु मे देव, सर्वकार्येषु सर्वदा॥", cx, y + px(15f), shlokaPaint)
-    y += px(30f)
-
-    // Astrologer photo — overlaps the top-right corner, same as the site's absolute-positioned <img>
-    val acharyaSrc = android.graphics.BitmapFactory.decodeResource(res, R.drawable.icon_acharya)
-    val photoH = px(120f)
-    val photoW = photoH * acharyaSrc.width / acharyaSrc.height
-    val photoBitmap = android.graphics.Bitmap.createScaledBitmap(acharyaSrc, photoW.toInt(), photoH.toInt(), true)
-    canvas.drawBitmap(photoBitmap, cardRight - px(12f) - photoW, outerPad + px(2f), null)
-
-    y += px(16f)
-
-    // Date / era panel
-    run {
-        val panelH = px(150f)
-        val rect = panelRect(y, panelH, contentX, contentRight)
-        val midY = rect.centerY()
-        val iconColW = px(64f)
-        val dividerX = contentX + iconColW + (contentW - iconColW * 2) / 2f
-        val leftBlockCx = contentX + iconColW + (dividerX - contentX - iconColW) / 2f
-        val rightBlockCx = dividerX + iconColW + (contentRight - iconColW - dividerX) / 2f
-
-        centerText("☾", contentX + iconColW / 2f, midY + px(16f), serif(px(42f), SharePalette.gold))
-        centerText("ॐ", contentRight - iconColW / 2f, midY + px(14f), serif(px(36f), SharePalette.gold))
-        vDivider(dividerX, rect.top + px(16f), rect.bottom - px(16f))
-
-        val today = SimpleDateFormat("d MMMM yyyy", Locale.getDefault()).format(java.util.Date())
-        var ly = midY - px(24f)
-        centerText(today, leftBlockCx, ly, serif(px(18f), SharePalette.gold))
-        ly += px(27f)
-        centerText("${p.vara}, ${p.tithi.paksha} Paksha", leftBlockCx, ly, serif(px(18f), SharePalette.ink))
-        ly += px(27f)
-        centerText("${p.tithi.name} Tithi", leftBlockCx, ly, serif(px(18f), SharePalette.ink))
-
-        var ry = midY - px(24f)
-        val vikram = p.samvat?.vikram
-        val shaka = p.samvat?.shaka
-        centerText(if (vikram != null) "Vikram Samvat $vikram" else "Vikram Samvat —", rightBlockCx, ry, serif(px(18f), SharePalette.ink))
-        ry += px(27f)
-        centerText(if (shaka != null) "Shaka Samvat $shaka" else "Shaka Samvat —", rightBlockCx, ry, serif(px(18f), SharePalette.ink))
-        ry += px(25f)
-        centerText(location, rightBlockCx, ry, serif(px(15f), SharePalette.goldDim))
-
-        y += panelH + px(12f)
-    }
-
-    // Tithi / Nakshatra / Yoga row
-    run {
-        val panelH = px(150f)
-        val gapPx = px(12f)
-        val colW = (contentW - gapPx * 2) / 3f
-        data class Col(val icon: String, val label: String, val name: String, val start: String?, val end: String?)
-        val cols = listOf(
-            Col("☽", "Today's Tithi", "${p.tithi.paksha} ${p.tithi.name}", p.tithi.start, p.tithi.end),
-            Col("✦", "Nakshatra", p.nakshatra.name, p.nakshatra.start, p.nakshatra.end),
-            Col("∞", "Yoga", p.yoga, null, null),
-        )
-        cols.forEachIndexed { i, col ->
-            val left = contentX + i * (colW + gapPx)
-            val rect = panelRect(y, panelH, left, left + colW)
-            val colCx = rect.centerX()
-            var cy = rect.top + px(28f)
-            centerText("${col.icon}  ${col.label}", colCx, cy, serif(px(16f), SharePalette.gold))
-            cy += px(34f)
-            centerText(col.name, colCx, cy, serif(px(22f), SharePalette.gold))
-            if (col.start != null && col.end != null) {
-                cy += px(30f)
-                centerText("Starts — ${formatIsoTime24h(col.start)}", colCx, cy, serif(px(13f), SharePalette.ink))
-                cy += px(20f)
-                centerText("Ends — ${formatIsoTime24h(col.end)}", colCx, cy, serif(px(13f), SharePalette.ink))
-            }
-        }
-        y += panelH + px(12f)
-    }
-
-    // Sunrise/Sunset + Moonrise/Moonset row
-    run {
-        val panelH = px(120f)
-        val gapPx = px(12f)
-        val colW = (contentW - gapPx) / 2f
-
-        fun sunMoonPanel(left: Float, icon: String, label: String, aLabel: String, aValue: String, bLabel: String, bValue: String) {
-            val rect = panelRect(y, panelH, left, left + colW)
-            centerText("$icon $label", rect.centerX(), rect.top + px(26f), serif(px(16f), SharePalette.gold))
-            val half = (rect.right - rect.left) / 2f
-            val dividerX = rect.left + half
-            vDivider(dividerX, rect.top + px(40f), rect.bottom - px(14f))
-            centerText(aLabel, rect.left + half / 2f, rect.top + px(64f), serif(px(13f), SharePalette.goldDim))
-            centerText(aValue, rect.left + half / 2f, rect.top + px(92f), serif(px(18f), SharePalette.ink))
-            centerText(bLabel, rect.right - half / 2f, rect.top + px(64f), serif(px(13f), SharePalette.goldDim))
-            centerText(bValue, rect.right - half / 2f, rect.top + px(92f), serif(px(18f), SharePalette.ink))
-        }
-
-        sunMoonPanel(contentX, "☀", "Sunrise & Sunset", "Sunrise", formatIsoTime24h(p.sunrise), "Sunset", formatIsoTime24h(p.sunset))
-        sunMoonPanel(contentX + colW + gapPx, "☾", "Moonrise & Moonset", "Moonrise", formatIsoTime24h(p.moonrise), "Moonset", formatIsoTime24h(p.moonset))
-        y += panelH + px(12f)
-    }
-
-    // Bottom 3-column panel: detail rows / Graha Positions / Rashi wheel
-    run {
-        val panelH = px(300f)
-        val rect = panelRect(y, panelH, contentX, contentRight)
-        val padH = px(16f)
-        val leftColW = px(190f)
-        val rightColW = px(190f)
-        val gapPx = px(18f)
-        val leftX = rect.left + padH
-        val leftDividerX = leftX + leftColW + gapPx / 2f
-        val midX = leftDividerX + gapPx / 2f
-        val rightDividerX = rect.right - padH - rightColW - gapPx / 2f
-        val rightX = rightDividerX + gapPx / 2f
-        vDivider(leftDividerX, rect.top + px(16f), rect.bottom - px(16f))
-        vDivider(rightDividerX, rect.top + px(16f), rect.bottom - px(16f))
-
-        // Left column — detail rows
-        val karanaLabel = if (p.angaReference == "now") "Karana (current)" else "Karana (at sunrise)"
-        val details = listOf(
-            "☀" to (karanaLabel to p.karana),
-            "✺" to ("Weekday" to p.vara),
-            "☾" to ("Paksha" to p.tithi.paksha),
-            "❁" to ("Ritu" to p.ritu.ifBlank { "—" }),
-            "◈" to ("Maas" to p.maas.ifBlank { "—" }),
-        )
-        var dy = rect.top + px(30f)
-        details.forEach { (icon, pair) ->
-            val (label, value) = pair
-            val badgeCx = leftX + px(15f)
-            canvas.drawCircle(badgeCx, dy - px(6f), px(15f), android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.edge; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(1f) })
-            centerText(icon, badgeCx, dy, serif(px(14f), SharePalette.gold))
-            canvas.drawText(label, leftX + px(38f), dy - px(6f), serif(px(12f), SharePalette.goldDim))
-            canvas.drawText(value, leftX + px(38f), dy + px(12f), serif(px(15f), SharePalette.ink))
-            dy += px(48f)
-        }
-
-        // Middle column — Graha Positions
-        centerText("✧ Graha Positions ✧", (midX + rightDividerX) / 2f, rect.top + px(24f), serif(px(16f), SharePalette.gold))
-        var gy = rect.top + px(52f)
-        p.grahaPositions.forEach { g ->
-            val meta = PLANET_META[g.id]
-            canvas.drawText(meta?.symbol ?: "•", midX, gy, serif(px(16f), SharePalette.gold))
-            canvas.drawText(meta?.name ?: g.id.replaceFirstChar { it.uppercase() }, midX + px(28f), gy, serif(px(15f), SharePalette.ink))
-            canvas.drawText("—", midX + px(120f), gy, serif(px(15f), SharePalette.goldDim))
-            canvas.drawText(g.rashi, midX + px(138f), gy, serif(px(15f), SharePalette.ink))
-            gy += px(26f)
-        }
-
-        // Right column — Rashi Positions wheel
-        val rc = rightX + rightColW / 2f
-        centerText("Rashi Positions", rc, rect.top + px(24f), serif(px(16f), SharePalette.gold))
-        centerText("(by Moon sign)", rc, rect.top + px(40f), serif(px(12f), SharePalette.goldDim))
-        val wheelSize = px(150f)
-        val wheelCx = rc
-        val wheelCy = rect.top + px(52f) + wheelSize / 2f
-        val wheelR = wheelSize / 2f
-        canvas.drawCircle(wheelCx, wheelCy, wheelR, android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.page; style = android.graphics.Paint.Style.FILL })
-        canvas.drawCircle(wheelCx, wheelCy, wheelR, android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.edge; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(1f) })
-        canvas.drawCircle(wheelCx, wheelCy, px(26f), android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.panel; style = android.graphics.Paint.Style.FILL })
-        canvas.drawCircle(wheelCx, wheelCy, px(26f), android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.goldDim; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(1f) })
-        centerText("ॐ", wheelCx, wheelCy + px(11f), serif(px(24f), SharePalette.gold))
-        val ringR = wheelR - px(18f)
-        val slotR = px(13f)
-        ZODIAC_SIGNS.forEachIndexed { i, sign ->
-            val angle = (i / 12.0 * Math.PI * 2 - Math.PI / 2).toFloat()
-            val sx = wheelCx + kotlin.math.cos(angle) * ringR
-            val sy = wheelCy + kotlin.math.sin(angle) * ringR
-            val active = sign.eng == p.moonRashi
-            if (active) {
-                canvas.drawCircle(sx, sy, slotR, android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.panel; style = android.graphics.Paint.Style.FILL })
-                canvas.drawCircle(sx, sy, slotR, android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.gold; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(2f) })
-            }
-            val iconSize = px(18f).toInt()
-            val iconBitmap = android.graphics.Bitmap.createScaledBitmap(android.graphics.BitmapFactory.decodeResource(res, sign.iconRes), iconSize, iconSize, true)
-            canvas.drawBitmap(iconBitmap, sx - iconSize / 2f, sy - iconSize / 2f, null)
-        }
-        centerText(p.moonRashi, rc, wheelCy + wheelR + px(24f), serif(px(15f), SharePalette.gold))
-
-        y += panelH + px(12f)
-    }
-
-    // Today's Highlights
-    run {
-        val lines = buildList {
-            p.abhijitMuhurat?.let { add("Abhijit Muhurat — ${formatWindow24h(it)}" to false) }
-            p.rahuKaal?.let { add("Rahu Kaal — ${formatWindow24h(it)}" to false) }
-            if (p.sarvarthaSiddhiYoga) add("Sarvartha Siddhi Yoga is present today." to true)
-        }
-        val panelH = px(40f) + lines.size * px(28f)
-        val rect = panelRect(y, panelH, contentX, contentRight)
-        val labelColW = px(96f)
-        val dividerX = rect.left + px(16f) + labelColW
-        vDivider(dividerX, rect.top + px(12f), rect.bottom - px(12f))
-        centerText("Today's", rect.left + px(16f) + labelColW / 2f, rect.centerY() - px(4f), serif(px(16f), SharePalette.gold))
-        centerText("Highlights", rect.left + px(16f) + labelColW / 2f, rect.centerY() + px(20f), serif(px(16f), SharePalette.gold))
-        var hy = rect.top + px(30f)
-        lines.forEach { (text, gold) ->
-            canvas.drawText(text, dividerX + px(20f), hy, serif(px(15f), if (gold) SharePalette.gold else SharePalette.ink))
-            hy += px(28f)
-        }
-        y += panelH
-    }
-
-    // Footer
-    y += px(14f)
-    centerText("❖ ── ✦ ── ❖", cx, y, serif(px(14f), SharePalette.goldDim, letterSpacingEm = 0.25f))
-    y += px(24f)
-    centerText("Om Sarve Bhavantu Sukhinah", cx, y, serif(px(16f), SharePalette.gold, italic = true))
-    y += px(22f)
-    centerText("tredevaastro.com", cx, y, serif(px(14f), SharePalette.goldDim))
-    y += px(20f)
-
-    // Outer card border, sized to the content actually drawn
-    val finalBottom = (y + outerPad).coerceAtMost(maxHeight.toFloat())
-    val borderRect = android.graphics.RectF(cardLeft, outerPad, cardRight, finalBottom - outerPad + px(22f))
-    canvas.drawRoundRect(
-        borderRect, px(14f), px(14f),
-        android.graphics.Paint().apply { isAntiAlias = true; color = SharePalette.goldDim; style = android.graphics.Paint.Style.STROKE; strokeWidth = px(2f) },
-    )
-
-    return android.graphics.Bitmap.createBitmap(bitmap, 0, 0, width, finalBottom.toInt().coerceAtMost(maxHeight))
-}
-
-private fun sharePanchangImage(context: android.content.Context, p: PanchangDto, location: String) {
-    val bitmap = buildPanchangShareBitmap(context, p, location)
-    val cacheDir = java.io.File(context.cacheDir, "shared_images").apply { mkdirs() }
-    val file = java.io.File(cacheDir, "panchang_share.png")
-    java.io.FileOutputStream(file).use { out -> bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out) }
-    val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val sendIntent = Intent(Intent.ACTION_SEND).apply {
-        type = "image/png"
-        putExtra(Intent.EXTRA_STREAM, uri)
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    context.startActivity(Intent.createChooser(sendIntent, "Share today's Panchang"))
-}
+private val Ink = Color(0xFF1C1230)
+private val Soft = Color(0xFF6A5F5A)
+private val Gold = Color(0xFFB98220)
+private val Panel = Color(0xFFFEF6E9)
+private val Edge = Color(0xFFF5DFB8)
+private val Disc = Color(0xFFFCE9C4)
 
 @Composable
 fun PanchangScreen(onBack: (() -> Unit)? = null) {
-    val colors = LocalAppColors.current
     val context = LocalContext.current
     var panchang by remember { mutableStateOf<PanchangDto?>(null) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
-    val weekday = remember { SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(java.util.Date()) }
+    val today = remember { SimpleDateFormat("EEEE, d MMMM yyyy", Locale.getDefault()).format(java.util.Date()) }
 
     LaunchedEffect(reloadKey) {
         errorMessage = null
-        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
-        when (val result = safeApiCall { ApiClient.service.getPanchang(PanchangBody(dateStr, DEFAULT_LATITUDE, DEFAULT_LONGITUDE)) }) {
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+        when (val result = safeApiCall { ApiClient.service.getPanchang(PanchangBody(date, LATITUDE, LONGITUDE)) }) {
             is ApiResult.Success -> panchang = result.data
             is ApiResult.Failure -> errorMessage = result.message
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        ) {
-            item {
-                HeroBanner(
-                    title = "Sacred Panchang",
-                    subtitle = "$weekday · ◈ $DEFAULT_LOCATION_NAME",
-                    iconRes = R.drawable.icon_acharya,
-                    onBack = onBack,
-                    modifier = Modifier.padding(bottom = 16.dp),
-                )
-            }
-
-            val current = panchang
-            if (current != null) {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.End) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .background(colors.goldPrimary.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                                .padding(horizontal = 4.dp),
-                        ) {
-                            IconButton(onClick = { sharePanchangImage(context, current, DEFAULT_LOCATION_NAME) }) {
-                                Icon(Icons.Filled.Share, contentDescription = "Share Panchang", tint = colors.goldPrimary, modifier = Modifier.size(18.dp))
-                            }
-                            Text(tr("Share"), color = colors.goldPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(end = 12.dp))
-                        }
-                    }
-                }
-            }
-            if (current == null) {
-                if (errorMessage != null) {
-                    item { ErrorBlock(message = errorMessage ?: "", onRetry = { reloadKey++ }) }
-                } else {
-                    item { LoadingBlock() }
-                }
-            } else {
-                item {
-                    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        HeroTile(label = "Tithi", value = current.tithi.name, sub = current.tithi.paksha, modifier = Modifier.weight(1f))
-                        HeroTile(label = "Nakshatra", value = current.nakshatra.name, sub = "Pada ${current.nakshatra.pada}", modifier = Modifier.weight(1f))
-                        HeroTile(label = "Moon Rashi", value = current.moonRashi, sub = null, modifier = Modifier.weight(1f))
-                    }
-                }
-                item {
-                    Column(modifier = Modifier.padding(bottom = 12.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            DetailTile(label = "Weekday", value = current.vara, modifier = Modifier.weight(1f))
-                            DetailTile(label = "Yoga", value = current.yoga, modifier = Modifier.weight(1f))
-                        }
-                        Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            val karanaLabel = if (current.angaReference == "now") "Karana (current)" else "Karana (at sunrise)"
-                            DetailTile(label = karanaLabel, value = current.karana, modifier = Modifier.weight(1f))
-                            DetailTile(label = "Sun Rashi", value = current.sunRashi, modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-
-                item { SunMoonRow(panchang = current, modifier = Modifier.padding(bottom = 16.dp)) }
-
-                item {
-                    Text(tr("Auspicious · Shubh"), color = Color(0xFF50C878), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(bottom = 8.dp))
-                }
-                current.abhijitMuhurat?.let { item { MuhuratPill(title = "Abhijit Muhurat", time = formatWindow24h(it), tint = Color(0xFF50C878)) } }
-                current.vijayaMuhurat?.let { item { MuhuratPill(title = "Vijaya Muhurat", time = formatWindow24h(it), tint = Color(0xFF50C878)) } }
-                current.amritKaal?.let { item { MuhuratPill(title = "Amrit Kaal", time = formatWindow24h(it), tint = Color(0xFF50C878)) } }
-                if (current.sarvarthaSiddhiYoga) {
-                    item { MuhuratPill(title = "Sarvartha Siddhi Yoga", time = tr("Today"), tint = Color(0xFF50C878)) }
-                }
-
-                item {
-                    Text(tr("Inauspicious · Ashubh"), color = colors.sacredAccent, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-                }
-                current.rahuKaal?.let { item { MuhuratPill(title = "Rahu Kaal", time = formatWindow24h(it), tint = colors.sacredAccent) } }
-                current.yamagandaKaal?.let { item { MuhuratPill(title = "Yamaganda Kaal", time = formatWindow24h(it), tint = colors.sacredAccent, modifier = Modifier.padding(top = 8.dp)) } }
-
-                if (current.maas.isNotBlank() || current.samvat != null) {
-                    item {
-                        Column(modifier = Modifier.padding(top = 16.dp)) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                DetailTile(label = "Maas", value = current.maas, modifier = Modifier.weight(1f))
-                                DetailTile(label = "Ritu", value = current.ritu, modifier = Modifier.weight(1f))
-                            }
-                            current.samvat?.let { samvat ->
-                                Row(modifier = Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    DetailTile(label = "Vikram Samvat", value = "${samvat.vikram}", modifier = Modifier.weight(1f))
-                                    DetailTile(label = "Shaka Samvat", value = "${samvat.shaka}", modifier = Modifier.weight(1f))
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (current.grahaPositions.isNotEmpty()) {
-                    item {
-                        Text(tr("Graha Positions"), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 20.dp, bottom = 8.dp))
-                    }
-                    item {
-                        GlassCard(modifier = Modifier.fillMaxWidth()) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                                current.grahaPositions.forEach { g ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                    ) {
-                                        Text(
-                                            PLANET_META[g.id]?.name ?: g.id.replaceFirstChar { it.uppercase() },
-                                            color = colors.textPrimary,
-                                            fontSize = 13.sp,
-                                            fontWeight = FontWeight.Medium,
-                                            modifier = Modifier.weight(1f),
-                                        )
-                                        Text(tr(g.rashi), color = colors.goldPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                item {
-                    Text(
-                        tr("ॐ Om Sarve Bhavantu Sukhinah · Indian Standard Time (IST)"),
-                        color = colors.textMuted,
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
-                    )
+    Column(Modifier.fillMaxSize().background(Color(0xFFFEF3E0)).verticalScroll(rememberScrollState())) {
+        Box(Modifier.fillMaxWidth().height(122.dp)) {
+            Image(painterResource(R.drawable.panchang_temple), null, contentScale = ContentScale.FillHeight, modifier = Modifier.align(Alignment.BottomEnd).fillMaxHeight())
+            Column(Modifier.padding(start = 21.dp, top = 17.dp)) {
+                Text(tr("Sacred Panchang"), color = Ink, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 26.sp, lineHeight = 29.sp)
+                Text(tr("Your daily cosmic guide"), color = Soft, fontSize = 12.sp)
+                Column(Modifier.padding(top = 8.dp).background(Color(0xD9FCEFD9), RoundedCornerShape(22.dp)).padding(horizontal = 14.dp, vertical = 6.dp)) {
+                    HeroLine(Icons.Filled.CalendarMonth, today)
+                    HeroLine(Icons.Filled.LocationOn, tr(LOCATION))
                 }
             }
         }
-    }
-}
 
-@Composable
-private fun HeroTile(label: String, value: String, sub: String?, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    GlassCard(modifier = modifier.height(110.dp)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 10.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(tr(label), color = colors.textMuted, fontSize = 10.sp)
-            Text(
-                tr(value),
-                color = colors.textPrimary,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 14.sp,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                lineHeight = 16.sp,
-                modifier = Modifier.padding(top = 4.dp),
+        val p = panchang
+        if (p == null) {
+            val message = errorMessage
+            if (message != null) ErrorBlock(message = message, onRetry = { reloadKey++ }) else LoadingBlock()
+            return@Column
+        }
+
+        Column(Modifier.padding(horizontal = 12.dp).shadow(2.dp, RoundedCornerShape(16.dp)).background(Panel).padding(9.dp)) {
+            TileRow {
+                Tile(Icons.Filled.WbSunny, "Tithi", p.tithi.name, "${p.tithi.paksha} Paksha")
+                Tile(Icons.Filled.Star, "Nakshatra", p.nakshatra.name, "Pada ${p.nakshatra.pada}")
+                Tile(Icons.Filled.NightsStay, "Moon Rashi", p.moonRashi, null)
+            }
+            TileRow {
+                Tile(Icons.Outlined.Waves, "Weekday", p.vara, null)
+                Tile(Icons.Filled.Spa, "Yoga", p.yoga, null)
+                Tile(Icons.Outlined.FilterVintage, "Karana", p.karana, null)
+            }
+            Row(Modifier.padding(top = 7.dp).fillMaxWidth().background(Color(0xFFFCEBCB), RoundedCornerShape(12.dp)).padding(9.dp), verticalAlignment = Alignment.CenterVertically) {
+                SunMoon(Icons.Filled.WbTwilight, "Sunrise / Sunset", "${formatIsoTime24h(p.sunrise)} – ${formatIsoTime24h(p.sunset)}", Modifier.weight(1f))
+                Box(Modifier.width(1.dp).height(28.dp).background(Color(0x66B98220)))
+                SunMoon(Icons.Filled.NightsStay, "Moonrise / Moonset", "${formatIsoTime24h(p.moonrise)} – ${formatIsoTime24h(p.moonset)}", Modifier.weight(1f).padding(start = 8.dp))
+            }
+
+            val good = listOfNotNull(
+                p.abhijitMuhurat?.let { "Abhijit Muhurat" to formatWindow24h(it) },
+                p.vijayaMuhurat?.let { "Vijaya Muhurat" to formatWindow24h(it) },
+                p.amritKaal?.let { "Amrit Kaal" to formatWindow24h(it) },
+                if (p.sarvarthaSiddhiYoga) "Sarvartha Siddhi Yoga" to "Today" else null,
             )
-            if (sub != null) Text(tr(sub), color = colors.goldPrimary, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
-}
+            Times("Auspicious – Shubh", "Good Time", Icons.Filled.CheckCircle, good, Color(0xFFE6F0DA), Color(0xFF1F6B2A))
+            val bad = listOfNotNull(
+                p.rahuKaal?.let { "Rahu Kaal" to formatWindow24h(it) },
+                p.yamagandaKaal?.let { "Yamaganda Kaal" to formatWindow24h(it) },
+            )
+            Times("Inauspicious – Ashubh", "Avoid", Icons.Filled.Block, bad, Color(0xFFFBDCCB), Color(0xFF9B2F1E))
 
-@Composable
-private fun DetailTile(label: String, value: String, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    GlassCard(modifier = modifier) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(tr(label), color = colors.textMuted, fontSize = 10.sp)
-            Text(tr(value), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
-}
-
-@Composable
-private fun SunMoonRow(panchang: PanchangDto, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    GlassCard(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(tr("☀ Sunrise / Sunset"), color = colors.textMuted, fontSize = 10.sp)
-                Text("${formatIsoTime24h(panchang.sunrise)} – ${formatIsoTime24h(panchang.sunset)}", color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
+            if (p.maas.isNotBlank() || p.samvat != null) {
+                TileRow {
+                    Tile(null, "Sun Rashi", p.sunRashi, null)
+                    Tile(null, "Maas · Ritu", listOf(p.maas, p.ritu).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { "—" }, null)
+                    Tile(null, "Vikram / Shaka", p.samvat?.let { "${it.vikram} / ${it.shaka}" } ?: "—", null)
+                }
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(tr("☾ Moonrise / Moonset"), color = colors.textMuted, fontSize = 10.sp)
-                val moonText = if (panchang.moonrise == null && panchang.moonset == null) tr("None") else "${formatIsoTime24h(panchang.moonrise)} – ${formatIsoTime24h(panchang.moonset)}"
-                Text(moonText, color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(top = 2.dp))
-            }
+            if (p.grahaPositions.isNotEmpty()) Grahas(p.grahaPositions)
         }
+
+        Row(
+            Modifier.padding(horizontal = 28.dp, vertical = 12.dp).fillMaxWidth().height(36.dp).shadow(3.dp, RoundedCornerShape(50))
+                .background(Brush.verticalGradient(listOf(Color(0xFFD6A242), Color(0xFF9C6A18))))
+                .clickable { sharePanchangImage(context, p, LOCATION) },
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(Icons.Filled.Share, null, tint = Color.White, modifier = Modifier.size(15.dp))
+            Text(tr("Share Panchang"), color = Color.White, fontSize = 12.sp, modifier = Modifier.padding(start = 9.dp))
+        }
+        Text(tr("Indian Standard Time (IST)"), color = Soft, fontSize = 9.5.sp, modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 12.dp))
     }
 }
 
 @Composable
-private fun MuhuratPill(title: String, time: String, tint: Color, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(tint.copy(alpha = 0.08f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+private fun HeroLine(icon: ImageVector, text: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Color(0xFF8A5A14), modifier = Modifier.size(12.dp))
+        Text(text, color = Ink, fontSize = 9.5.sp, lineHeight = 15.sp, modifier = Modifier.padding(start = 8.dp))
+    }
+}
+
+@Composable
+private fun TileRow(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.padding(top = 7.dp).fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(7.dp), content = content)
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Tile(icon: ImageVector?, label: String, value: String, note: String?) {
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        Modifier.weight(1f).fillMaxHeight().background(Color(0xFFFDF2DF), shape).border(1.dp, Edge, shape).padding(horizontal = 5.dp, vertical = 5.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(tr(title), color = colors.textPrimary, fontWeight = FontWeight.Medium, fontSize = 12.sp)
-        Text(time, color = colors.textPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        if (icon != null) {
+            Box(Modifier.size(28.dp).background(Disc, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = Gold, modifier = Modifier.size(17.dp))
+            }
+        }
+        Text(tr(label), color = Soft, fontSize = 9.5.sp, modifier = Modifier.padding(top = 3.dp))
+        Text(tr(value), color = Ink, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, lineHeight = 14.sp, textAlign = TextAlign.Center)
+        if (note != null) {
+            Text(tr(note), color = Color(0xFF7A4C0C), fontSize = 8.5.sp, lineHeight = 11.sp, modifier = Modifier.padding(top = 4.dp).background(Disc, RoundedCornerShape(50)).padding(horizontal = 9.dp, vertical = 2.dp))
+        }
+    }
+}
+
+@Composable
+private fun SunMoon(icon: ImageVector, label: String, value: String, modifier: Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, null, tint = Gold, modifier = Modifier.size(18.dp))
+        Column(Modifier.padding(start = 9.dp)) {
+            Text(tr(label), color = Soft, fontSize = 8.5.sp, lineHeight = 11.sp)
+            Text(value, color = Ink, fontSize = 10.sp, lineHeight = 14.sp)
+        }
+    }
+}
+
+@Composable
+private fun Times(title: String, badge: String, badgeIcon: ImageVector, times: List<Pair<String, String>>, background: Color, accent: Color) {
+    if (times.isEmpty()) return
+    Column(Modifier.padding(top = 9.dp).fillMaxWidth().background(background, RoundedCornerShape(12.dp)).padding(horizontal = 9.dp, vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Spa, null, tint = accent, modifier = Modifier.size(19.dp))
+            Text(tr(title), color = accent, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(start = 9.dp))
+            Icon(badgeIcon, null, tint = accent, modifier = Modifier.size(12.dp))
+            Text(tr(badge), color = accent, fontSize = 9.sp, modifier = Modifier.padding(start = 4.dp))
+        }
+        times.chunked(3).forEach { row ->
+            Row(Modifier.padding(top = 6.dp).fillMaxWidth()) {
+                row.forEach { (name, time) ->
+                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(tr(name), color = accent, fontSize = 9.5.sp, textAlign = TextAlign.Center)
+                        Text(tr(time), color = Ink, fontSize = 9.5.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Grahas(grahas: List<GrahaPositionDto>) {
+    Column(Modifier.padding(top = 10.dp).fillMaxWidth().background(Color(0xFFFEF9EF), RoundedCornerShape(16.dp)).padding(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Public, null, tint = Gold, modifier = Modifier.size(19.dp))
+            Text(tr("Graha Positions"), color = Ink, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, modifier = Modifier.padding(start = 10.dp))
+        }
+        Row(Modifier.padding(top = 6.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+            listOf(grahas.take(4), grahas.drop(4)).forEach { half ->
+                Column(Modifier.weight(1f).padding(start = 8.dp)) {
+                    half.forEach { g ->
+                        Row(Modifier.fillMaxWidth().padding(vertical = 1.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(tr(PLANET_META[g.id]?.name?.substringBefore(' ') ?: g.id.replaceFirstChar { it.uppercase() }), color = Ink, fontSize = 9.5.sp)
+                            Text(tr(g.rashi), color = Ink, fontSize = 9.5.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

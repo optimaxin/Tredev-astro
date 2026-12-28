@@ -1,5 +1,8 @@
 package com.tredevastro.app.network
 
+import retrofit2.HttpException
+import org.json.JSONObject
+import kotlinx.coroutines.CancellationException
 import com.tredevastro.app.network.dto.ApiEnvelope
 import kotlinx.coroutines.delay
 import java.io.IOException
@@ -29,6 +32,10 @@ suspend fun <T> safeApiCall(call: suspend () -> ApiEnvelope<T>): ApiResult<T> {
         } else {
             ApiResult.Failure(envelope.error?.message ?: "Something went wrong")
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: HttpException) {
+        ApiResult.Failure(serverMessage(e))
     } catch (e: SocketTimeoutException) {
         null
     } catch (e: IOException) {
@@ -41,3 +48,8 @@ suspend fun <T> safeApiCall(call: suspend () -> ApiEnvelope<T>): ApiResult<T> {
     delay(1500)
     return attempt() ?: ApiResult.Failure("The server is waking up (it sleeps when idle) — please try again in a few seconds.")
 }
+
+/** The backend's own error text, which says more than "HTTP 401". */
+private fun serverMessage(e: HttpException): String = runCatching {
+    JSONObject(e.response()!!.errorBody()!!.string()).getJSONObject("error").getString("message")
+}.getOrElse { "Something went wrong (${e.code()}). Please try again." }

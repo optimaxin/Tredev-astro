@@ -1,48 +1,46 @@
 package com.tredevastro.app.ui.components
 
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Book
+import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tredevastro.app.R
 import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.navigation.BottomTab
+import com.tredevastro.app.navigation.Routes
 import com.tredevastro.app.ui.theme.LocalAppColors
 
-// Real illustrated icons (Extra/Icons) for every tab except Astrologers —
-// no astrologer/consult illustration exists in that pack, and forcing a
-// mismatched one would read worse than the plain people icon.
-private fun iconResFor(tab: BottomTab): Int? = when (tab) {
-    BottomTab.Home -> R.drawable.icon_home
-    BottomTab.Astrologers -> null
-    BottomTab.Kundli -> R.drawable.icon_kundli
-    BottomTab.Horoscope -> R.drawable.icon_astrology
-    BottomTab.Pooja -> R.drawable.icon_spirituality
+private fun iconFor(tab: BottomTab) = when (tab) {
+    BottomTab.Home -> Icons.Outlined.Home
+    BottomTab.Astrologers -> Icons.Outlined.Groups
+    BottomTab.Reports -> Icons.Filled.Book
+    BottomTab.Store -> Icons.Filled.ShoppingCart
+    BottomTab.Profile -> Icons.Filled.AccountCircle
 }
 
+/** Floating rounded bar from the customer design. */
 @Composable
 fun BottomNavBar(
     currentRoute: String?,
@@ -50,57 +48,37 @@ fun BottomNavBar(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAppColors.current
+    val shape = RoundedCornerShape(24.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.surface.copy(alpha = 0.98f))
-            .border(width = 1.dp, color = colors.borderSubtle)
+            .background(if (colors.isDark) colors.bgPrimary else Color.White)
             .navigationBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.SpaceEvenly,
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .shadow(8.dp, shape)
+            .background(if (colors.isDark) colors.surface else Color.White, shape)
+            .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BottomTab.entries.forEach { tab ->
-            val selected = currentRoute == tab.route
-            val tint = if (selected) colors.goldPrimary else colors.textMuted
-            val scale by animateFloatAsState(if (selected) 1.08f else 1f, label = "tab-scale-${tab.route}")
-            val interactionSource = remember { MutableInteractionSource() }
-
+            // A report's detail page belongs to the Reports tab.
+            val tint = if (currentRoute == tab.route || (currentRoute == Routes.REPORT && tab.route == Routes.REPORTS)) colors.goldPrimary else if (colors.isDark) colors.textMuted else Color(0xFF707070)
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .weight(1f)
-                    .clickable(interactionSource = interactionSource, indication = null) { onSelect(tab) }
-                    .padding(vertical = 8.dp, horizontal = 2.dp),
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(tab) }
+                    .padding(vertical = 4.dp),
             ) {
-                val iconRes = iconResFor(tab)
-                if (iconRes != null) {
-                    Image(
-                        painter = painterResource(iconRes),
-                        contentDescription = tab.label,
-                        colorFilter = ColorFilter.tint(tint),
-                        modifier = Modifier
-                            .height(30.dp)
-                            .scale(scale),
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Outlined.Groups,
-                        contentDescription = tab.label,
-                        tint = tint,
-                        modifier = Modifier
-                            .height(30.dp)
-                            .scale(scale),
-                    )
-                }
+                Icon(iconFor(tab), contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
                 Text(
                     text = tr(tab.label),
                     color = tint,
-                    fontSize = 12.sp,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    fontSize = 11.sp, lineHeight = 14.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }

@@ -1,29 +1,45 @@
 package com.tredevastro.app.ui.screens.auth
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import com.tredevastro.app.ui.components.AuthBackground
+import com.tredevastro.app.ui.components.BrandHeader
+import com.tredevastro.app.ui.components.LanguageToggle
+import com.tredevastro.app.ui.components.birthFieldColors
+import kotlinx.coroutines.delay
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,9 +50,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.gms.auth.api.signin.GoogleSignIn
@@ -54,23 +70,25 @@ import com.tredevastro.app.network.ApiResult
 import com.tredevastro.app.network.FirebaseLoginBody
 import com.tredevastro.app.network.TokenStore
 import com.tredevastro.app.network.safeApiCall
-import com.tredevastro.app.ui.components.CosmicBackground
 import com.tredevastro.app.ui.components.ErrorBlock
 import com.tredevastro.app.ui.components.GoldButton
 import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.components.OutlineGoldButton
 import com.tredevastro.app.ui.theme.LocalAppColors
-import com.tredevastro.app.ui.theme.NotoSerif
 import com.tredevastro.app.i18n.tr
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 
 private enum class LoginMode { START, PHONE_INPUT, OTP_INPUT }
 
+private const val RESEND_SECONDS = 60
+private const val SUCCESS_MILLIS = 1600L
+
 @Composable
 fun LoginScreen(
     onContinue: () -> Unit,
     onGuest: () -> Unit,
+    isHindi: Boolean,
+    onToggleLanguage: (Boolean) -> Unit,
 ) {
     val colors = LocalAppColors.current
     val context = LocalContext.current
@@ -84,6 +102,24 @@ fun LoginScreen(
     var verificationId by remember { mutableStateOf<String?>(null) }
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var resendToken by remember { mutableStateOf<PhoneAuthProvider.ForceResendingToken?>(null) }
+    var secondsLeft by remember { mutableStateOf(0) }
+    var codesSent by remember { mutableStateOf(0) }
+
+    var verified by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(verified) {
+        if (verified != null) {
+            delay(SUCCESS_MILLIS)
+            onContinue()
+        }
+    }
+
+    LaunchedEffect(codesSent) {
+        while (secondsLeft > 0) {
+            delay(1000)
+            secondsLeft--
+        }
+    }
 
     LaunchedEffect(Unit) { entrance.animateTo(1f, animationSpec = tween(600)) }
 
@@ -103,7 +139,7 @@ fun LoginScreen(
                 is ApiResult.Success -> {
                     val auth = result.data
                     TokenStore.save(auth.accessToken, auth.refreshToken, auth.user.name, auth.user.email)
-                    onContinue()
+                    verified = if (mode == LoginMode.START) "Email Id verification has successfully done" else "Mobile verification has successfully done"
                 }
                 is ApiResult.Failure -> errorMessage = result.message
             }
@@ -139,7 +175,7 @@ fun LoginScreen(
         }
     }
 
-    fun sendOtp() {
+    fun sendOtp(resend: Boolean = false) {
         val digits = phone.filter { it.isDigit() }
         if (digits.length != 10) {
             errorMessage = "Enter a valid 10-digit phone number"
@@ -159,6 +195,10 @@ fun LoginScreen(
             override fun onCodeSent(id: String, token: PhoneAuthProvider.ForceResendingToken) {
                 isLoading = false
                 verificationId = id
+                resendToken = token
+                otp = ""
+                secondsLeft = RESEND_SECONDS
+                codesSent++
                 mode = LoginMode.OTP_INPUT
             }
         }
@@ -167,6 +207,7 @@ fun LoginScreen(
             .setTimeout(60L, TimeUnit.SECONDS)
             .setActivity(activity)
             .setCallbacks(callbacks)
+            .apply { if (resend) resendToken?.let { setForceResendingToken(it) } }
             .build()
         PhoneAuthProvider.verifyPhoneNumber(options)
     }
@@ -183,133 +224,122 @@ fun LoginScreen(
         onFirebaseCredentialResult(FirebaseAuth.getInstance().signInWithCredential(credential))
     }
 
-    val fieldColors = OutlinedTextFieldDefaults.colors(
-        focusedTextColor = colors.textPrimary,
-        unfocusedTextColor = colors.textPrimary,
-        focusedBorderColor = colors.goldPrimary,
-        unfocusedBorderColor = colors.borderStrong,
-        focusedContainerColor = colors.surface.copy(alpha = 0.4f),
-        unfocusedContainerColor = colors.surface.copy(alpha = 0.4f),
-        cursorColor = colors.goldPrimary,
-    )
+    val goBack = {
+        errorMessage = null
+        mode = if (mode == LoginMode.OTP_INPUT) LoginMode.PHONE_INPUT else LoginMode.START
+    }
+    BackHandler(enabled = mode != LoginMode.START) { goBack() }
+
+    verified?.let {
+        VerifiedFrame(it)
+        return
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
-
-        if (mode != LoginMode.START) {
-            IconButton(
-                onClick = {
-                    errorMessage = null
-                    mode = if (mode == LoginMode.OTP_INPUT) LoginMode.PHONE_INPUT else LoginMode.START
-                },
-                modifier = Modifier.padding(top = 8.dp, start = 8.dp),
-            ) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
-            }
+        if (mode == LoginMode.OTP_INPUT) {
+            Box(Modifier.fillMaxSize().background(Color(0xFFFCFCFC)))
+        } else {
+            AuthBackground()
         }
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .systemBarsPadding()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 28.dp)
                 .graphicsLayer {
                     alpha = entrance.value
                     translationY = (1f - entrance.value) * 40f
                 },
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
-            Text(text = tr("TredevaAstro"), color = colors.textPrimary, fontFamily = NotoSerif, fontSize = 30.sp)
-
-            when (mode) {
-                LoginMode.START -> {
-                    Text(
-                        text = tr("Sign in to save your Kundli & consultations"),
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 36.dp),
-                    )
-
-                    GoldButton(
-                        text = tr("Continue with Phone Number"),
-                        onClick = { errorMessage = null; mode = LoginMode.PHONE_INPUT },
-                    )
-                    OutlineGoldButton(
-                        text = tr("Continue with Google"),
-                        onClick = { errorMessage = null; googleLauncher.launch(googleSignInClient.signInIntent) },
+            val failure: @Composable () -> Unit = {
+                errorMessage?.let {
+                    ErrorBlock(
+                        message = it,
+                        onRetry = {
+                            when (mode) {
+                                LoginMode.START -> errorMessage = null
+                                LoginMode.PHONE_INPUT -> sendOtp()
+                                LoginMode.OTP_INPUT -> verifyOtp()
+                            }
+                        },
                         modifier = Modifier.padding(top = 12.dp),
                     )
+                }
+                if (isLoading) LoadingBlock(modifier = Modifier.padding(top = 12.dp))
+            }
 
-                    if (errorMessage != null) {
-                        ErrorBlock(message = errorMessage ?: "", onRetry = {}, modifier = Modifier.padding(top = 16.dp))
+            if (mode == LoginMode.OTP_INPUT) {
+                OtpFrame(phone, otp, { otp = it }, secondsLeft, isLoading, { verifyOtp() }, { sendOtp(resend = true) }, { goBack() }, failure)
+                return@Column
+            }
+
+            Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (mode != LoginMode.START) {
+                        IconButton(onClick = goBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                        }
                     }
-                    if (isLoading) {
-                        LoadingBlock(modifier = Modifier.padding(top = 16.dp))
-                    }
+                    LanguageToggle(
+                        isHindi = isHindi,
+                        onToggle = onToggleLanguage,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, colors.borderStrong, RoundedCornerShape(50)),
+                        selectedBg = colors.goldPrimary,
+                        selectedText = colors.surface,
+                        unselectedText = colors.textSecondary,
+                    )
                 }
 
-                LoginMode.PHONE_INPUT -> {
-                    Text(
-                        text = tr("Enter your phone number to get a one-time code"),
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
-                    )
+                Spacer(Modifier.height(20.dp))
+                BrandHeader()
+                Text(
+                    text = tr(
+                        if (mode == LoginMode.START) "Sign in to save your Kundli & consultations"
+                        else "Enter your phone number to get a one-time code",
+                    ),
+                    color = colors.textSecondary,
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 28.dp),
+                )
+
+                if (mode == LoginMode.START) {
+                    SignInButton("Continue with Phone Number", filled = true, onClick = { errorMessage = null; mode = LoginMode.PHONE_INPUT }) { tint ->
+                        Icon(Icons.Filled.Phone, null, tint = tint, modifier = Modifier.size(20.dp))
+                    }
+                    SignInButton(
+                        "Continue with Google", filled = false, modifier = Modifier.padding(top = 12.dp),
+                        onClick = { errorMessage = null; googleLauncher.launch(googleSignInClient.signInIntent) },
+                    ) { Image(painterResource(R.drawable.ic_google), null, modifier = Modifier.size(21.dp)) }
+                } else {
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { phone = it.filter { c -> c.isDigit() }.take(10) },
                         placeholder = { Text(tr("Phone number"), color = colors.textMuted) },
-                        leadingIcon = { Text(tr("+91"), color = colors.textPrimary, modifier = Modifier.padding(start = 8.dp)) },
+                        prefix = { Text("+91  ", color = colors.textPrimary) },
+                        leadingIcon = { Text("\uD83C\uDDEE\uD83C\uDDF3", fontSize = 20.sp) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = fieldColors,
+                        shape = RoundedCornerShape(50),
+                        colors = birthFieldColors(),
                     )
-                    if (errorMessage != null) {
-                        ErrorBlock(message = errorMessage ?: "", onRetry = { sendOtp() }, modifier = Modifier.padding(top = 16.dp))
-                    }
-                    if (isLoading) {
-                        LoadingBlock(modifier = Modifier.padding(top = 16.dp))
-                    } else {
+                    if (!isLoading) {
                         GoldButton(text = tr("Send OTP"), onClick = { sendOtp() }, modifier = Modifier.padding(top = 16.dp))
                     }
                 }
 
-                LoginMode.OTP_INPUT -> {
-                    Text(
-                        text = tr("Enter the 6-digit code sent to +91${phone}"),
-                        color = colors.textSecondary,
-                        fontSize = 13.sp,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
-                    )
-                    OutlinedTextField(
-                        value = otp,
-                        onValueChange = { otp = it.filter { c -> c.isDigit() }.take(6) },
-                        placeholder = { Text(tr("6-digit OTP"), color = colors.textMuted) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = fieldColors,
-                    )
-                    if (errorMessage != null) {
-                        ErrorBlock(message = errorMessage ?: "", onRetry = { verifyOtp() }, modifier = Modifier.padding(top = 16.dp))
-                    }
-                    if (isLoading) {
-                        LoadingBlock(modifier = Modifier.padding(top = 16.dp))
-                    } else {
-                        GoldButton(text = tr("Verify & Continue"), onClick = { verifyOtp() }, modifier = Modifier.padding(top = 16.dp))
-                    }
+                failure()
+
+                Text(tr("or"), color = colors.textPrimary, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+                SignInButton("Continue with Guest", filled = false, onClick = onGuest) { tint ->
+                    Icon(Icons.Filled.AccountCircle, null, tint = tint, modifier = Modifier.size(22.dp))
                 }
+                Spacer(Modifier.height(200.dp))
             }
-
-            Row(modifier = Modifier.padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-                HorizontalDivider(modifier = Modifier.width(60.dp), color = colors.borderSubtle)
-                Text(text = tr("  or  "), color = colors.textMuted, fontSize = 12.sp, fontWeight = FontWeight.Light)
-                HorizontalDivider(modifier = Modifier.width(60.dp), color = colors.borderSubtle)
-            }
-
-            OutlineGoldButton(text = tr("Continue as Guest"), onClick = onGuest)
         }
     }
 }

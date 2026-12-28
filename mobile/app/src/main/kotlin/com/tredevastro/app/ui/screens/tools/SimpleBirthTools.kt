@@ -130,13 +130,7 @@ fun RahuKetuTransitScreen(onBack: () -> Unit) = BirthToolScreen(
     buttonText = "Check My Transit",
     onBack = onBack,
     call = { ApiClient.service.getRahuKetuTransit(it) },
-    resultContent = { r: RahuKetuTransitResultDto ->
-        KeyValueGrid(
-            listOf(
-                "Moon Rashi" to r.moonRashi,
-                "Rahu Transit" to tr("${r.rahuTransitRashi} (House ${r.rahuHouseFromMoon})"),
-                "Ketu Transit" to tr("${r.ketuTransitRashi} (House ${r.ketuHouseFromMoon})"),
-            ),
-        )
-    },
+    ownCards = true,
+    askWhom = true,
+    resultContent = { r: RahuKetuTransitResultDto -> RahuKetuResult(r) },
 )

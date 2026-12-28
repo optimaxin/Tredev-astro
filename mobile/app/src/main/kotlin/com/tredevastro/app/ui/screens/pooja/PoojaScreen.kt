@@ -106,9 +106,14 @@ private enum class PoojaTab(val label: String) {
 // Same fixed list as Pooja.tsx's POOJA_TYPES.
 private val POOJA_TYPES = listOf("Griha Pravesh", "Satyanarayan", "Navgraha Shanti", "Rudrabhishek", "Vastu Shanti")
 
+/** The video tapped on Home, played once by the next Pooja screen. */
+object PendingVideo {
+    var video: PoojaVideoDto? = null
+}
+
 @Composable
 fun PoojaScreen(onRequireLogin: () -> Unit, onBrowsePandits: () -> Unit) {
-    var tab by remember { mutableStateOf(PoojaTab.Pandit) }
+    var tab by remember { mutableStateOf(if (PendingVideo.video != null) PoojaTab.Recorded else PoojaTab.Pandit) }
 
     var videos by remember { mutableStateOf<List<PoojaVideoDto>?>(null) }
     var sessions by remember { mutableStateOf<List<PoojaGroupSessionDto>?>(null) }
@@ -118,7 +123,7 @@ fun PoojaScreen(onRequireLogin: () -> Unit, onBrowsePandits: () -> Unit) {
 
     var videoFilter by remember { mutableStateOf("All") }
     var bookFilter by remember { mutableStateOf("All") }
-    var activeVideo by remember { mutableStateOf<PoojaVideoDto?>(null) }
+    var activeVideo by remember { mutableStateOf(PendingVideo.video.also { PendingVideo.video = null }) }
     var activeBook by remember { mutableStateOf<PoojaBookDto?>(null) }
     var joiningId by remember { mutableStateOf<String?>(null) }
     var joinError by remember { mutableStateOf<String?>(null) }
@@ -793,6 +798,7 @@ private fun PanditTabContent(onBrowse: () -> Unit, modifier: Modifier = Modifier
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(top = 18.dp),
             ) {
                 POOJA_TYPES.forEach { p ->

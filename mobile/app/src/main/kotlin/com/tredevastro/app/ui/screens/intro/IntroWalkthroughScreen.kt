@@ -115,7 +115,7 @@ fun IntroWalkthroughScreen(onFinish: () -> Unit) {
                         modifier = Modifier.size(28.dp).clip(RoundedCornerShape(6.dp)),
                     )
                     Text(
-                        text = tr("TredevaAstro"),
+                        text = "TredevaAstro",
                         color = colors.goldPrimary,
                         fontFamily = NotoSerif,
                         fontWeight = FontWeight.SemiBold,

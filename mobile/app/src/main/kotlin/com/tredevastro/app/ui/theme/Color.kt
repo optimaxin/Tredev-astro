@@ -32,27 +32,26 @@ object CosmosPalette {
     val borderStrong = Color(0x47C7A15A)
 }
 
-// "Vedic Sanctuary" — exact tokens from
-// Extra/stitch_tredev_mobile_app_design/vedic_sanctuary_light/DESIGN.md.
+// Light theme, sampled from the customer app's Figma screens (cream and gold).
 object ParchmentPalette {
-    val bgPrimary = Color(0xFFF5F0E7) // Base Canvas — Warm Ivory
-    val bgSecondary = Color(0xFFECE4D6) // Canvas Variant — Soft Parchment
-    val surface = Color(0xFFFAF7F0) // Surfaces — Antique Paper
-    val surfaceElevated = Color(0xFFF2EBD9)
-    val surfaceHighlight = Color(0xFFE8DEC8)
+    val bgPrimary = Color(0xFFFCF3E7)
+    val bgSecondary = Color(0xFFF6E9D3)
+    val surface = Color(0xFFFFFAF2)
+    val surfaceElevated = Color(0xFFFDF0D8)
+    val surfaceHighlight = Color(0xFFF3E2BF)
 
-    val textPrimary = Color(0xFF182333) // Primary Navy
-    val textSecondary = Color(0xFF546071) // Warm Charcoal
-    val textMuted = Color(0xFF818D9D) // Subtle Muted Slate
+    val textPrimary = Color(0xFF14284A)
+    val textSecondary = Color(0xFF55555C)
+    val textMuted = Color(0xFF8C8780)
 
-    val goldPrimary = Color(0xFFB58A3B) // Primary Accent — Antique Gold
-    val goldSecondary = Color(0xFF8F6A22)
-    val goldSoft = Color(0xFFC7A15A) // Tertiary Accent — Rich Amber Gold
+    val goldPrimary = Color(0xFFA87A2C)
+    val goldSecondary = Color(0xFF7A4C08)
+    val goldSoft = Color(0xFFDDB66F)
 
-    val sacredAccent = Color(0xFFA85A32) // Secondary Accent — Terracotta Saffron
+    val sacredAccent = Color(0xFFA85A32)
 
-    val borderSubtle = Color(0x33B58A3B) // rgba(181,138,59,0.20)
-    val borderStrong = Color(0x59B58A3B) // rgba(181,138,59,0.35)
+    val borderSubtle = Color(0x33A87A2C)
+    val borderStrong = Color(0x8CA87A2C)
 }
 
 /** Color set an individual screen reads from, resolved for the active theme. */

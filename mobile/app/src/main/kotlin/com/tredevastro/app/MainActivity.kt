@@ -1,5 +1,7 @@
 package com.tredevastro.app
 
+import android.content.pm.ApplicationInfo
+import com.tredevastro.app.network.ApiClient
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -30,14 +32,17 @@ class MainActivity : ComponentActivity() {
         BirthProfileStore.init(this)
         com.tredevastro.app.network.IntroStore.init(this)
         startNotifications()
+        ApiClient.debugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         enableEdgeToEdge()
         setContent {
-            var themeMode by remember { mutableStateOf(ThemeMode.Light) }
+            val prefs = remember { getSharedPreferences("app_settings", MODE_PRIVATE) }
+            var themeMode by remember { mutableStateOf(if (prefs.getBoolean("dark", false)) ThemeMode.Dark else ThemeMode.Light) }
             TredevaAstroTheme(themeMode = themeMode) {
                 TredevaAstroNavHost(
                     themeMode = themeMode,
                     onToggleTheme = {
                         themeMode = if (themeMode == ThemeMode.Dark) ThemeMode.Light else ThemeMode.Dark
+                        prefs.edit().putBoolean("dark", themeMode == ThemeMode.Dark).apply()
                     },
                 )
             }

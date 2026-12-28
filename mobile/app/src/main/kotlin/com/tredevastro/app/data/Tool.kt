@@ -3,7 +3,7 @@ package com.tredevastro.app.data
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Diamond
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreHoriz
+import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Spa
 import androidx.compose.material.icons.filled.VolunteerActivism
 import androidx.compose.material.icons.filled.Work
@@ -31,7 +31,7 @@ val HOME_FEATURE_GRID = listOf(
     Tool("Horoscope", iconRes = R.drawable.icon_astrology, route = Routes.HOROSCOPE),
     Tool("Gemstone", icon = Icons.Filled.Diamond, route = Routes.GEMSTONE),
     Tool("Matching", icon = Icons.Filled.VolunteerActivism, route = Routes.KUNDLI_MATCHING),
-    Tool("More Tools", icon = Icons.Filled.MoreHoriz, route = Routes.ALL_TOOLS),
+    Tool("Numerology", icon = Icons.Filled.Pin, route = Routes.NUMEROLOGY),
 )
 
 /** The horizontal "Reports" strip — reuses real tools where one already

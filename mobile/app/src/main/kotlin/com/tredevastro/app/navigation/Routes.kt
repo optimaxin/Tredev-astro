@@ -33,17 +33,25 @@ object Routes {
     const val POOJA = "pooja"
     const val ONBOARDING = "onboarding"
     const val INTRO = "intro"
+    const val ASTROLOGER = "astrologer/{id}"
+    fun astrologer(id: Int) = "astrologer/$id"
+    const val SCHEDULE = "schedule/{id}"
+    fun schedule(id: Int) = "schedule/$id"
+    const val REPORTS = "reports"
+    const val REPORT = "report/{id}"
+    fun report(id: Int) = "report/$id"
+    const val INFO = "info/{page}"
+    fun info(page: String) = "info/$page"
 }
 
-/** The five tabs shown once the visitor is past splash/login — matches the
- * Stitch mockups' bottom nav (Extra/stitch_tredev_mobile_app_design). Panchang
- * stays reachable from Home/All Tools; Pooja takes its bottom-nav slot. */
+/** The five bottom-bar tabs from the customer Figma design. Kundli, Horoscope,
+ * Panchang and Pooja are reached from Home and All Tools. */
 enum class BottomTab(val route: String, val label: String) {
     Home(Routes.HOME, "Home"),
     Astrologers(Routes.ASTROLOGERS, "Astrologers"),
-    Kundli(Routes.KUNDLI, "Kundli"),
-    Horoscope(Routes.HOROSCOPE, "Horoscope"),
-    Pooja(Routes.POOJA, "Pooja"),
+    Reports(Routes.REPORTS, "Reports"),
+    Store(Routes.TREDEVASTORE, "Store"),
+    Profile(Routes.PROFILE, "Profile"),
 }
 
 /** A category to seed the Astrologers screen's filter with, set right before

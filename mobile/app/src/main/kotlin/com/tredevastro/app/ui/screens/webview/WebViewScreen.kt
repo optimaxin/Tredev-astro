@@ -1,5 +1,8 @@
 package com.tredevastro.app.ui.screens.webview
 
+import androidx.activity.compose.BackHandler
+import android.webkit.WebResourceRequest
+import android.content.Intent
 import android.annotation.SuppressLint
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -12,6 +15,8 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -33,22 +38,30 @@ import com.tredevastro.app.ui.theme.LocalAppColors
 @SuppressLint("SetJavaScriptEnabled")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WebViewScreen(url: String, title: String, onBack: () -> Unit) {
+fun WebViewScreen(url: String, title: String, onBack: (() -> Unit)?) {
     val colors = LocalAppColors.current
     var isLoading by remember { mutableStateOf(true) }
+    var web by remember { mutableStateOf<WebView?>(null) }
+    var canGoBack by remember { mutableStateOf(false) }
+    // Back returns to the previous web page before it leaves the screen.
+    BackHandler(enabled = canGoBack) { web?.goBack() }
 
     Scaffold(
         containerColor = colors.bgPrimary,
         topBar = {
-            TopAppBar(
-                title = { Text(title, color = colors.textPrimary) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
-                    }
-                },
-            )
+            // Null when shown as a bottom tab, under the app's own top bar.
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text(title, color = colors.textPrimary) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = colors.textPrimary)
+                        }
+                    },
+                )
+            }
         },
+        contentWindowInsets = if (onBack != null) ScaffoldDefaults.contentWindowInsets else WindowInsets(0),
     ) { insets ->
         Box(modifier = Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
             AndroidView(
@@ -61,7 +74,27 @@ fun WebViewScreen(url: String, title: String, onBack: () -> Unit) {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 isLoading = false
                             }
+
+                            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
+                                canGoBack = view.canGoBack()
+                            }
+
+                            // UPI, phone and mail links belong to other apps.
+                            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                                val link = request.url
+                                if (link.scheme == "http" || link.scheme == "https") return false
+                                runCatching {
+                                    val intent = if (link.scheme == "intent") Intent.parseUri(link.toString(), Intent.URI_INTENT_SCHEME)
+                                    else Intent(Intent.ACTION_VIEW, link)
+                                    intent.addCategory(Intent.CATEGORY_BROWSABLE)
+                                    intent.component = null
+                                    intent.selector = null
+                                    context.startActivity(intent)
+                                }
+                                return true
+                            }
                         }
+                        web = this
                         loadUrl(url)
                     }
                 },

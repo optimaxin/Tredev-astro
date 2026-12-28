@@ -395,8 +395,8 @@ data class NakshatraResultDto(
     val name: String,
     val pada: Int,
     val lord: String,
-    val start: String,
-    val end: String,
+    val start: String? = null,
+    val end: String? = null,
 )
 
 /** Mirrors backend/app/services/astrology/avakhada.ts's LuckyAttributes. */
@@ -562,15 +562,35 @@ data class PoojaBookDto(
 /** Mirrors GET /api/payments/wallet's response. */
 data class WalletBalanceDto(val balance: Int)
 
-/** Mirrors POST /api/payments/orders's response — only one of
- * paymentSessionId (Cashfree) / redirectUrl (Razorpay) is ever present. */
+/** Mirrors POST /api/payments/orders's response: what Razorpay Checkout needs. */
 data class PaymentOrderDto(
     val paymentId: String,
     val gateway: String,
-    val paymentSessionId: String? = null,
-    val redirectUrl: String? = null,
-    val cashfreeMode: String? = null,
+    val razorpayKeyId: String,
+    val razorpayOrderId: String,
+    val amountPaise: Int,
+    val currency: String,
+    val prefill: PaymentPrefillDto? = null,
 )
+
+data class PaymentPrefillDto(val name: String? = null, val email: String? = null, val contact: String? = null)
+
+/** Proof from Checkout that the server verifies before crediting anything. */
+data class PaymentConfirmBody(val razorpayOrderId: String, val razorpayPaymentId: String, val razorpaySignature: String)
 
 /** Mirrors GET /api/payments/orders/:id/status's response. */
 data class PaymentStatusDto(val status: String, val purpose: String, val amount: Int)
+
+/** GET /api/astrologers/featured — the astrologer the website puts in its spotlight card. */
+data class FeaturedAstrologerDto(val astrologerId: Int?)
+
+/** GET /api/astrologers/{id}/slots — a bookable time published by staff. */
+data class ConsultationSlotDto(
+    val id: String,
+    val astrologerId: Int,
+    val scheduledAt: Long,
+    val durationMinutes: Int,
+    val type: String, // chat | voice | video | in_person
+    val price: Int,
+    val isBooked: Boolean,
+)

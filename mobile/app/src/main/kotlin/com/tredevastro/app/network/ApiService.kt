@@ -1,7 +1,10 @@
 package com.tredevastro.app.network
 
+import com.tredevastro.app.network.dto.PaymentConfirmBody
 import com.tredevastro.app.network.dto.ApiEnvelope
 import com.tredevastro.app.network.dto.AstrologerDto
+import com.tredevastro.app.network.dto.ConsultationSlotDto
+import com.tredevastro.app.network.dto.FeaturedAstrologerDto
 import com.tredevastro.app.network.dto.BabyNameResultDto
 import com.tredevastro.app.network.dto.BannerDto
 import com.tredevastro.app.network.dto.BlogPostDto
@@ -110,7 +113,16 @@ interface ApiService {
 
     // Live presence — same public, no-auth feed the website polls/sockets
     // for astrologer online/busy/offline status (see realtimeStore.ts).
+    @GET("api/reports")
+    suspend fun getReports(): ApiEnvelope<List<com.tredevastro.app.network.dto.ReportDto>>
+
     // Raw array, same as getActiveBanners() above.
+    @GET("api/astrologers/featured")
+    suspend fun getFeaturedAstrologer(): ApiEnvelope<FeaturedAstrologerDto>
+
+    @GET("api/astrologers/{id}/slots")
+    suspend fun getAstrologerSlots(@Path("id") id: Int): ApiEnvelope<List<ConsultationSlotDto>>
+
     @GET("api/astrologers")
     suspend fun getAstrologerStates(): List<PublicAstrologerStateDto>
 
@@ -214,6 +226,9 @@ interface ApiService {
 
     @POST("api/payments/orders")
     suspend fun createWalletRechargeOrder(@Body body: WalletRechargeBody): ApiEnvelope<PaymentOrderDto>
+
+    @POST("api/payments/orders/{id}/confirm")
+    suspend fun confirmPayment(@Path("id") id: String, @Body body: PaymentConfirmBody): ApiEnvelope<PaymentStatusDto>
 
     @GET("api/payments/orders/{id}/status")
     suspend fun getPaymentStatus(@Path("id") id: String): ApiEnvelope<PaymentStatusDto>

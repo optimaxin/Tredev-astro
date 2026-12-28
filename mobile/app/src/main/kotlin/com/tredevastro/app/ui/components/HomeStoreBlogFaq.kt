@@ -42,16 +42,16 @@ import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.dto.BlogPostDto
 import com.tredevastro.app.ui.theme.LocalAppColors
 
-private data class StoreProduct(val slug: String, val name: String, val price: Int, val mrp: Int, val imageUrl: String)
+internal data class StoreProduct(val slug: String, val name: String, val price: Int, val mrp: Int, val imageUrl: String)
 
 // Mirrors web/frontend/src/data/externalStoreProducts.ts's
 // EXTERNAL_STORE_PRODUCTS exactly — same curated subset of the real
 // tredevastore.com catalog, same product pages. Keep both lists in sync by
 // hand; there's no shared data layer between the app and the website yet.
-private const val STORE_BASE_URL = "https://tredevastore.com"
+internal const val STORE_BASE_URL = "https://tredevastore.com"
 private const val PRODUCT_IMAGE_BASE = "https://tredev-gems.onrender.com"
 
-private val STORE_PRODUCTS = listOf(
+internal val STORE_PRODUCTS = listOf(
     StoreProduct("2-mukhi-indian-rudraksh", "2 Mukhi Indian Rudraksha", 699, 999, "$PRODUCT_IMAGE_BASE/api/media/file/gemora/media/41037bb38c6e4a0698edb16f680db9c0.jpg"),
     StoreProduct("3-mukhi-nepali-rudraksh", "3 Mukhi (Nepali) Rudraksha", 899, 1299, "$PRODUCT_IMAGE_BASE/api/media/file/gemora/media/23d8c3f2c64141fa8d21d78c1d72d596.jpg"),
     StoreProduct("1-mukhi-kaju-indian", "1 Mukhi Kaju-Shaped Indian Rudraksha", 2199, 3599, "$PRODUCT_IMAGE_BASE/api/media/file/gemora/media/9ccb91be1fa0468f8e85b8ff8573a2d0.jpg"),

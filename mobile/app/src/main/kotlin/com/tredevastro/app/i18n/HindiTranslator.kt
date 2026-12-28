@@ -45,4 +45,18 @@ private suspend fun <T> com.google.android.gms.tasks.Task<T>.awaitTask(): T = su
     addOnFailureListener { cont.resumeWithException(it) }
 }
 
-internal suspend fun translateToHindi(text: String): String = HindiTranslator.translate(text)
+private val HINDI_OVERRIDES = mapOf(
+    "Edit Profile" to "प्रोफ़ाइल बदलें", "Profile" to "प्रोफ़ाइल", "Explore" to "खोजें", "Account" to "खाता",
+    "Others" to "अन्य", "Call" to "कॉल", "Chat" to "चैट", "Schedule Now" to "समय तय करें", "Wallet" to "वॉलेट",
+    "Store" to "स्टोर", "Home" to "होम", "Reports" to "रिपोर्ट", "View All" to "सभी देखें", "Continue" to "आगे बढ़ें",
+    "Sign in to save your Kundli & consultations" to "अपनी कुंडली और परामर्श सहेजने के लिए साइन इन करें",
+    "Continue with Guest" to "मेहमान के रूप में जारी रखें",
+    "Today's Horoscope" to "आज का राशिफल", "Panchang" to "पंचांग", "Astrologers" to "ज्योतिषी",
+    "Discover the Map\nWritten at Your Birth" to "जन्म के समय लिखा\nअपना नक्शा जानें",
+    "Explore your Rashis, Grahas and Nakshatras with an authentic Vedic Kundli — free, instantly." to
+        "प्रामाणिक वैदिक कुंडली से अपनी राशि, ग्रह और नक्षत्र जानें — मुफ़्त, तुरंत।",
+    "Explore your Rashis, Grahas and Nakshatras through an authentic Vedic Kundli — free, instantly." to
+        "प्रामाणिक वैदिक कुंडली से अपनी राशि, ग्रह और नक्षत्र जानें — मुफ़्त, तुरंत।",
+)
+
+internal suspend fun translateToHindi(text: String): String = HINDI_OVERRIDES[text] ?: HindiTranslator.translate(text)

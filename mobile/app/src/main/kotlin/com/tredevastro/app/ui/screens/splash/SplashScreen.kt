@@ -64,7 +64,7 @@ fun SplashScreen(onFinished: () -> Unit) {
             )
 
             Text(
-                text = tr("TredevaAstro"),
+                text = "TredevaAstro",
                 color = colors.textPrimary,
                 fontFamily = NotoSerif,
                 fontSize = 34.sp,

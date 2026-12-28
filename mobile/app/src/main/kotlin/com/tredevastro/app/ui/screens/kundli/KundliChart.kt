@@ -115,7 +115,7 @@ fun KundliChart(
 
                     // Rashi (sign) number — small, gold, offset above the planet label.
                     val rashiPaint = android.graphics.Paint().apply {
-                        color = awtColor(if (onSelected) colors.bgPrimary else colors.goldPrimary)
+                        color = awtColor(if (onSelected) colors.textPrimary else colors.goldPrimary)
                         textSize = w * 0.032f
                         textAlign = android.graphics.Paint.Align.CENTER
                         isAntiAlias = true
@@ -126,7 +126,7 @@ fun KundliChart(
                     // Planet abbreviations — larger, below the rashi number.
                     if (planetLabel != null) {
                         val planetPaint = android.graphics.Paint().apply {
-                            color = awtColor(if (onSelected) colors.bgPrimary else colors.textSecondary)
+                            color = awtColor(if (onSelected) colors.textPrimary else colors.textSecondary)
                             textSize = w * 0.036f
                             textAlign = android.graphics.Paint.Align.CENTER
                             isAntiAlias = true

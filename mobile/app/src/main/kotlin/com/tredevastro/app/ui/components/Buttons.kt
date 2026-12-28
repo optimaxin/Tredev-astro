@@ -1,11 +1,5 @@
 package com.tredevastro.app.ui.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,8 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -42,8 +34,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * Ports `.btn-gold` from globals.css: a gold-to-soft-gold-to-gold-secondary
- * diagonal gradient with a slow light sweep, plus a tactile press scale.
+ * Ports `.btn-gold` from globals.css: a top-to-bottom
+ * gold gradient, plus a tactile press scale.
  */
 @Composable
 fun GoldButton(
@@ -59,34 +51,12 @@ fun GoldButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.96f else 1f, label = "gold-btn-scale")
 
-    val shimmer = rememberInfiniteTransition(label = "gold-btn-shimmer")
-    val sweep by shimmer.animateFloat(
-        initialValue = -0.4f,
-        targetValue = 1.4f,
-        animationSpec = infiniteRepeatable(tween(2600, easing = LinearEasing), RepeatMode.Restart),
-        label = "sweep",
-    )
-
     Box(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
             .graphicsLayer { scaleX = scale; scaleY = scale }
-            .clip(RoundedCornerShape(12.dp))
-            .background(
-                Brush.linearGradient(listOf(colors.goldPrimary, colors.goldSoft, colors.goldSecondary)),
-            )
-            .drawWithContent {
-                drawContent()
-                val bandWidth = size.width * 0.35f
-                val x = sweep * size.width
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.28f), Color.Transparent),
-                        start = Offset(x - bandWidth, 0f),
-                        end = Offset(x + bandWidth, size.height),
-                    ),
-                )
-            }
+            .clip(RoundedCornerShape(16.dp))
+            .background(Brush.verticalGradient(listOf(colors.goldSoft, GoldDeep)))
             .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
             .padding(
                 if (compact) PaddingValues(horizontal = 18.dp, vertical = 10.dp)
@@ -124,7 +94,7 @@ fun OutlineGoldButton(
     val scale by animateFloatAsState(if (pressed) 0.97f else 1f, label = "outline-btn-scale")
     val borderColor = if (pressed) colors.goldPrimary else colors.borderStrong
 
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(16.dp)
     Box(
         modifier = modifier
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.wrapContentWidth())
@@ -222,4 +192,5 @@ fun TonalButton(
     }
 }
 
+private val GoldDeep = Color(0xFF9A6F2F)
 private val SanctuaryNavy = Color(0xFF182333)

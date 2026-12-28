@@ -44,7 +44,7 @@ private fun LanguagePill(
         fontSize = 11.sp,
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier
-            .background(if (selected) selectedBg else Color.Transparent, RoundedCornerShape(6.dp))
+            .background(if (selected) selectedBg else Color.Transparent, RoundedCornerShape(50))
             .clickable { onClick() }
             .padding(horizontal = 8.dp, vertical = 4.dp),
     )

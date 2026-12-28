@@ -473,7 +473,7 @@ private fun drawBasicSection(pdf: PdfBuilder, result: KundliFullDto, profile: Bi
     pdf.kvGrid(
         listOf(
             "Varna" to a.varna, "Vashya" to a.vashya, "Yoni" to a.yoni,
-            "Gan" to a.gana, "Nadi" to a.nadi, "Sign" to result.kundli.ascendant.rashi,
+            "Gan" to a.gana, "Nadi" to a.nadi, "Sign" to (result.kundli.planets.find { it.id == "moon" }?.rashi ?: "—"),
             "Sign Lord" to lordName(a.signLord), "Charan" to "${a.pada}", "Tatva" to a.tatva,
             "Paya" to a.paya,
         ),
@@ -811,8 +811,8 @@ private fun drawFreeReportSection(pdf: PdfBuilder, result: KundliFullDto) {
     pdf.canvas.drawText("Benefits", MARGIN, pdf.y + 10f, sans(10f, Ink.ink, bold = true))
     pdf.canvas.drawText("Precautions", MARGIN + rColW + 16f, pdf.y + 10f, sans(10f, Ink.ink, bold = true))
     pdf.y += 16f
-    var benY = pdf.y
-    var precY = pdf.y
+    var benY = pdf.y + 9f
+    var precY = pdf.y + 9f
     r.benefits.forEach { b -> wrapText("• $b", sans(9f, Ink.ink), rColW).forEach { line -> pdf.canvas.drawText(line, MARGIN, benY, sans(9f, Ink.ink)); benY += 12f } }
     r.precautions.forEach { pr2 -> wrapText("• $pr2", sans(9f, Ink.ink), rColW).forEach { line -> pdf.canvas.drawText(line, MARGIN + rColW + 16f, precY, sans(9f, Ink.ink)); precY += 12f } }
     pdf.y = maxOf(benY, precY) + 10f

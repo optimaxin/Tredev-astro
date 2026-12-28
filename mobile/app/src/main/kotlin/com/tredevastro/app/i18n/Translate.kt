@@ -2,6 +2,7 @@ package com.tredevastro.app.i18n
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 
 /** Set once, at the NavHost root, from the top bar's EN/हिं toggle
@@ -19,8 +20,8 @@ val LocalHindi = compositionLocalOf { false }
 fun tr(text: String): String {
     val hindi = LocalHindi.current
     if (!hindi || text.isBlank()) return text
-    val state = produceState(initialValue = text, text, hindi) {
-        value = translateToHindi(text)
+    // key(text): a changed label must not keep showing the previous one's translation.
+    return key(text) {
+        produceState(initialValue = text) { value = translateToHindi(text) }.value
     }
-    return state.value
 }

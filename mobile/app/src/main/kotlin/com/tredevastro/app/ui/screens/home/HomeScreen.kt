@@ -1,266 +1,171 @@
 package com.tredevastro.app.ui.screens.home
 
+import com.tredevastro.app.ui.screens.pooja.PendingVideo
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tredevastro.app.R
 import com.tredevastro.app.data.Astrologer
-import com.tredevastro.app.data.FALLBACK_ASTROLOGERS
-import com.tredevastro.app.data.HOME_FEATURE_GRID
-import com.tredevastro.app.data.PresenceStatus
-import com.tredevastro.app.data.REPORT_CATEGORIES
 import com.tredevastro.app.data.fetchAstrologers
 import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.navigation.Routes
 import com.tredevastro.app.network.ApiClient
 import com.tredevastro.app.network.ApiResult
+import com.tredevastro.app.network.BirthProfileStore
 import com.tredevastro.app.network.PanchangBody
-import com.tredevastro.app.network.dto.PanchangDto
-import com.tredevastro.app.network.dto.BlogPostDto
-import com.tredevastro.app.ui.components.FALLBACK_BLOG_POSTS
-import com.tredevastro.app.network.safeApiCall
 import com.tredevastro.app.network.TokenStore
-import com.tredevastro.app.ui.components.CosmicBackground
-import com.tredevastro.app.ui.components.HomeAstrologerRow
-import com.tredevastro.app.ui.components.HeroBanner
-import com.tredevastro.app.ui.components.HomeBannerCarousel
-import com.tredevastro.app.ui.components.HomeBlogsRow
-import com.tredevastro.app.ui.components.HomeFaqSection
-import com.tredevastro.app.ui.components.HomeFeatureGrid
-import com.tredevastro.app.ui.components.HomeReportsRow
-import com.tredevastro.app.ui.components.HomeStoreRow
-import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.components.PanchangCard
-import com.tredevastro.app.ui.components.ToastHost
-import com.tredevastro.app.ui.theme.LocalAppColors
-import com.tredevastro.app.ui.theme.NotoSerif
+import com.tredevastro.app.network.dto.BannerDto
+import com.tredevastro.app.network.dto.PanchangDto
+import com.tredevastro.app.network.dto.PoojaVideoDto
+import com.tredevastro.app.network.safeApiCall
+import com.tredevastro.app.ui.components.DynamicBannerPager
+import com.tredevastro.app.ui.components.STORE_BASE_URL
+import com.tredevastro.app.ui.components.STORE_PRODUCTS
+import com.tredevastro.app.ui.screens.horoscope.PendingSign
 import java.text.SimpleDateFormat
 import java.util.Locale
 
+/** The home frame of the customer Figma design, top to bottom. */
 @Composable
 fun HomeScreen(onNavigate: (String) -> Unit) {
-    val colors = LocalAppColors.current
-    var toastMessage by remember { mutableStateOf<String?>(null) }
-    val toast: (String) -> Unit = { toastMessage = it }
-    var featuredAstrologers by remember { mutableStateOf<List<Astrologer>?>(null) }
-    var todayPanchang by remember { mutableStateOf<PanchangDto?>(null) }
-    var blogPosts by remember { mutableStateOf(FALLBACK_BLOG_POSTS) }
+    val context = LocalContext.current
+    var astrologers by remember { mutableStateOf<List<Astrologer>>(emptyList()) }
+    var panchang by remember { mutableStateOf<PanchangDto?>(null) }
+    var videos by remember { mutableStateOf<List<PoojaVideoDto>>(emptyList()) }
+    var banners by remember { mutableStateOf<List<BannerDto>>(emptyList()) }
 
-    LaunchedEffect(Unit) {
-        featuredAstrologers = when (val result = fetchAstrologers()) {
-            is ApiResult.Success -> result.data.filter { it.presence == PresenceStatus.AVAILABLE }.take(2)
-            is ApiResult.Failure -> FALLBACK_ASTROLOGERS.take(2)
+    var attempt by remember { mutableIntStateOf(0) }
+    var astrologersFailed by remember { mutableStateOf(false) }
+    var panchangFailed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(attempt) {
+        astrologersFailed = false
+        when (val result = fetchAstrologers()) {
+            is ApiResult.Success -> astrologers = result.data.take(6)
+            is ApiResult.Failure -> astrologersFailed = true
         }
     }
-
+    LaunchedEffect(attempt) {
+        panchangFailed = false
+        val date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+        // New Delhi, the same default as the Panchang screen.
+        val result = safeApiCall { ApiClient.service.getPanchang(PanchangBody(date, 28.6139, 77.2090)) }
+        if (result is ApiResult.Success) panchang = result.data else panchangFailed = true
+    }
     LaunchedEffect(Unit) {
-        when (val result = safeApiCall { ApiClient.service.getBlogPosts() }) {
-            is ApiResult.Success -> if (result.data.isNotEmpty()) blogPosts = result.data
-            is ApiResult.Failure -> Unit
-        }
+        videos = try { ApiClient.service.getPoojaVideos() } catch (e: Exception) { emptyList() }
+    }
+    LaunchedEffect(Unit) {
+        banners = try { ApiClient.service.getActiveBanners().filter { it.mediaType == "image" } } catch (e: Exception) { emptyList() }
     }
 
-    LaunchedEffect(Unit) {
-        val dateStr = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
-        // New Delhi — same default the Panchang tab falls back to before a
-        // real location is picked.
-        when (val result = safeApiCall { ApiClient.service.getPanchang(PanchangBody(dateStr, 28.6139, 77.2090)) }) {
-            is ApiResult.Success -> todayPanchang = result.data
-            is ApiResult.Failure -> Unit
-        }
+    fun open(url: String) {
+        // A phone with no browser must not crash the app.
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
+    val name = TokenStore.userName?.takeIf { it.isNotBlank() }
+        ?: BirthProfileStore.name?.takeIf { it.isNotBlank() }
+        ?: tr("Guest")
+    val pill = panchang?.let {
+        "${it.nakshatra.name.uppercase()} NAKSHATRA • ${it.tithi.paksha.uppercase()} ${it.tithi.name.uppercase()}"
+    } ?: if (panchangFailed) "Couldn't load today's Panchang. Tap to retry" else "Loading today's Panchang…"
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-        ) {
-            item {
-                val firstName = TokenStore.userName?.takeIf { it.isNotBlank() }?.split(' ')?.first() ?: tr("Guest")
-                HeroBanner(
-                    title = tr("Namaste, $firstName"),
-                    subtitle = tr("Your cosmic dashboard for today"),
-                    modifier = Modifier.padding(bottom = 16.dp),
+    Box(modifier = Modifier.fillMaxSize().background(Color.White)) {
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            Gutter {
+            Spacer(Modifier.height(28.dp))
+            GreetingBanner(name)
+            Spacer(Modifier.height(21.dp))
+            NakshatraPill(pill, onClick = { if (panchangFailed) attempt++ else onNavigate(Routes.PANCHANG) })
+            Spacer(Modifier.height(23.dp))
+            HoroscopeCard(onOpen = { sign -> PendingSign.index = sign; onNavigate(Routes.HOROSCOPE) })
+            Spacer(Modifier.height(23.dp))
+            // The design's advertisement slot, shown when staff have uploaded a banner.
+            if (banners.isNotEmpty()) {
+                DynamicBannerPager(banners = banners, onLink = { link -> if (link?.startsWith("http") == true) open(link) })
+            }
+            Spacer(Modifier.height(12.dp))
+            SectionTitle("Cosmic Guide", "Everything you need for your cosmic journey.", onViewAll = { onNavigate(Routes.ALL_TOOLS) })
+            Spacer(Modifier.height(10.dp))
+            CosmicGuideGrid(onNavigate)
+            Spacer(Modifier.height(5.dp))
+            JyotishBanner(onClick = { onNavigate(Routes.KUNDLI) })
+            Spacer(Modifier.height(25.dp))
+            Box(Modifier.padding(horizontal = 5.dp)) {
+                SectionTitle("Astrologers", "Vetted Acharyas with rigorous lineage", onViewAll = { onNavigate(Routes.ASTROLOGERS) })
+            }
+            Spacer(Modifier.height(20.dp))
+            }
+            if (astrologersFailed && astrologers.isEmpty()) {
+                Text(
+                    tr("Couldn't load astrologers. Tap to retry"), color = SubInk, fontSize = 12.sp,
+                    modifier = Modifier.fillMaxWidth().clickable { attempt++ }.padding(vertical = 24.dp),
                 )
-            }
-
-            item { DateRow(panchang = todayPanchang, modifier = Modifier.padding(bottom = 20.dp)) }
-
-            item {
-                HomeFeatureGrid(
-                    tools = HOME_FEATURE_GRID,
-                    onClick = { tool ->
-                        val route = tool.route
-                        if (route != null) onNavigate(route) else toast("${tool.label} is coming soon")
-                    },
-                    modifier = Modifier.padding(bottom = 24.dp),
-                )
-            }
-
-            item { HomeBannerCarousel(onNavigate = onNavigate, toast = toast, modifier = Modifier.padding(bottom = 28.dp)) }
-
-            item {
-                SectionIntro(title = tr("Reports"), subtitle = tr("Detailed readings for every part of life"), modifier = Modifier.padding(bottom = 14.dp))
-            }
-            item {
-                HomeReportsRow(
-                    reports = REPORT_CATEGORIES,
-                    onClick = { report ->
-                        val route = report.route
-                        if (route != null) onNavigate(route) else toast("${report.label} is coming soon")
-                    },
-                    modifier = Modifier.padding(bottom = 28.dp),
-                )
-            }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tr("Astrologers"), color = colors.textPrimary, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-                        Text(tr("Vetted acharyas with rigorous lineage"), color = colors.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
-                    }
-                    Text(
-                        tr("View All"),
-                        color = colors.goldPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .padding(bottom = 2.dp)
-                            .clickable { onNavigate(Routes.ASTROLOGERS) },
-                    )
-                }
-            }
-            val featured = featuredAstrologers
-            if (featured == null) {
-                item { LoadingBlock() }
             } else {
-                item {
-                    HomeAstrologerRow(
-                        astrologers = featured,
-                        onBookNow = { astrologer -> toast("Booking ${astrologer.name}…") },
-                        modifier = Modifier.padding(bottom = 28.dp),
-                    )
-                }
+                AstrologerStrip(astrologers) { onNavigate(if (it.id > 0) Routes.astrologer(it.id) else Routes.ASTROLOGERS) }
             }
-
-            item {
-                PanchangCard(
-                    panchang = todayPanchang,
-                    onViewFull = { onNavigate(Routes.PANCHANG) },
-                    modifier = Modifier.padding(top = 16.dp, bottom = 28.dp),
-                )
+            Gutter {
+            Spacer(Modifier.height(15.dp))
+            HomePanchang(panchang, onViewFull = { onNavigate(Routes.PANCHANG) })
+            Spacer(Modifier.height(14.dp))
+            MuhuratRows(panchang, onClick = { onNavigate(Routes.PANCHANG) })
+            Spacer(Modifier.height(14.dp))
+            StoreBlock(onExplore = { onNavigate(Routes.TREDEVASTORE) }, onConsult = { onNavigate(Routes.ASTROLOGERS) })
+            Spacer(Modifier.height(15.dp))
+            BestSellerBanner(onClick = { onNavigate(Routes.TREDEVASTORE) })
+            Spacer(Modifier.height(18.dp))
             }
-
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp),
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tr("Store"), color = colors.textPrimary, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-                        Text(tr("Gemstones, Rudraksha & sacred objects"), color = colors.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
-                    }
-                    Text(
-                        tr("Explore All"),
-                        color = colors.goldPrimary,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier
-                            .padding(bottom = 2.dp)
-                            .clickable { onNavigate(Routes.TREDEVASTORE) },
-                    )
-                }
+            ProductStrip(STORE_PRODUCTS, onOpen = { open("$STORE_BASE_URL/product/${it.slug}") })
+            Gutter {
+            if (videos.isNotEmpty()) {
+                Spacer(Modifier.height(33.dp))
+                SectionTitle("Pooja & Rituals")
+                Spacer(Modifier.height(14.dp))
+                PoojaCards(videos, onClick = { PendingVideo.video = it; onNavigate(Routes.POOJA) })
             }
-            item { HomeStoreRow(modifier = Modifier.padding(bottom = 28.dp)) }
-
-            item {
-                SectionIntro(title = tr("Blogs"), subtitle = tr("Learn Vedic astrology at your own pace"), modifier = Modifier.padding(bottom = 14.dp))
             }
-            item { HomeBlogsRow(posts = blogPosts, modifier = Modifier.padding(bottom = 28.dp)) }
-
-            item {
-                SectionIntro(title = tr("Frequently Asked Questions"), subtitle = "", modifier = Modifier.padding(bottom = 14.dp))
-            }
-            item { HomeFaqSection(modifier = Modifier.padding(bottom = 8.dp)) }
+            Spacer(Modifier.height(24.dp))
         }
 
-        ToastHost(
-            message = toastMessage?.let { tr(it) },
-            onDismiss = { toastMessage = null },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 24.dp, start = 20.dp, end = 20.dp),
+        Image(
+            painterResource(R.drawable.home_chat_fab), "Talk to an astrologer",
+            modifier = Modifier.align(Alignment.BottomEnd).padding(14.dp).size(46.dp).clickable { onNavigate(Routes.ASTROLOGERS) },
         )
     }
 }
 
 @Composable
-private fun DateRow(panchang: PanchangDto?, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    val dateText = remember { SimpleDateFormat("EEEE, MMM d", Locale.getDefault()).format(java.util.Date()) }
-    val nakshatraText = if (panchang != null) {
-        "${panchang.nakshatra.name.uppercase()} NAKSHATRA • ${panchang.tithi.paksha.uppercase()} ${panchang.tithi.name.uppercase()}"
-    } else {
-        "LOADING TODAY'S PANCHANG…"
-    }
-
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(
-            text = tr(nakshatraText),
-            color = colors.sacredAccent,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.5.sp,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.sacredAccent.copy(alpha = 0.12f), RoundedCornerShape(999.dp))
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 10.dp)) {
-            Icon(Icons.Filled.CalendarMonth, contentDescription = null, tint = colors.textMuted, modifier = Modifier.size(16.dp))
-            Text(tr(dateText), color = colors.textMuted, fontSize = 14.sp, modifier = Modifier.padding(start = 4.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionIntro(title: String, subtitle: String, modifier: Modifier = Modifier) {
-    val colors = LocalAppColors.current
-    Column(modifier = modifier.fillMaxWidth()) {
-        Text(title, color = colors.textPrimary, fontFamily = NotoSerif, fontWeight = FontWeight.SemiBold, fontSize = 22.sp)
-        if (subtitle.isNotBlank()) {
-            Text(subtitle, color = colors.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp))
-        }
-    }
+private fun Gutter(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp), content = content)
 }

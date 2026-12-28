@@ -1,8 +1,27 @@
 package com.tredevastro.app.ui.screens.wallet
 
-import android.webkit.WebResourceRequest
-import android.webkit.WebView
-import android.webkit.WebViewClient
+import com.tredevastro.app.network.dto.PaymentConfirmBody
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import com.tredevastro.app.ui.components.LanguagePill
+import com.tredevastro.app.ui.components.Lora
+import com.tredevastro.app.ui.components.ToolColors
+import com.tredevastro.app.ui.components.ToolPanel
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
+import com.tredevastro.app.ui.components.AuthBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import com.tredevastro.app.data.WalletStore
 import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.ApiClient
@@ -36,27 +54,13 @@ import com.tredevastro.app.network.TokenStore
 import com.tredevastro.app.network.WalletRechargeBody
 import com.tredevastro.app.network.dto.PaymentOrderDto
 import com.tredevastro.app.network.safeApiCall
-import com.tredevastro.app.ui.components.CosmicBackground
-import com.tredevastro.app.ui.components.ErrorBlock
-import com.tredevastro.app.ui.components.GlassCard
-import com.tredevastro.app.ui.components.GoldButton
-import com.tredevastro.app.ui.components.HeroBanner
 import com.tredevastro.app.ui.components.LoadingBlock
-import com.tredevastro.app.ui.components.OutlineGoldButton
-import com.tredevastro.app.ui.theme.LocalAppColors
 import kotlinx.coroutines.launch
 
 private val QUICK_AMOUNTS = listOf(50, 100, 200, 500, 1000)
 
-// Must match the deployed backend's CASHFREE_ENV (backend/app/core/config.ts) —
-// the website's own checkout has this exact same gap (see paymentService.ts's
-// DEFAULT_CASHFREE_MODE), since Cashfree's session id alone doesn't say which
-// environment it belongs to.
-private const val CASHFREE_MODE = "production"
-
 @Composable
-fun WalletScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
-    val colors = LocalAppColors.current
+fun WalletScreen(onBack: () -> Unit, onSignIn: () -> Unit, isHindi: Boolean, onToggleLanguage: (Boolean) -> Unit) {
     val scope = rememberCoroutineScope()
     val signedIn = TokenStore.isSignedIn
 
@@ -66,6 +70,7 @@ fun WalletScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
     var checkoutOrder by remember { mutableStateOf<PaymentOrderDto?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
+    var chosen by remember { mutableStateOf(QUICK_AMOUNTS.first()) }
 
     LaunchedEffect(reloadKey) {
         if (!signedIn) return@LaunchedEffect
@@ -92,16 +97,18 @@ fun WalletScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
         }
     }
 
-    fun onCheckoutDone(paymentId: String) {
+    // proof is null when the person closed the payment page: then only ask what happened.
+    fun onCheckoutDone(paymentId: String, proof: PaymentConfirmBody?) {
         checkoutOrder = null
         scope.launch {
-            when (val result = safeApiCall { ApiClient.service.getPaymentStatus(paymentId) }) {
-                is ApiResult.Success -> statusMessage = when (result.data.status) {
-                    "PAID" -> "Payment successful — wallet updated."
-                    "FAILED" -> "Payment failed or was cancelled."
-                    else -> "Payment is still processing — check back in a moment."
-                }
-                is ApiResult.Failure -> statusMessage = null
+            val result = safeApiCall {
+                if (proof != null) ApiClient.service.confirmPayment(paymentId, proof) else ApiClient.service.getPaymentStatus(paymentId)
+            }
+            statusMessage = when {
+                result is ApiResult.Success && result.data.status == "PAID" -> "Payment successful — wallet updated."
+                result is ApiResult.Success && result.data.status == "FAILED" -> "Payment failed or was cancelled."
+                proof != null -> "We couldn't confirm the payment yet — check your balance in a moment."
+                else -> null
             }
             reloadKey++
         }
@@ -109,137 +116,94 @@ fun WalletScreen(onBack: () -> Unit, onSignIn: () -> Unit) {
 
     val activeOrder = checkoutOrder
     if (activeOrder != null) {
-        CashfreeOrRazorpayCheckout(order = activeOrder, onDone = { onCheckoutDone(activeOrder.paymentId) })
+        RazorpayCheckout(activeOrder, onDone = { onCheckoutDone(activeOrder.paymentId, it) })
         return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        CosmicBackground()
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-            HeroBanner(title = "Wallet", subtitle = "Your prepaid consultation balance", onBack = onBack, modifier = Modifier.padding(bottom = 20.dp))
+        AuthBackground()
+        Column(modifier = Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).shadow(1.dp, CircleShape).clip(CircleShape).background(Color.White).clickable(onClick = onBack),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = ToolColors.Ink, modifier = Modifier.size(19.dp)) }
+                Spacer(Modifier.weight(1f))
+                Box(Modifier.background(Color(0xFFFEF9EE), RoundedCornerShape(50))) { LanguagePill(isHindi, onToggleLanguage) }
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(78.dp).background(Color(0x33E6C675), CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.size(56.dp).background(Color(0xFFFCEBB8), CircleShape), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Outlined.AccountBalanceWallet, contentDescription = null, tint = ToolColors.Gold, modifier = Modifier.size(28.dp))
+                    }
+                }
+                Text(tr("Your Wallet"), color = ToolColors.Ink, fontFamily = Lora, fontWeight = FontWeight.Medium, fontSize = 27.sp, modifier = Modifier.padding(top = 9.dp))
+                Text(tr("Your prepaid consultation balance"), color = ToolColors.Soft, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+            }
 
             if (!signedIn) {
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                        Text(tr("Sign in to use your wallet"), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-                        Text(
-                            tr("Your wallet balance is tied to your account, so it carries over across devices."),
-                            color = colors.textSecondary,
-                            fontSize = 13.sp,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 16.dp),
-                        )
-                        GoldButton(text = "Sign In", onClick = onSignIn)
-                    }
+                ToolPanel {
+                    Text(tr("Sign in to use your wallet"), color = ToolColors.Ink, fontFamily = Lora, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text(
+                        tr("Your wallet balance is tied to your account, so it carries over across devices."),
+                        color = ToolColors.Soft, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp, bottom = 14.dp),
+                    )
+                    GoldPill("Sign In", onSignIn)
                 }
                 return@Column
             }
 
-            GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
-                    Text(tr("Available Balance"), color = colors.textMuted, fontSize = 12.sp)
-                    if (balance == null && errorMessage == null) {
-                        LoadingBlock(modifier = Modifier.padding(top = 8.dp))
-                    } else {
-                        Text(
-                            "₹${balance ?: 0}",
-                            color = colors.goldPrimary,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 32.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+            ToolPanel {
+                Text(tr("Available Balance"), color = ToolColors.Soft, fontSize = 11.sp)
+                if (balance == null && errorMessage == null) {
+                    LoadingBlock(modifier = Modifier.padding(top = 8.dp))
+                } else {
+                    Text("₹${balance ?: 0}", color = ToolColors.Gold, fontFamily = Lora, fontWeight = FontWeight.SemiBold, fontSize = 30.sp)
                 }
             }
 
-            if (statusMessage != null) {
-                Text(
-                    statusMessage ?: "",
-                    color = colors.textPrimary,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
+            statusMessage?.let { Text(it, color = ToolColors.Ink, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp)) }
 
-            Text(
-                tr("Add Money"),
-                color = colors.textPrimary,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = 16.sp,
-                modifier = Modifier.padding(top = 24.dp, bottom = 12.dp),
-            )
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QUICK_AMOUNTS.forEach { amount ->
+            errorMessage?.let {
+                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(tr("Couldn't complete that · $it"), color = ToolColors.Soft, fontSize = 11.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
                     Text(
-                        "₹$amount",
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                        color = colors.textPrimary,
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 13.sp,
-                        modifier = Modifier
-                            .weight(1f)
-                            .background(colors.bgSecondary, RoundedCornerShape(10.dp))
-                            .clickable(enabled = !isLoading) { startRecharge(amount) }
-                            .padding(vertical = 12.dp),
+                        tr("Retry"), color = ToolColors.Gold, fontWeight = FontWeight.Bold, fontSize = 12.sp,
+                        modifier = Modifier.clip(RoundedCornerShape(50)).border(1.dp, ToolColors.Line, RoundedCornerShape(50))
+                            .clickable { reloadKey++ }.padding(horizontal = 16.dp, vertical = 7.dp),
                     )
                 }
             }
 
-            if (errorMessage != null) {
-                ErrorBlock(message = errorMessage ?: "", onRetry = { reloadKey++ }, modifier = Modifier.padding(top = 12.dp))
+            Text(tr("Add Money"), color = ToolColors.Ink, fontFamily = Lora, fontWeight = FontWeight.Medium, fontSize = 17.sp, modifier = Modifier.padding(top = 16.dp, bottom = 10.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                QUICK_AMOUNTS.forEach { amount ->
+                    val shape = RoundedCornerShape(12.dp)
+                    Text(
+                        "₹$amount",
+                        textAlign = TextAlign.Center,
+                        color = ToolColors.Ink,
+                        fontSize = 12.sp,
+                        fontWeight = if (amount == chosen) FontWeight.Bold else FontWeight.Normal,
+                        modifier = Modifier.weight(1f).clip(shape).background(Color(0xFFF7E9C4))
+                            .border(1.5.dp, if (amount == chosen) ToolColors.Gold else Color.Transparent, shape)
+                            .clickable { chosen = amount }.padding(vertical = 13.dp),
+                    )
+                }
             }
 
-            if (isLoading) {
-                LoadingBlock(modifier = Modifier.padding(top = 16.dp))
-            }
+            if (isLoading) LoadingBlock(modifier = Modifier.padding(top = 18.dp))
+            else Box(Modifier.padding(top = 18.dp)) { GoldPill("Add Money") { startRecharge(chosen) } }
         }
     }
 }
 
 @Composable
-private fun CashfreeOrRazorpayCheckout(order: PaymentOrderDto, onDone: () -> Unit) {
-    Box(modifier = Modifier.fillMaxSize()) {
-        AndroidView(
-            modifier = Modifier.fillMaxSize(),
-            factory = { context ->
-                WebView(context).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    webViewClient = object : WebViewClient() {
-                        override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
-                            val url = request?.url?.toString() ?: return false
-                            if (url.contains("payment_id=")) {
-                                onDone()
-                                return true
-                            }
-                            return false
-                        }
-                    }
-                    val redirectUrl = order.redirectUrl
-                    val sessionId = order.paymentSessionId
-                    if (redirectUrl != null) {
-                        loadUrl(redirectUrl)
-                    } else if (sessionId != null) {
-                        loadDataWithBaseURL("https://tredevaastro.com", cashfreeCheckoutHtml(sessionId, order.cashfreeMode ?: CASHFREE_MODE), "text/html", "utf-8", null)
-                    }
-                }
-            },
-        )
-    }
+private fun GoldPill(text: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Box(
+        Modifier.fillMaxWidth().height(40.dp).shadow(3.dp, shape).clip(shape)
+            .background(Brush.horizontalGradient(listOf(Color(0xFFE6C675), Color(0xFFBA8A2C)))).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text(tr(text), color = Color(0xFF17161E), fontWeight = FontWeight.Bold, fontSize = 13.sp) }
 }
-
-private fun cashfreeCheckoutHtml(sessionId: String, mode: String = CASHFREE_MODE) = """
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
-    </head>
-    <body style="margin:0;background:#faf5e9;">
-        <script>
-            var cashfree = Cashfree({ mode: "$mode" });
-            cashfree.checkout({ paymentSessionId: "$sessionId", redirectTarget: "_self" });
-        </script>
-    </body>
-    </html>
-""".trimIndent()

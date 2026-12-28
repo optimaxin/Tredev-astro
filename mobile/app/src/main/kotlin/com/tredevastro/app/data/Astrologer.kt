@@ -34,6 +34,12 @@ data class Astrologer(
     val languages: List<String>,
     val presence: PresenceStatus = PresenceStatus.OFFLINE,
     val avatarUrl: String? = null,
+    val title: String = "",
+    val bio: String = "",
+    val reviewCount: Int = 0,
+    val consultationCount: Int = 0,
+    val callPrice: Int = 0,
+    val offerPercent: Int = 0,
 )
 
 /** The catalog endpoint itself has no live presence (that's the separate
@@ -46,6 +52,12 @@ fun AstrologerDto.toUiModel(baseUrl: String, presence: PresenceStatus): Astrolog
         null
     }
     return Astrologer(
+        title = title,
+        bio = bio,
+        reviewCount = reviewCount,
+        consultationCount = consultationCount,
+        callPrice = callPrice,
+        offerPercent = activeOfferPercent,
         id = id,
         name = name,
         specialties = expertise.take(2).ifEmpty { categories.take(2) },

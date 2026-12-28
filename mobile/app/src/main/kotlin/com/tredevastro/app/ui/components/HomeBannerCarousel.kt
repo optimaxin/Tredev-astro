@@ -202,7 +202,7 @@ fun HomeBannerCarousel(onNavigate: (String) -> Unit, toast: (String) -> Unit, mo
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun DynamicBannerPager(banners: List<BannerDto>, onLink: (String?) -> Unit, modifier: Modifier = Modifier) {
+internal fun DynamicBannerPager(banners: List<BannerDto>, onLink: (String?) -> Unit, modifier: Modifier = Modifier) {
     val pagerState = rememberPagerState(pageCount = { banners.size })
 
     LaunchedEffect(pagerState, banners.size) {
@@ -221,8 +221,8 @@ private fun DynamicBannerPager(banners: List<BannerDto>, onLink: (String?) -> Un
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(198.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .height(258.dp)
+                    .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFF17253A))
                     .clickable(enabled = banner.linkUrl != null) { onLink(banner.linkUrl) },
             ) {
