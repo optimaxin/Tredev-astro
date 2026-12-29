@@ -97,12 +97,16 @@ import type { Order } from '../services/orderService';
 import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
 
 // `wash` is how strongly `tint` (white unless set, as "r,g,b") is laid over the picture.
-const REPORT_CARD_BG: Record<string, { img: string; wash: number; tint?: string }> = {
-  Love: { img: '/images/love-report-bg.png', wash: 0.78 },
-  Career: { img: '/images/career-report-bg.png', wash: 0.6 },
+// `strongText` prints black, medium-weight text for pictures that are hard to read over.
+// `boldText` (with `strongText`) thickens it one step more.
+const REPORT_CARD_BG: Record<string, { img: string; wash: number; tint?: string; strongText?: boolean; boldText?: boolean }> = {
+  Love: { img: '/images/love-report-bg.png', wash: 0.78, tint: '232,220,220', strongText: true },
+  Career: { img: '/images/career-report-bg-v2.jpg', wash: 0.4, tint: '220,206,184', strongText: true, boldText: true },
   // Keyed by title: other 'General' reports should keep the plain card.
-  'Premium Kundli': { img: '/images/kundli-report-bg.png', wash: 0.55 },
-  'Fortune & Wealth': { img: '/images/fortune-report-bg.png', wash: 0.58, tint: '232,215,180' },
+  'Premium Kundli': { img: '/images/kundli-report-bg.png', wash: 0.55, tint: '232,215,180', strongText: true },
+  'Fortune & Wealth': { img: '/images/fortune-report-bg.png', wash: 0.58, tint: '232,215,180', strongText: true },
+  'Soul Purpose': { img: '/images/soul-report-bg.jpg', wash: 0.45, tint: '220,206,220', strongText: true, boldText: true },
+  'Year Ahead': { img: '/images/year-report-bg.jpg', wash: 0.52, tint: '224,220,204', strongText: true, boldText: true },
 };
 
 const reportCardBg = (r: { title: string; category: string }) => REPORT_CARD_BG[r.title] ?? REPORT_CARD_BG[r.category];
@@ -1617,15 +1621,21 @@ function ReportDetailPage({ id }: { id: any }) {
                 // A soft light halo keeps small text crisp where the photo is busy.
                 textShadow: '0 0 8px rgba(255,255,255,0.85), 0 0 2px rgba(255,255,255,0.9)',
               } : {}),
+              ...(reportCardBg(report)?.strongText ? {
+                '--color-text-dark': '#000',
+                '--color-text-dark-2': '#000',
+                '--color-gold-dark': '#2b1800',
+                fontWeight: reportCardBg(report)!.boldText ? 600 : 500,
+              } : {}),
             } as React.CSSProperties}
           >
             <h1 className={styles.pageTitle} style={{ color: 'var(--color-text-dark)', fontSize: '2.5rem', marginBottom: '8px' }}>
               {report.title}
             </h1>
-            <p className={styles.reviewText} style={{ color: 'var(--color-gold-dark)', fontWeight: 500, margin: '0 0 16px 0' }}>
+            <p className={styles.reviewText} style={{ color: 'var(--color-gold-dark)', fontWeight: reportCardBg(report)?.boldText ? 600 : 500, margin: '0 0 16px 0' }}>
               {report.subtitle}
             </p>
-            <p className={styles.contentText} style={{ color: 'var(--color-text-dark-2)', marginBottom: '24px' }}>
+            <p className={styles.contentText} style={{ color: 'var(--color-text-dark-2)', marginBottom: '24px', opacity: reportCardBg(report)?.strongText ? 1 : undefined }}>
               {report.description} Responsibly computed based on classical Sanskrit texts, this comprehensive analysis examines all divisional charts (Shodashvarga), planetary Dashas, Sade Sati phases, and Gochara transits.
             </p>
 
@@ -1649,7 +1659,7 @@ function ReportDetailPage({ id }: { id: any }) {
                 >
                   <div style={{ flex: 1, paddingRight: '12px' }}>
                     <span style={{ fontWeight: 600, color: 'var(--color-text-dark)' }}>{b.title}</span>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: 'var(--color-text-dark-2)' }}>{b.desc}</p>
+                    <p style={{ margin: '4px 0 0 0', fontSize: '12.5px', color: 'var(--color-text-dark-2)' }}>{b.desc}</p>
                   </div>
                   <div style={{ textAlign: 'right' }}>
                     <div style={{ fontWeight: 600, color: 'var(--color-gold-dark)', marginBottom: '8px' }}>₹{b.price}</div>
