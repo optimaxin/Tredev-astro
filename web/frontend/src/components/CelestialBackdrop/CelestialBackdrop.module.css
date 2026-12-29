@@ -100,6 +100,16 @@
 .subtle .secondaryOrnament { display: none; }
 .subtle .stars { opacity: 0.35; }
 
+/* Zodiac wheel. The extra classes outrank the shared section-hover opacity, so the
+   wheel stays as visible under the cursor as it is otherwise. */
+/* The wheel's box itself stays put (its ring turns inside it). The other motifs rotate the
+   whole box, which replaces the centring transform, so none is applied here either. */
+.backdrop .primaryOrnament.rashiWheel { transform: none; }
+.backdrop .primaryOrnament.rashiWheel { opacity: 0.34; }
+.backdrop.subtle .primaryOrnament.rashiWheel { opacity: 0.14; }
+:global([data-theme='light']) .backdrop .primaryOrnament.rashiWheel { opacity: 0.8; }
+:global([data-theme='light']) .backdrop.subtle .primaryOrnament.rashiWheel { opacity: 0.34; }
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop {
     transform: none !important;

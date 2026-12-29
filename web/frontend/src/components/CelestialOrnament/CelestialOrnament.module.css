@@ -40,6 +40,11 @@
   animation: rotateSlow 80s linear infinite;
 }
 
+/* The zodiac wheel turns as a group inside its svg, about the middle of the viewBox. */
+.wheelRing {
+  transform-origin: 100px 100px;
+}
+
 /* Restrained "ambient hover response" — when the cursor is anywhere over the
    section the ornament decorates, it drifts very slightly and its rotation
    eases faster, and its presence intensifies a touch. No glow, no scale-pop —

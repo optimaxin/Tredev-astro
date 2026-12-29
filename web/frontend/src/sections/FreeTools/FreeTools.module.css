@@ -443,3 +443,106 @@
   background: color-mix(in srgb, var(--accent) 40%, transparent);
   margin: 0 0 var(--space-4);
 }
+
+/* Nakshatra Finder: artwork on the right of the card, at the card's full height. */
+.featuredCard.nakshatraCard,
+.featuredCard.nakshatraCard:hover {
+  background:
+    url('/images/tool-cards/nakshatra-dark.png') right center / auto 100% no-repeat,
+    rgba(12, 17, 37, 0.6);
+}
+
+.nakshatraCard .cardOrnament { display: none; }
+
+:global([data-theme='light']) .featuredCard.nakshatraCard {
+  background:
+    url('/images/tool-cards/nakshatra-light.png') right center / auto 100% no-repeat,
+    #fef4e9 !important;
+}
+
+:global([data-theme='light']) .nakshatraCard .cardTitle { color: #10163a; font-weight: 600; }
+:global([data-theme='light']) .nakshatraCard .cardDesc {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: var(--text-md);
+  color: #10163a;
+}
+/* The icon sits in a ring in both themes; only the shades differ. */
+.nakshatraCard .cardIconMedium {
+  box-sizing: content-box;
+  padding: 12px;
+  border: 1px solid rgba(232, 162, 60, 0.6);
+  border-radius: 50%;
+  color: #e8a23c;
+}
+:global([data-theme='light']) .nakshatraCard .cardIconMedium {
+  border-color: #f0c678;
+  color: #b56d05;
+}
+:global([data-theme='light']) .nakshatraCard .arrowLink { color: #9a5b08; }
+
+/* Narrower cards: the artwork sits behind the text, so it is washed back to stay readable. */
+@media (max-width: 992px) {
+  .featuredCard.nakshatraCard,
+  .featuredCard.nakshatraCard:hover {
+    background:
+      linear-gradient(rgba(12, 17, 37, 0.72), rgba(12, 17, 37, 0.72)),
+      url('/images/tool-cards/nakshatra-dark.png') right center / cover no-repeat;
+  }
+
+  :global([data-theme='light']) .featuredCard.nakshatraCard {
+    background:
+      linear-gradient(rgba(254, 244, 233, 0.78), rgba(254, 244, 233, 0.78)),
+      url('/images/tool-cards/nakshatra-light.png') right center / cover no-repeat !important;
+  }
+}
+
+/* Small cards with artwork (Sade Sati, Numerology). Each card only names its pictures. */
+.lightOnly { display: none; }
+:global([data-theme='light']) .lightOnly { display: block; }
+:global([data-theme='light']) .darkOnly { display: none; }
+
+.sadeSatiCard {
+  --art-dark: url('/images/tool-cards/sade-sati-dark.png');
+  --art-light: url('/images/tool-cards/sade-sati-light.png');
+  --art-base: #fdf4ec;
+}
+
+.numerologyCard {
+  --art-dark: url('/images/tool-cards/numerology-dark.png');
+  --art-light: url('/images/tool-cards/numerology-light.png');
+  --art-base: #fdf3e8;
+}
+
+.featuredCard.artSmall,
+.featuredCard.artSmall:hover {
+  background:
+    var(--art-dark) right bottom / auto 100% no-repeat,
+    rgba(12, 17, 37, 0.6);
+}
+
+/* The picture icons are larger than the line icons, so the rows sit a little closer. */
+.featuredCard.artSmall { gap: var(--space-2); }
+.artSmall .cardOrnamentSmall { display: none; }
+.artSmall .cardDescSmall { max-width: 52%; }
+:global([data-theme='light']) .artSmall .cardDescSmall { max-width: 62%; }
+.artSmall img { position: relative; z-index: 2; align-self: flex-start; margin: -8px 0 -4px -8px; }
+
+:global([data-theme='light']) .featuredCard.artSmall {
+  background:
+    var(--art-light) right bottom / auto 100% no-repeat,
+    var(--art-base) !important;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
+:global([data-theme='light']) .artSmall .lightOnly { position: relative; z-index: 2; align-self: flex-start; }
+:global([data-theme='light']) .artSmall .cardTitleSmall { color: #10163a; font-weight: 600; }
+:global([data-theme='light']) .artSmall .cardDescSmall {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.3;
+  color: #10163a;
+}
+:global([data-theme='light']) .artSmall .arrowLink { color: #9a5b08; margin-top: auto; }
