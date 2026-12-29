@@ -96,11 +96,13 @@ import { orderService, OrderApiError } from '../services/orderService';
 import type { Order } from '../services/orderService';
 import { paymentService, PaymentApiError, USER_CANCELLED } from '../services/paymentService';
 
-const REPORT_CARD_BG: Record<string, { img: string; wash: number }> = {
+// `wash` is how strongly `tint` (white unless set, as "r,g,b") is laid over the picture.
+const REPORT_CARD_BG: Record<string, { img: string; wash: number; tint?: string }> = {
   Love: { img: '/images/love-report-bg.png', wash: 0.78 },
   Career: { img: '/images/career-report-bg.png', wash: 0.6 },
   // Keyed by title: other 'General' reports should keep the plain card.
   'Premium Kundli': { img: '/images/kundli-report-bg.png', wash: 0.55 },
+  'Fortune & Wealth': { img: '/images/fortune-report-bg.png', wash: 0.58, tint: '232,215,180' },
 };
 
 const reportCardBg = (r: { title: string; category: string }) => REPORT_CARD_BG[r.title] ?? REPORT_CARD_BG[r.category];
@@ -1604,7 +1606,7 @@ function ReportDetailPage({ id }: { id: any }) {
             style={{
               // Reports with a themed backdrop get it behind a white wash, which keeps the text readable.
               background: reportCardBg(report)
-                ? `linear-gradient(rgba(255,255,255,${reportCardBg(report)!.wash}), rgba(255,255,255,${reportCardBg(report)!.wash})), url(${reportCardBg(report)!.img}) center / cover no-repeat`
+                ? `linear-gradient(rgba(${reportCardBg(report)!.tint ?? '255,255,255'},${reportCardBg(report)!.wash}), rgba(${reportCardBg(report)!.tint ?? '255,255,255'},${reportCardBg(report)!.wash})), url(${reportCardBg(report)!.img}) center / cover no-repeat`
                 : '#fff',
               borderColor: 'rgba(154,107,47,0.15)',
               // Darker text on a patterned backdrop so it stays easy to read.
