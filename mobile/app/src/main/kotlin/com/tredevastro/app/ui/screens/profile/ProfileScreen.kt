@@ -71,7 +71,6 @@ import com.tredevastro.app.i18n.tr
 import com.tredevastro.app.network.BirthProfileStore
 import com.tredevastro.app.network.TokenStore
 import com.tredevastro.app.ui.theme.NotoSerif
-import com.tredevastro.app.ui.theme.ThemeMode
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -80,8 +79,6 @@ private val Page = Brush.verticalGradient(listOf(Color(0xFFFEF2D9), Color(0xFFFE
 /** The "Menu" frame. [onOpenPage] takes a website path, such as "account/reports". */
 @Composable
 fun ProfileScreen(
-    themeMode: ThemeMode,
-    onToggleTheme: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit,
     onOpenWallet: () -> Unit,
@@ -94,9 +91,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     val signedIn = TokenStore.isSignedIn
-    // The design has no theme switch, so it lives behind the gear.
     val settings = listOf(
-        (if (themeMode == ThemeMode.Dark) "Light theme" else "Dark theme") to onToggleTheme,
         "Notification settings" to { openNotificationSettings(context) },
     )
 
@@ -239,6 +234,7 @@ private fun signOut(context: Context) {
     TokenRefresher.logout()
     TokenStore.clear()
     BirthProfileStore.clear()
+    com.tredevastro.app.network.IntroStore.guest = false
     WalletStore.balance = null
     FirebaseAuth.getInstance().signOut()
     GoogleSignIn.getClient(context, GoogleSignInOptions.DEFAULT_SIGN_IN).signOut()

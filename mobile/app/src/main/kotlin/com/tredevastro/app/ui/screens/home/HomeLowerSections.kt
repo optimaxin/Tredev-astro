@@ -89,7 +89,7 @@ internal fun AstrologerStrip(astrologers: List<Astrologer>, onClick: (Astrologer
                     }
                 }
                 Text(astrologer.name, color = Color(0xFF0A0A3C), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp, start = 6.dp, end = 6.dp))
-                Row(
+                if (astrologer.pricePerMinute > 0) Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.padding(top = 6.dp).background(Color(0xFFE8EEFB), RoundedCornerShape(50)).padding(horizontal = 11.dp, vertical = 4.dp),
                 ) {

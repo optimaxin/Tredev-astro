@@ -2,6 +2,8 @@ package com.tredevastro.app.network
 
 import android.content.Context
 import android.content.SharedPreferences
+import com.tredevastro.app.network.dto.PublicUserDto
+import java.util.Calendar
 
 /** The onboarding wizard's collected profile — plain SharedPreferences, same
  * trust level as TokenStore. Gender has no backend field at all (mirrors the
@@ -28,6 +30,27 @@ object BirthProfileStore {
     }
 
     fun clear() = prefs.edit().clear().apply()
+
+    /** Copies the birth details saved on the account back onto this phone after
+     * sign-in, so they aren't asked for (and overwritten) again. */
+    fun restore(user: PublicUserDto) {
+        val date = user.birth_date?.split("-")?.map { it.toIntOrNull() ?: return } ?: return
+        val birthPlace = user.birth_place?.takeIf { it.isNotBlank() } ?: return
+        if (date.size != 3) return
+        val time = user.birth_time?.split(":")
+        name = user.name
+        // Local noon, the same way onboarding stores a picked date.
+        dobMillis = Calendar.getInstance().apply {
+            clear()
+            set(date[0], date[1] - 1, date[2], 12, 0)
+        }.timeInMillis
+        hour = time?.getOrNull(0)?.toIntOrNull()
+        minute = time?.getOrNull(1)?.toIntOrNull()
+        place = birthPlace
+        latitude = user.birth_latitude
+        longitude = user.birth_longitude
+        onboardingDone = true
+    }
 
     var onboardingDone: Boolean
         get() = prefs.getBoolean(KEY_ONBOARDING_DONE, false)

@@ -306,16 +306,24 @@ private fun <T> PdfBuilder.cardGrid(items: List<T>, perRow: Int, cardHeight: Flo
     }
 }
 
+/** Where each house's planets are centred, house 1 first. */
 private val PDF_HOUSE_POSITIONS = listOf(
-    0.50f to 0.22f, 0.22f to 0.08f, 0.08f to 0.22f, 0.22f to 0.50f,
-    0.08f to 0.78f, 0.22f to 0.92f, 0.50f to 0.78f, 0.78f to 0.92f,
-    0.92f to 0.78f, 0.78f to 0.50f, 0.92f to 0.22f, 0.78f to 0.08f,
+    0.50f to 0.22f, 0.25f to 0.09f, 0.09f to 0.25f, 0.22f to 0.50f,
+    0.09f to 0.75f, 0.25f to 0.91f, 0.50f to 0.78f, 0.75f to 0.91f,
+    0.91f to 0.75f, 0.78f to 0.50f, 0.91f to 0.25f, 0.75f to 0.09f,
+)
+
+/** Where each house's rashi number sits: its inner corner, so no two share a spot. */
+private val PDF_RASHI_POSITIONS = listOf(
+    0.50f to 0.44f, 0.25f to 0.21f, 0.21f to 0.25f, 0.44f to 0.50f,
+    0.21f to 0.75f, 0.25f to 0.79f, 0.50f to 0.56f, 0.75f to 0.79f,
+    0.79f to 0.75f, 0.56f to 0.50f, 0.79f to 0.25f, 0.75f to 0.21f,
 )
 
 /** North Indian chart, redrawn in plain android.graphics (PdfDocument's
  * page canvas isn't a Compose DrawScope) — filled tan diamond, rashi
- * numbers at the outer corners, planet+degree+retro stacked at each
- * house's centroid, matching the reference PDF's chart style. */
+ * number at each house's inner corner, planet+degree+retro stacked at its
+ * centroid. Always square, whatever the shape of [rect]. */
 private fun drawMiniChart(c: Canvas, rect: RectF, ascendantRashiIndex: Int, houseContent: Map<Int, List<String>>, title: String? = null) {
     var top = rect.top
     if (title != null) {
@@ -323,7 +331,8 @@ private fun drawMiniChart(c: Canvas, rect: RectF, ascendantRashiIndex: Int, hous
         c.drawText(title, rect.centerX() - tp.measureText(title) / 2f, top, tp)
         top += 16f
     }
-    val chartRect = RectF(rect.left, top, rect.right, rect.bottom)
+    val side = minOf(rect.width(), rect.bottom - top)
+    val chartRect = RectF(rect.centerX() - side / 2f, top, rect.centerX() + side / 2f, top + side)
     val fill = Paint().apply { isAntiAlias = true; color = Ink.tint }
     val gold = Paint().apply { color = Ink.gold; style = Paint.Style.STROKE; strokeWidth = 1f; isAntiAlias = true }
 
@@ -342,14 +351,16 @@ private fun drawMiniChart(c: Canvas, rect: RectF, ascendantRashiIndex: Int, hous
         val rashiNumber = ((ascendantRashiIndex + houseNumber - 1) % 12) + 1
         val cx = chartRect.left + fx * w
         val cy = chartRect.top + fy * w
-        val lines = houseContent[houseNumber].orEmpty()
-        val cornerX = chartRect.left + (if (fx < 0.5f) 0.06f else if (fx > 0.5f) 0.94f else fx) * w
-        val cornerY = chartRect.top + (if (fy < 0.5f) 0.06f else if (fy > 0.5f) 0.94f else fy) * w
+        val (rx, ry) = PDF_RASHI_POSITIONS[index]
         val rashiPaint = Paint().apply { color = Ink.faint; textSize = w * 0.03f; textAlign = Paint.Align.CENTER; isAntiAlias = true }
-        c.drawText(rashiNumber.toString(), cornerX, cornerY, rashiPaint)
+        c.drawText(rashiNumber.toString(), chartRect.left + rx * w, chartRect.top + ry * w + w * 0.011f, rashiPaint)
 
         val planetPaint = Paint().apply { color = Ink.ink; textSize = w * 0.032f; textAlign = Paint.Align.CENTER; isAntiAlias = true }
-        var ty = cy - (lines.size - 1) * w * 0.018f
+        val all = houseContent[houseNumber].orEmpty()
+        // The small triangle houses only hold about three rows, so pair names up when crowded.
+        val small = houseNumber !in listOf(1, 4, 7, 10)
+        val lines = if (small && all.size > 3) all.chunked(2).map { it.joinToString("  ") } else all
+        var ty = cy - (lines.size - 1) * w * 0.018f + w * 0.011f
         lines.forEach { line -> c.drawText(line, cx, ty, planetPaint); ty += w * 0.036f }
     }
 }

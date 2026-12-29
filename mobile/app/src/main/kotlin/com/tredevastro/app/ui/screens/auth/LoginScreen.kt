@@ -67,7 +67,9 @@ import com.google.firebase.auth.PhoneAuthProvider
 import com.tredevastro.app.R
 import com.tredevastro.app.network.ApiClient
 import com.tredevastro.app.network.ApiResult
+import com.tredevastro.app.network.BirthProfileStore
 import com.tredevastro.app.network.FirebaseLoginBody
+import com.tredevastro.app.network.IntroStore
 import com.tredevastro.app.network.TokenStore
 import com.tredevastro.app.network.safeApiCall
 import com.tredevastro.app.ui.components.ErrorBlock
@@ -139,6 +141,8 @@ fun LoginScreen(
                 is ApiResult.Success -> {
                     val auth = result.data
                     TokenStore.save(auth.accessToken, auth.refreshToken, auth.user.name, auth.user.email)
+                    BirthProfileStore.restore(auth.user)
+                    IntroStore.guest = false
                     verified = if (mode == LoginMode.START) "Email Id verification has successfully done" else "Mobile verification has successfully done"
                 }
                 is ApiResult.Failure -> errorMessage = result.message

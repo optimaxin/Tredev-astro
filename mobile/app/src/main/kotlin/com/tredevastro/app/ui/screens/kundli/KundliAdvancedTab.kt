@@ -59,7 +59,7 @@ internal fun KundliAdvancedTab(result: KundliFullDto, modifier: Modifier = Modif
         Text(tr("KP Sub-Lord Table"), color = colors.textPrimary, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, modifier = Modifier.padding(top = 24.dp, bottom = 10.dp))
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                result.kp.table.forEach { row -> KpRow(id = row.id, rashi = row.rashi, signLord = row.signLord, starLord = row.starLord, subLord = row.subLord) }
+                result.kp.table.forEach { row -> KpRow(id = row.id.cap(), rashi = row.rashi, signLord = row.signLord.cap(), starLord = row.starLord.cap(), subLord = row.subLord.cap()) }
             }
         }
 
@@ -97,6 +97,8 @@ private fun ShadbalaRow(p: PlanetShadbalaDto) {
         )
     }
 }
+
+private fun String.cap() = replaceFirstChar { it.uppercase() }
 
 @Composable
 private fun KpRow(id: String, rashi: String, signLord: String, starLord: String, subLord: String) {

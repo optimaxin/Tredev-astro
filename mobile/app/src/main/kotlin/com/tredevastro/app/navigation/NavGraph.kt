@@ -64,12 +64,9 @@ import com.tredevastro.app.ui.screens.webview.WebViewScreen
 import com.tredevastro.app.network.IntroStore
 import com.tredevastro.app.ui.screens.intro.IntroWalkthroughScreen
 import com.tredevastro.app.ui.theme.LocalAppColors
-import com.tredevastro.app.ui.theme.ThemeMode
 
 @Composable
 fun TredevaAstroNavHost(
-    themeMode: ThemeMode,
-    onToggleTheme: () -> Unit,
 ) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -134,6 +131,7 @@ fun TredevaAstroNavHost(
                         val destination = when {
                             !IntroStore.introDone -> Routes.INTRO
                             com.tredevastro.app.network.TokenStore.isSignedIn -> Routes.HOME
+                            IntroStore.guest && BirthProfileStore.onboardingDone -> Routes.HOME
                             else -> Routes.LOGIN
                         }
                         navController.navigate(destination) {
@@ -163,7 +161,10 @@ fun TredevaAstroNavHost(
                 }
                 LoginScreen(
                     onContinue = afterAuth,
-                    onGuest = afterAuth,
+                    onGuest = {
+                        IntroStore.guest = true
+                        afterAuth()
+                    },
                     isHindi = isHindi,
                     onToggleLanguage = { isHindi = it },
                 )
@@ -308,8 +309,6 @@ fun TredevaAstroNavHost(
                     }
                 }
                 ProfileScreen(
-                    themeMode = themeMode,
-                    onToggleTheme = onToggleTheme,
                     onSignIn = goToLogin,
                     onSignOut = goToLogin,
                     onOpenWallet = { navController.navigate(Routes.WALLET) },

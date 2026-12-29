@@ -254,7 +254,7 @@ private fun Overview(result: KundliFullDto, selectedHouse: Int, onHouseSelected:
         Tiles(
             listOf(
                 "Varna" to a.varna, "Vashya" to a.vashya, "Yoni" to a.yoni, "Gana" to a.gana, "Nadi" to a.nadi,
-                "Paya" to a.paya, "Tatva" to a.tatva, "Sign Lord" to a.signLord, "Nakshatra Lord" to a.nakshatraLord, "Charan" to "${a.pada}",
+                "Paya" to a.paya, "Tatva" to a.tatva, "Sign Lord" to a.signLord.replaceFirstChar { it.uppercase() }, "Nakshatra Lord" to a.nakshatraLord.replaceFirstChar { it.uppercase() }, "Charan" to "${a.pada}",
             ),
             columns = 2,
         )

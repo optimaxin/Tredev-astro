@@ -347,6 +347,10 @@ private val YOUTUBE_ID_REGEX = Regex("""(?:youtu\.be/|youtube\.com/(?:watch\?(?:
 
 private fun youtubeVideoId(url: String): String? = YOUTUBE_ID_REGEX.find(url)?.groupValues?.get(1)
 
+// The page the player says it is embedded in. YouTube refuses to play (error 152)
+// when that is youtube.com itself, so it is the website, as on the web.
+private const val EMBED_ORIGIN = "https://tredevaastro.com"
+
 private fun youtubeEmbedHtml(videoId: String): String = """
     <!DOCTYPE html>
     <html lang="en">
@@ -366,6 +370,7 @@ private fun youtubeEmbedHtml(videoId: String): String = """
                 id="player"
                 src="https://www.youtube.com/embed/$videoId?autoplay=1&playsinline=1&enablejsapi=1&fs=1&rel=0&iv_load_policy=3&modestbranding=1"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerpolicy="strict-origin-when-cross-origin"
                 allowfullscreen>
             </iframe>
         </div>
@@ -495,7 +500,7 @@ private fun VideoDialog(video: PoojaVideoDto, onDismiss: () -> Unit) {
                                         ) {
                                             val clickedId = youtubeVideoId(url)
                                             if (clickedId != null && clickedId != videoId) {
-                                                view?.loadDataWithBaseURL("https://www.youtube.com", youtubeEmbedHtml(clickedId), "text/html", "utf-8", null)
+                                                view?.loadDataWithBaseURL(EMBED_ORIGIN, youtubeEmbedHtml(clickedId), "text/html", "utf-8", null)
                                                 return true
                                             }
                                             return false
@@ -505,6 +510,11 @@ private fun VideoDialog(video: PoojaVideoDto, onDismiss: () -> Unit) {
                                         return true
                                     }
 
+                                    // YouTube shows its own progress; don't cover the player until every request ends.
+                                    override fun onPageCommitVisible(view: WebView?, url: String?) {
+                                        isLoading = false
+                                    }
+
                                     override fun onPageFinished(view: WebView?, url: String?) {
                                         super.onPageFinished(view, url)
                                         isLoading = false
@@ -512,7 +522,7 @@ private fun VideoDialog(video: PoojaVideoDto, onDismiss: () -> Unit) {
                                 }
 
                                 val html = youtubeEmbedHtml(videoId)
-                                loadDataWithBaseURL("https://www.youtube.com", html, "text/html", "utf-8", null)
+                                loadDataWithBaseURL(EMBED_ORIGIN, html, "text/html", "utf-8", null)
                             }
                         },
                     )
@@ -548,22 +558,6 @@ private fun VideoDialog(video: PoojaVideoDto, onDismiss: () -> Unit) {
                             modifier = Modifier.size(36.dp)
                         )
                     }
-                }
-
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(6.dp)
-                        .background(Color.Black.copy(alpha = 0.55f), CircleShape)
-                        .size(34.dp)
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = "Close",
-                        tint = Color.White,
-                        modifier = Modifier.size(18.dp)
-                    )
                 }
             }
 
@@ -604,6 +598,10 @@ private fun VideoDialog(video: PoojaVideoDto, onDismiss: () -> Unit) {
                                 }
                                 .padding(horizontal = 8.dp, vertical = 5.dp)
                         )
+                    }
+                    // Below the player, so it never covers YouTube's own controls.
+                    IconButton(onClick = onDismiss, modifier = Modifier.padding(start = 4.dp).size(28.dp)) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = colors.textPrimary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
