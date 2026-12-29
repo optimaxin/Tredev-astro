@@ -110,6 +110,13 @@
 :global([data-theme='light']) .backdrop .primaryOrnament.rashiWheel { opacity: 0.8; }
 :global([data-theme='light']) .backdrop.subtle .primaryOrnament.rashiWheel { opacity: 0.34; }
 
+/* Some sections span the whole window while their content stays in a 1176px column, so an
+   offset from the section edge alone drifts away from the content on wide screens. Never let
+   the wheel sit more than 66px past the column. */
+@media (min-width: 769px) {
+  .backdrop .primaryOrnament.rashiWheel { right: max(-3%, calc(50% - 654px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .backdrop {
     transform: none !important;

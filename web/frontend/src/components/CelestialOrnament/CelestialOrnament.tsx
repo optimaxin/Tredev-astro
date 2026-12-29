@@ -378,7 +378,7 @@ export default function CelestialOrnament({
           strokeWidth="0.45"
         >
           {/* The sun face at the centre stays upright */}
-          <image href="/images/ornaments/rashi-sun.png" x="51" y="51" width="98" height="98" />
+          <image href="/images/ornaments/rashi-sun.png?v=2" x="51" y="51" width="98" height="98" />
 
           <g className={`${animationClass} ${styles.wheelRing}`}>
           <circle cx="100" cy="100" r="95" />

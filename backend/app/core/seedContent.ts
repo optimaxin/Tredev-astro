@@ -64,7 +64,7 @@ const TESTIMONIALS = [
 const REPORTS = [
   { title: 'Career Intelligence', subtitle: 'Your professional path, decoded', category: 'Career', pages: 40, sections: 8, price: 499, originalPrice: 699, popular: false, color: '#C8A96B', icon: '🪐',
     description: 'Deep analysis of your 10th house, career planets, Mahadasha influence and the optimal timing for career transitions.' },
-  { title: 'Love & Relationships', subtitle: 'Understand your heart\'s map', category: 'Love', pages: 38, sections: 7, price: 499, originalPrice: null, popular: false, color: '#B97862', icon: '💫',
+  { title: 'Love & Relationships', subtitle: 'Understand your heart\'s map', category: 'Love', pages: 38, sections: 7, price: 499, originalPrice: 999, popular: false, color: '#B97862', icon: '💫',
     description: 'Explore your Venus placement, 7th house dynamics, and compatibility factors that shape your relationships.' },
   { title: 'Marriage Report', subtitle: 'Timing and compatibility', category: 'Marriage', pages: 52, sections: 10, price: 699, originalPrice: 999, popular: true, color: '#73D9D4', icon: '✨',
     description: 'Comprehensive marriage analysis including Navamsha chart, Mangal Dosha assessment, and marriage timing.' },

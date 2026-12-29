@@ -330,7 +330,7 @@
 .originalPrice {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  color: rgba(16, 19, 33, 0.3);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -566,6 +566,7 @@ html[lang='hi'] .bundlePopularLabel, html[lang='mr'] .bundlePopularLabel { font-
     linear-gradient(135deg, #fde8e5, #fddcd9) !important;
 }
 
+:global([data-theme='light']) .lightLove .originalPrice { color: #7b7f8d; }
 :global([data-theme='light']) .lightLove .reportCategory::before { content: '♥'; font-size: 15px; }
 
 :global([data-theme='light']) .reportCard.lightMarriage {
