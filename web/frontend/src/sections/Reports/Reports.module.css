@@ -64,6 +64,13 @@
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
 }
 
+/* Rests the chart engine over the right-hand mountain of the banner (its centre at
+   84% of the page width). The header stops at 1072px wide, so wider screens need the
+   nudge; below that it is already there. */
+.heroHeader .sphereWrap {
+  left: max(0px, calc(34vw - 411px));
+}
+
 .heroHeader .sphereLabel {
   color: #f7f1e3;
 }
