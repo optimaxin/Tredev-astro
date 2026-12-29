@@ -118,11 +118,11 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
   if (!REPORTS.length) return null;
 
   return (
-    <section className={styles.section} id="reports">
+    <section className={`${styles.section} ${featured ? '' : styles.sectionPage}`} id="reports">
       <CelestialBackdrop variant="rashi" intensity="medium" parallax />
       <div className={styles.container}>
-        {/* Header */}
-        <div className="section-header-split">
+        {/* Header — on the Reports page it sits on a full-width picture banner. */}
+        <div className={`section-header-split ${featured ? '' : styles.heroHeader}`} data-dark-banner={featured ? undefined : true}>
           <div className="header-left">
             <span className="section-eyebrow-gold">{t('seek_eyebrow')}</span>
             <h2 className="section-title-serif">{t('section_reports_title')}</h2>

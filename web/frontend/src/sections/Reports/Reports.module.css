@@ -16,6 +16,67 @@
 }
 
 
+/* Reports page banner: the picture runs edge to edge from the very top of the page
+   down to the cards, fading out at the bottom. The section must not clip it. */
+.sectionPage {
+  overflow: visible;
+}
+
+/* No divider line here; the extra bottom padding keeps the text clear of the fade. */
+.heroHeader:global(.section-header-split) {
+  position: relative;
+  border-bottom: none;
+  padding-bottom: var(--space-10);
+}
+
+.heroHeader::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* Up through the page, container and section top padding. */
+  top: calc(-1 * (var(--nav-height) + var(--space-8) + var(--space-8) + var(--space-24)));
+  bottom: calc(-1 * var(--space-10));
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  /* Lightly shaded towards the bottom left so the heading stays readable. */
+  background:
+    linear-gradient(to top right, rgba(6, 9, 22, 0.66) 0%, rgba(6, 9, 22, 0.3) 30%, rgba(6, 9, 22, 0) 55%),
+    url('/images/reports-hero-bg.jpg') center 65% / cover no-repeat;
+  filter: brightness(1.15);
+  /* Blends the bottom edge into the page behind it. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+}
+
+/* The picture is dark in both themes, so the heading text is light in both. */
+.heroHeader :global(.section-title-serif) {
+  color: #f7f1e3;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.heroHeader :global(.section-desc-sans) {
+  color: rgba(247, 241, 227, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.heroHeader :global(.section-eyebrow-gold) {
+  color: #e8c66a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.heroHeader .sphereLabel {
+  color: #f7f1e3;
+}
+
+@media (max-width: 768px) {
+  /* On phones the heading sits at the top, over the sky, so shade the top instead. */
+  .heroHeader::before {
+    background:
+      linear-gradient(to bottom, rgba(6, 9, 22, 0.5) 0%, rgba(6, 9, 22, 0.45) 52%, rgba(6, 9, 22, 0) 74%),
+      url('/images/reports-hero-bg.jpg') 36% center / cover no-repeat;
+  }
+}
+
 .headerGrid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
