@@ -61,7 +61,13 @@ export default function CelestialBackdrop({
       aria-hidden="true"
     >
       <div className={styles.glow} />
-      <CelestialOrnament type={variant} className={styles.primaryOrnament} animate />
+      {/* The rashi backdrop is the illustrated zodiac wheel; it is bolder than the line
+          motifs, so it carries its own opacity. */}
+      <CelestialOrnament
+        type={variant === 'rashi' ? 'rashi_wheel' : variant}
+        className={`${styles.primaryOrnament} ${variant === 'rashi' ? styles.rashiWheel : ''}`}
+        animate
+      />
       <CelestialOrnament type="nakshatra" className={styles.secondaryOrnament} />
       <div className={styles.stars}>
         {STAR_POSITIONS.map((s, i) => (

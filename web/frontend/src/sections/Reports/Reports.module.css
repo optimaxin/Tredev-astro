@@ -16,6 +16,87 @@
 }
 
 
+/* Reports page banner: the picture runs edge to edge from the very top of the page
+   down to the cards, fading out at the bottom. The section must not clip it. */
+.sectionPage {
+  overflow: visible;
+}
+
+/* No divider line here; the extra bottom padding keeps the text clear of the fade. */
+.heroHeader:global(.section-header-split) {
+  position: relative;
+  border-bottom: none;
+  padding-bottom: var(--space-10);
+}
+
+.heroHeader::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* Up through the page, container and section top padding. */
+  top: calc(-1 * (var(--nav-height) + var(--space-8) + var(--space-8) + var(--space-24)));
+  bottom: calc(-1 * var(--space-10));
+  left: calc(50% - 50vw);
+  right: calc(50% - 50vw);
+  /* Lightly shaded towards the bottom left so the heading stays readable. */
+  background:
+    linear-gradient(to top right, rgba(6, 9, 22, 0.66) 0%, rgba(6, 9, 22, 0.3) 30%, rgba(6, 9, 22, 0) 55%),
+    url('/images/reports-hero-bg.jpg') center 65% / cover no-repeat;
+  filter: brightness(1.15);
+  /* Blends the bottom edge into the page behind it. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 90px), transparent);
+}
+
+/* The picture is dark in both themes, so the heading text is light in both. */
+.heroHeader :global(.section-title-serif) {
+  color: #f7f1e3;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+}
+
+.heroHeader :global(.section-desc-sans) {
+  color: rgba(247, 241, 227, 0.9);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+.heroHeader :global(.section-eyebrow-gold) {
+  color: #e8c66a;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+}
+
+/* Rests the chart engine over the right-hand mountain of the banner (its centre at
+   84% of the page width). The header stops at 1072px wide, so wider screens need the
+   nudge; below that it is already there. */
+.heroHeader .sphereWrap {
+  left: max(0px, calc(34vw - 411px));
+}
+
+.heroHeader .sphereLabel {
+  color: #f7f1e3;
+}
+
+@media (max-width: 768px) {
+  /* On phones the heading sits at the top, over the sky, so shade the top instead. */
+  .heroHeader::before {
+    background:
+      linear-gradient(to bottom, rgba(6, 9, 22, 0.5) 0%, rgba(6, 9, 22, 0.45) 52%, rgba(6, 9, 22, 0) 74%),
+      url('/images/reports-hero-bg.jpg') 36% center / cover no-repeat;
+  }
+
+  /* A smaller chart engine that sits just right of the Buddha, not on top of him.
+     The left margin follows where the picture puts him as the screen widens. The
+     height plus the bottom margin stays 250px, so the banner keeps its height. */
+  .heroHeader .sphereWrap {
+    width: 160px;
+    height: 160px;
+    margin: 0 0 90px calc(36vw - 16px);
+  }
+
+  .heroHeader .sphereLabel {
+    bottom: 6px;
+  }
+}
+
 .headerGrid {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
@@ -330,7 +411,7 @@
 .originalPrice {
   font-family: var(--font-sans);
   font-size: var(--text-sm);
-  color: rgba(16, 19, 33, 0.3);
+  color: var(--text-muted);
   text-decoration: line-through;
 }
 
@@ -532,80 +613,128 @@ html[lang='hi'] .bundlePopularLabel, html[lang='mr'] .bundlePopularLabel { font-
 
 
 
-/* ── Premium Report entry point ───────────────────────────────────────── */
-.premiumBanner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-6);
-  width: 100%;
-  margin-bottom: var(--space-10);
-  padding: var(--space-8);
-  text-align: left;
-  background: linear-gradient(135deg, var(--surface-elevated), var(--surface));
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-lg);
-  cursor: pointer;
-  transition: border-color var(--transition-base), transform var(--transition-base), box-shadow var(--transition-base);
+/* Light theme only: illustrated card designs. The artwork is a background, so the title,
+   price and chips stay live text. Each design sets its own colours. */
+:global([data-theme='light']) .lightArt .reportArt { display: none; }
+:global([data-theme='light']) .lightArt .reportDesc { visibility: hidden; }
+:global([data-theme='light']) .lightArt .reportTitle { max-width: 58%; color: var(--la-ink); }
+:global([data-theme='light']) .lightArt .reportSubtitle { color: var(--la-ink); }
+:global([data-theme='light']) .lightArt .price { color: var(--la-ink); }
+:global([data-theme='light']) .lightArt .reportBottom { border-top-color: transparent; }
+:global([data-theme='light']) .lightArt .reportCategory,
+:global([data-theme='light']) .lightArt .statChip {
+  color: var(--la-accent);
+  background: var(--la-soft);
+  border-color: var(--la-line);
+  border-radius: 10px;
+}
+:global([data-theme='light']) .lightArt .detailsBtn {
+  color: var(--la-button-ink);
+  background: var(--la-button);
+  border-color: var(--la-button);
 }
 
-.premiumBanner:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
+:global([data-theme='light']) .reportCard.lightLove {
+  --la-ink: #161b3a;
+  --la-accent: #b80f41;
+  --la-soft: #fbd1dc;
+  --la-line: #ee9db0;
+  --la-button: #ee7f98;
+  --la-button-ink: #2a0a14;
+  background:
+    url('/images/report-cards/love-light-top.png') right top / 100% auto no-repeat,
+    url('/images/report-cards/love-light-bottom.png') right bottom / 100% auto no-repeat,
+    linear-gradient(135deg, #fde8e5, #fddcd9) !important;
 }
 
-.premiumBanner:focus-visible {
-  outline: 2px solid var(--gold-primary);
-  outline-offset: 3px;
+:global([data-theme='light']) .lightLove .originalPrice { color: #7b7f8d; }
+:global([data-theme='light']) .lightLove .reportCategory::before { content: '♥'; font-size: 15px; }
+
+:global([data-theme='light']) .reportCard.lightMarriage {
+  --la-ink: #10163a;
+  --la-accent: #0c6b47;
+  --la-soft: #dcefe2;
+  --la-line: #9fd0b6;
+  --la-button: #159467;
+  --la-button-ink: #fff;
+  background:
+    url('/images/report-cards/marriage-light-top.png') right top / 100% auto no-repeat,
+    url('/images/report-cards/marriage-light-bottom.png') right bottom / 100% auto no-repeat,
+    linear-gradient(135deg, #fbf2e7, #fcf1e2) !important;
 }
 
-.premiumBannerBody {
-  display: block;
-  max-width: 62ch;
+:global([data-theme='light']) .lightMarriage .originalPrice { color: #7b7f8d; }
+
+/* Two interlocking rings in place of the pill's star. */
+:global([data-theme='light']) .lightMarriage .reportCategory::before {
+  content: '';
+  width: 17px;
+  height: 17px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='8.5' cy='15' r='6'/%3E%3Ccircle cx='15.5' cy='15' r='6'/%3E%3Cpath d='M8.5 9 6.5 5.5 8 3.5h1l1.500 2z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.premiumBannerEyebrow {
-  display: block;
-  margin-bottom: var(--space-2);
-  font-size: var(--text-xs);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--gold-primary);
+:global([data-theme='light']) .reportCard.lightCareer {
+  --la-ink: #131a3f;
+  --la-accent: #6b4200;
+  --la-soft: #fdeab9;
+  --la-line: #edc766;
+  --la-button: #945a06;
+  --la-button-ink: #fff;
+  border-color: #efcf8e !important;
+  background:
+    url('/images/report-cards/career-light.png') right top / 36% auto no-repeat,
+    linear-gradient(#fff6e3, #fff6e3) !important;
 }
 
-.premiumBannerTitle {
-  display: block;
-  margin-bottom: var(--space-2);
+/* This design keeps the description, in a column beside the photo. */
+:global([data-theme='light']) .lightArt.lightCareer .reportTitle { max-width: 68%; font-weight: 600; }
+:global([data-theme='light']) .lightArt.lightCareer .reportSubtitle {
+  max-width: 72%;
   font-family: var(--font-serif);
-  font-size: var(--text-xl);
-  line-height: 1.25;
-  color: var(--text-primary);
+  font-style: normal;
+  font-size: 15px;
+}
+:global([data-theme='light']) .lightArt.lightCareer .reportDesc {
+  visibility: visible;
+  max-width: 63%;
+  color: var(--la-ink);
+}
+:global([data-theme='light']) .lightCareer .statChip { border-radius: 999px; font-weight: 600; }
+:global([data-theme='light']) .lightCareer .statChip svg { display: none; }
+:global([data-theme='light']) .lightCareer .originalPrice { color: #7b7f8d; }
+:global([data-theme='light']) .lightArt.lightCareer .detailsBtn { border-radius: 999px; }
+
+/* A briefcase in place of the pill's star. */
+:global([data-theme='light']) .lightCareer .reportCategory { border-radius: 999px; }
+:global([data-theme='light']) .lightCareer .reportCategory::before {
+  content: '';
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 2v2h6V5z'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.premiumBannerText {
-  display: block;
-  font-size: var(--text-sm);
-  line-height: 1.7;
-  color: var(--text-secondary);
+:global([data-theme='light']) .reportCard.lightKundli {
+  --la-ink: #10163a;
+  --la-accent: #35197a;
+  --la-soft: #e8ddf7;
+  --la-line: #b9a4e4;
+  --la-button: #5b35a8;
+  --la-button-ink: #fff;
+  background:
+    url('/images/report-cards/kundli-light.png') center top / 100% auto no-repeat,
+    linear-gradient(#e9dcef 45%, #fbf1ea) !important;
 }
 
-.premiumBannerCta {
-  flex-shrink: 0;
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  letter-spacing: 0.04em;
-  color: var(--gold-primary);
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .premiumBanner:hover { transform: none; }
-}
-
-@media (max-width: 640px) {
-  .premiumBanner { padding: var(--space-6); }
-}
+/* Portrait layout: the wheel fills the top of the card and the text sits under it. The
+   top row keeps its height in proportion to the artwork, so they never overlap. */
+:global([data-theme='light']) .lightKundli .reportTop { aspect-ratio: 1.95; }
+:global([data-theme='light']) .lightArt.lightKundli .reportDesc { display: none; }
+:global([data-theme='light']) .lightArt.lightKundli .reportTitle { max-width: none; margin-top: auto; }
+:global([data-theme='light']) .lightKundli .reportBottom { margin-top: 0; }
+:global([data-theme='light']) .lightKundli .originalPrice { color: #76748a; }
+:global([data-theme='light']) .lightKundli .reportCategory::before { content: '★'; font-size: 15px; }
 
 /* A report with cover artwork shows it in the dark theme, including "popular" and hovered
    cards, whose own background shorthand would otherwise erase it. */

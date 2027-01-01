@@ -37,6 +37,15 @@ const BUTTON_TINT: Record<string, string> = {
   love: '#EE7B8B',
 };
 
+// Reports with an illustrated card design for the light theme, keyed by title. The dark
+// theme is unaffected.
+const LIGHT_CARD: Record<string, string> = {
+  'Love & Relationships': styles.lightLove,
+  'Marriage Report': styles.lightMarriage,
+  'Career Intelligence': styles.lightCareer,
+  'Premium Kundli': styles.lightKundli,
+};
+
 const glyphProps = {
   width: 14, height: 14, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
   strokeWidth: 1.7, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
@@ -109,11 +118,11 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
   if (!REPORTS.length) return null;
 
   return (
-    <section className={styles.section} id="reports">
+    <section className={`${styles.section} ${featured ? '' : styles.sectionPage}`} id="reports">
       <CelestialBackdrop variant="rashi" intensity="medium" parallax />
       <div className={styles.container}>
-        {/* Header */}
-        <div className="section-header-split">
+        {/* Header — on the Reports page it sits on a full-width picture banner. */}
+        <div className={`section-header-split ${featured ? '' : styles.heroHeader}`} data-dark-banner={featured ? undefined : true}>
           <div className="header-left">
             <span className="section-eyebrow-gold">{t('seek_eyebrow')}</span>
             <h2 className="section-title-serif">{t('section_reports_title')}</h2>
@@ -139,30 +148,12 @@ export default function Reports({ featured = false }: { featured?: boolean }) {
         </div>
 
 
-        {/* Premium Report entry point. Lives on the Reports page because
-            that is where someone looking for a report already is — not as a
-            separate destination competing with the catalogue below. */}
-        <button
-          type="button"
-          className={styles.premiumBanner}
-          onClick={() => { setPage('premium-report'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-        >
-          <span className={styles.premiumBannerBody}>
-            <span className={styles.premiumBannerEyebrow}>{t('premium_banner_eyebrow')}</span>
-            <span className={styles.premiumBannerTitle}>{t('premium_banner_title')}</span>
-            <span className={styles.premiumBannerText}>
-              {t('premium_banner_text')}
-            </span>
-          </span>
-          <span className={styles.premiumBannerCta}>{t('premium_banner_cta')} →</span>
-        </button>
-
         {/* Report Cards */}
         <div className={styles.reportsGrid} id="reports-grid">
           {(featured ? REPORTS.slice(0, 4) : REPORTS).map((report, i) => (
             <motion.div
               key={report.id}
-              className={`${styles.reportCard} ${hovered === report.id ? styles.cardHovered : ''} ${report.popular ? styles.cardPopular : ''} ${report.coverImage ? styles.cardArt : ''}`}
+              className={`${styles.reportCard} ${hovered === report.id ? styles.cardHovered : ''} ${report.popular ? styles.cardPopular : ''} ${report.coverImage ? styles.cardArt : ''} ${LIGHT_CARD[report.title] ? `${styles.lightArt} ${LIGHT_CARD[report.title]}` : ''}`}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}

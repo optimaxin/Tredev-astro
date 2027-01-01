@@ -100,6 +100,10 @@ export interface DailyShlok {
 const BUNDLED_COVERS: { match: (r: AstrologyReport) => boolean; src: string }[] = [
   { match: r => r.category.trim().toLowerCase() === 'career' || /^career intelligence/i.test(r.title.trim()), src: '/images/career-report-cover.png' },
   { match: r => r.category.trim().toLowerCase() === 'love' || /^love\s*(&|and)\s*relationships/i.test(r.title.trim()), src: '/images/love-report-cover.png' },
+  { match: r => r.category.trim().toLowerCase() === 'finance' || /^fortune\s*(&|and)\s*wealth/i.test(r.title.trim()), src: '/images/fortune-report-cover.png' },
+  { match: r => r.category.trim().toLowerCase() === 'spirituality' || /^soul\s*purpose/i.test(r.title.trim()), src: '/images/soul-purpose-report-cover.png' },
+  // Title only: Year Ahead shares the "General" category with Premium Kundli.
+  { match: r => /^year\s*ahead/i.test(r.title.trim()), src: '/images/year-ahead-report-cover.png' },
 ];
 
 const withCoverUrl = (r: AstrologyReport): AstrologyReport => {

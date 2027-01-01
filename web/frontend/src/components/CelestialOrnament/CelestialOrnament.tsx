@@ -10,7 +10,11 @@ export type OrnamentType =
   | 'mandala'
   | 'yantra'
   | 'orbit'
-  | 'surya_chandra';
+  | 'surya_chandra'
+  | 'rashi_wheel';
+
+// The twelve rashis, clockwise, starting just left of the top of the wheel.
+const RASHI_NAMES = ['मेष', 'वृषभ', 'मिथुन', 'कर्क', 'सिंह', 'कन्या', 'तुला', 'वृश्चिक', 'धनु', 'मकर', 'कुंभ', 'मीन'];
 
 interface CelestialOrnamentProps {
   type: OrnamentType;
@@ -359,6 +363,64 @@ export default function CelestialOrnament({
 
           <circle cx="100" cy="100" r="50" />
           <circle cx="90" cy="95" r="3" fill="currentColor" />
+        </svg>
+      );
+
+    case 'rashi_wheel':
+      return (
+        // Only the ring group turns, so the svg itself takes no animation class.
+        <svg
+          className={`${styles.ornament} ${className}`}
+          style={style}
+          viewBox="0 0 200 200"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.45"
+        >
+          {/* The sun face at the centre stays upright */}
+          <image href="/images/ornaments/rashi-sun.png?v=2" x="51" y="51" width="98" height="98" />
+
+          <g className={`${animationClass} ${styles.wheelRing}`}>
+          <circle cx="100" cy="100" r="95" />
+          <circle cx="100" cy="100" r="82.5" />
+          <circle cx="100" cy="100" r="52" />
+
+          {RASHI_NAMES.map((name, i) => {
+            const spoke = i * 30;                 // spokes: every 30°, one straight up
+            const angle = -105 + i * 30;          // names sit midway between two spokes
+            const rad = (angle * Math.PI) / 180;
+            const x = 100 + Math.cos(rad) * 67.5;
+            const y = 100 + Math.sin(rad) * 67.5;
+            // Each name follows the ring, turned so that none of them reads upside down.
+            const turn = Math.sin(rad) < 0 ? angle + 90 : angle - 90;
+            return (
+              <g key={name}>
+                <line x1="100" y1="48" x2="100" y2="17.5" transform={`rotate(${spoke} 100 100)`} />
+                <text
+                  x={x}
+                  y={y}
+                  transform={`rotate(${turn} ${x} ${y})`}
+                  textAnchor="middle"
+                  dominantBaseline="central"
+                  fill="currentColor"
+                  stroke="none"
+                  fontFamily="Hind, sans-serif"
+                  fontSize="8"
+                  fontWeight="600"
+                >
+                  {name}
+                </text>
+                {/* A small star in the outer band */}
+                <path
+                  d="M100 8.6 100.7 10.5 102.6 11.2 100.7 11.9 100 13.8 99.3 11.9 97.4 11.2 99.3 10.5Z"
+                  fill="currentColor"
+                  stroke="none"
+                  transform={`rotate(${spoke + 15} 100 100)`}
+                />
+              </g>
+            );
+          })}
+          </g>
         </svg>
       );
 

@@ -18,8 +18,29 @@ const GENERIC = ['Your birth chart', 'Key planetary placements', 'Dasha periods'
 const PAGE_IMAGES: Record<string, { src: string; alt: string }[]> = {
   'Premium Kundli': [
     { src: '/images/kundli-report-pages/1-cosmic-blueprint.png', alt: 'Sample page: Your Cosmic Blueprint' },
+    { src: '/images/kundli-report-pages/universe.png', alt: 'A spiral galaxy surrounded by planets and stars' },
     { src: '/images/kundli-report-pages/2-disclaimer.png', alt: 'Sample page: Disclaimer' },
     { src: '/images/kundli-report-pages/3-astrologer-message.png', alt: 'Sample page: A message from the astrologer' },
+  ],
+  'Year Ahead': [
+    { src: '/images/year-ahead-report-pages/1-love-relationships.png', alt: 'Sample page: Love and relationships' },
+    { src: '/images/year-ahead-report-pages/2-health-wellbeing.png', alt: 'Sample page: Health and well-being' },
+    { src: '/images/year-ahead-report-pages/3-education-opportunities.png', alt: 'Sample page: Education and opportunities' },
+  ],
+  Career: [
+    { src: '/images/career-report-pages/1-note-about-report.png', alt: 'Sample page: A note about this report' },
+    { src: '/images/career-report-pages/2-ascent.png', alt: 'A figure climbing stairs into a beam of light' },
+    { src: '/images/career-report-pages/3-career-at-a-glance.png', alt: 'Sample page: Your career at a glance' },
+  ],
+  Finance: [
+    { src: '/images/fortune-report-pages/1-map-to-prosperity.png', alt: 'Sample page: A map to prosperity' },
+    { src: '/images/fortune-report-pages/2-peacock.png', alt: 'A peacock on a lotus before a sacred mandala' },
+    { src: '/images/fortune-report-pages/3-wealth-combinations.png', alt: 'Sample page: Wealth combinations' },
+  ],
+  Spirituality: [
+    { src: '/images/soul-purpose-report-pages/1-note-for-you.png', alt: 'Sample page: A note for you' },
+    { src: '/images/soul-purpose-report-pages/2-soul-essence.png', alt: 'Sample page: Your soul essence' },
+    { src: '/images/soul-purpose-report-pages/3-life-phases.png', alt: 'Sample page: Life phases and personal evolution' },
   ],
   Love: [
     { src: '/images/love-report-pages/2-love-blueprint.png', alt: 'Sample page: Your Love Blueprint' },

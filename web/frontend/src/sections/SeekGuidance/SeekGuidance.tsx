@@ -55,12 +55,11 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Marriage',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="1" strokeDasharray="3 3" />
-          <ellipse className={styles.spinCw} cx="42" cy="50" rx="20" ry="10" stroke="var(--gold-primary)" strokeWidth="1.5" />
-          <ellipse className={styles.spinCcw} cx="58" cy="50" rx="20" ry="10" stroke="var(--gold-primary)" strokeWidth="1.5" />
-          <circle cx="42" cy="50" r="3" fill="var(--gold-primary)" />
-          <circle cx="58" cy="50" r="3" fill="var(--gold-primary)" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <g fill="none" stroke="currentColor" strokeWidth="2.200">
+            <circle cx="8.500" cy="12" r="6" />
+            <circle cx="15.500" cy="12" r="6" />
+          </g>
         </svg>
       )
     },
@@ -73,17 +72,9 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Career & Business',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="34" stroke="currentColor" strokeWidth="0.75" />
-          <circle className={styles.breathe} cx="50" cy="50" r="16" stroke="var(--gold-primary)" strokeWidth="2" />
-          {Array.from({ length: 12 }, (_, i) => {
-            const angle = (i / 12) * Math.PI * 2;
-            const x1 = 50 + Math.cos(angle) * 19;
-            const y1 = 50 + Math.sin(angle) * 19;
-            const x2 = 50 + Math.cos(angle) * 27;
-            const y2 = 50 + Math.sin(angle) * 27;
-            return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--gold-primary)" strokeWidth="1.25" />;
-          })}
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v3.500H2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 2v2h6V5z" />
+          <path d="M2 14h8v2h4v-2h8v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" />
         </svg>
       )
     },
@@ -96,21 +87,10 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Money & Finance',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="30" stroke="currentColor" strokeWidth="0.75" strokeDasharray="2 2" />
-          <g stroke="var(--gold-primary)" strokeWidth="1.25">
-            {Array.from({ length: 8 }, (_, i) => {
-              const rotate = i * 45;
-              return (
-                <path 
-                  key={i}
-                  d="M 50,22 C 45,36 45,44 50,50 C 55,44 55,36 50,22 Z"
-                  transform={`rotate(${rotate} 50 50)`}
-                />
-              );
-            })}
-          </g>
-          <circle cx="50" cy="50" r="6" fill="var(--gold-primary)" opacity="0.3" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3 15h4v6H3zM10 12h4v9h-4zM17 9h4v12h-4z" />
+          <path d="M3 12 10 6l3 2.500 5-4.500" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M15.500 2.500H21V8z" />
         </svg>
       )
     },
@@ -123,14 +103,12 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Family',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="0.75" />
-          <circle cx="50" cy="50" r="18" stroke="currentColor" strokeWidth="0.75" strokeDasharray="3 3" />
-          <circle cx="50" cy="50" r="5" fill="var(--gold-primary)" />
-          <circle cx="50" cy="22" r="3.5" fill="var(--gold-primary)" />
-          <circle cx="50" cy="78" r="3.5" fill="var(--gold-primary)" />
-          <circle cx="22" cy="50" r="3.5" fill="var(--gold-primary)" />
-          <circle cx="78" cy="50" r="3.5" fill="var(--gold-primary)" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <circle cx="12" cy="7" r="3.200" />
+          <circle cx="4.800" cy="9" r="2.400" />
+          <circle cx="19.200" cy="9" r="2.400" />
+          <path d="M7 20v-4a5 5 0 0 1 10 0v4z" />
+          <path d="M1 19v-3a4 4 0 0 1 5.500-3.700A7 7 0 0 0 5.500 16v3zM23 19v-3a4 4 0 0 0-5.500-3.700 7 7 0 0 1 1 3.700v3z" />
         </svg>
       )
     },
@@ -143,10 +121,10 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Personal Growth',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <circle cx="50" cy="50" r="28" stroke="currentColor" strokeWidth="0.75" strokeDasharray="4 2" />
-          <path className={styles.glowPulse} d="M50 25 A 25 25 0 0 1 50 75 A 15 25 0 0 1 50 25 Z" fill="var(--gold-primary)" />
-          <circle cx="50" cy="50" r="25" stroke="var(--gold-primary)" strokeWidth="1" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M3 15h4v6H3zM10 12h4v9h-4zM17 9h4v12h-4z" />
+          <path d="M3 12 10 6l3 2.500 5-4.500" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path d="M15.500 2.500H21V8z" />
         </svg>
       )
     },
@@ -159,11 +137,10 @@ export default function SeekGuidance() {
       size: 'small',
       concern: 'Spirituality',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <polygon points="50,24 68,60 32,60" stroke="var(--gold-primary)" strokeWidth="1.25" />
-          <polygon points="50,76 32,40 68,40" stroke="var(--gold-primary)" strokeWidth="1.25" />
-          <circle cx="50" cy="50" r="32" stroke="currentColor" strokeWidth="0.75" />
-          <circle cx="50" cy="50" r="10" stroke="var(--gold-primary)" strokeWidth="0.75" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 3c2.500 2.500 3.700 5.200 3.700 8S14.500 16 12 18c-2.500-2-3.700-4.200-3.700-7S9.500 5.500 12 3z" />
+          <path d="M3.500 7c3 .500 5.200 2 6.300 4.500.8 2 .9 4.300.2 6.500-3-.400-5-1.800-6-4-.9-2-1.100-4.500-.5-7zM20.500 7c-3 .500-5.200 2-6.300 4.500-.8 2-.9 4.300-.2 6.500 3-.400 5-1.800 6-4 .9-2 1.100-4.500.5-7z" />
+          <path d="M1 14.500c2.200-.300 4 .3 5.300 1.700 1 1 2 1.800 3.700 2.300-2 1.500-4.200 1.800-6 .9S1.300 16.800 1 14.500zM23 14.500c-2.200-.300-4 .3-5.300 1.700-1 1-2 1.800-3.7 2.300 2 1.500 4.200 1.800 6 .9s2.700-2.600 3-4.900z" />
         </svg>
       )
     },
@@ -176,14 +153,13 @@ export default function SeekGuidance() {
       size: 'large',
       concern: 'Vastu',
       iconSvg: (
-        <svg className={styles.icon} viewBox="0 0 100 100" fill="none">
-          <rect x="20" y="20" width="60" height="60" stroke="var(--gold-primary)" strokeWidth="1.5" />
-          <line x1="20" y1="20" x2="80" y2="80" stroke="currentColor" strokeWidth="0.75" />
-          <line x1="80" y1="20" x2="20" y2="80" stroke="currentColor" strokeWidth="0.75" />
-          <line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" strokeWidth="0.5" strokeDasharray="3 3" />
-          <line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" strokeWidth="0.5" strokeDasharray="3 3" />
-          <circle cx="50" cy="50" r="18" stroke="var(--gold-primary)" strokeWidth="1" />
-          <circle cx="50" cy="50" r="4" fill="var(--gold-primary)" />
+        <svg className={styles.icon} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <g fill="none" stroke="currentColor" strokeWidth="1">
+            <rect x="3" y="3" width="18" height="18" />
+            <path d="M12 1 23 12 12 23 1 12zM3 3l18 18M21 3 3 21M12 3v18M3 12h18" />
+            <circle cx="12" cy="12" r="5" />
+          </g>
+          <circle cx="12" cy="12" r="1.800" />
         </svg>
       )
     }
@@ -215,6 +191,10 @@ export default function SeekGuidance() {
             <motion.div
               key={card.id}
               className={`${styles.card} ${styles[card.size]}`}
+              style={{
+                '--art': `url('/images/seek-cards/${card.id}.png')`,
+                '--art-dark': `url('/images/seek-cards/${card.id}-dark.png')`,
+              } as React.CSSProperties}
               onClick={() => handleCardClick(card.concern)}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -232,9 +212,10 @@ export default function SeekGuidance() {
               </div>
 
               <div className={styles.cardHeader}>
-                {card.iconSvg}
+                <span className={styles.iconRing}>{card.iconSvg}</span>
                 <div>
                   <h3 className={styles.cardTitle}>{t(card.titleKey)}</h3>
+                  <span className={styles.divider} aria-hidden="true" />
                 </div>
               </div>
               <p className={styles.cardDesc}>{t(card.descKey)}</p>

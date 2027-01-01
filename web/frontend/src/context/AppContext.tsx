@@ -466,10 +466,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     // Core headings
     section_reports_title: 'Go Deeper with Jyotish',
     section_reports_desc: 'Detailed, manuscript-grade Kundli readings translating cosmic alignment into direct life direction.',
-    premium_banner_eyebrow: 'New · Premium',
-    premium_banner_title: 'Your full birth-chart reading',
-    premium_banner_text: 'A complete, personalised report — your Lagna, Moon, every planet, your Dashas and the life areas they shape — written section by section from classical sources.',
-    premium_banner_cta: 'Create My Report',
     section_tools_title: 'Free Astrology Tools',
     section_tools_desc: 'Trusted Vedic astrology tools — free, accurate, and always available.',
     section_panchang_title: "Today's Panchang",
@@ -663,7 +659,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'Nakshatra Finder',
     tools_nakshatra_desc: 'Discover your birth star and its ruling planet.',
     tools_sade_sati_title: 'Sade Sati',
+    tools_sade_sati_cta: 'Explore Sade Sati →',
     tools_numerology_title: 'Numerology',
+    tools_numerology_cta: 'Explore Numerology →',
     tools_numerology_desc: 'Life path number forecast.',
 
     // Card details & buttons translations
@@ -1301,10 +1299,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
 
     section_reports_title: 'ज्योतिष के साथ गहराई में जाएं',
     section_reports_desc: 'विस्तृत, हस्तलिखित स्तर की कुंडली पठन जो ब्रह्मांडीय संरेखण को जीवन की दिशा में बदलता है।',
-    premium_banner_eyebrow: 'नया · प्रीमियम',
-    premium_banner_title: 'आपकी पूर्ण जन्म-कुंडली पठन',
-    premium_banner_text: 'एक संपूर्ण, व्यक्तिगत रिपोर्ट — आपकी लग्न, चंद्र, हर ग्रह, आपकी दशाएं और वे जीवन क्षेत्र जिन्हें वे प्रभावित करती हैं — शास्त्रीय स्रोतों से खंड दर खंड लिखी गई।',
-    premium_banner_cta: 'मेरी रिपोर्ट बनाएं',
     section_tools_title: 'मुफ़्त ज्योतिष उपकरण',
     section_tools_desc: 'विश्वसनीय वैदिक ज्योतिष उपकरण — मुफ़्त, सटीक और हमेशा उपलब्ध।',
     section_panchang_title: 'आज का पंचांग',
@@ -1494,7 +1488,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'नक्षत्र खोजक',
     tools_nakshatra_desc: 'अपना जन्म नक्षत्र और उसका स्वामी ग्रह जानें।',
     tools_sade_sati_title: 'साढ़े साती',
+    tools_sade_sati_cta: 'साढ़े साती जानें →',
     tools_numerology_title: 'अंक ज्योतिष',
+    tools_numerology_cta: 'अंक ज्योतिष जानें →',
     tools_numerology_desc: 'जीवन पथ अंक पूर्वानुमान।',
 
     btn_add_to_cart: 'अभी खरीदें',
@@ -2005,10 +2001,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
 
     section_reports_title: 'ज्योतिषशास्त्रासह सखोल जा',
     section_reports_desc: 'अचूक आणि सखोल कुंडली वाचन जे ग्रहस्थितीला योग्य दिशा दाखवते.',
-    premium_banner_eyebrow: 'नवीन · प्रीमियम',
-    premium_banner_title: 'तुमचे संपूर्ण जन्म-कुंडली वाचन',
-    premium_banner_text: 'एक संपूर्ण, वैयक्तिक अहवाल — तुमची लग्न, चंद्र, प्रत्येक ग्रह, तुमच्या दशा आणि त्या प्रभावित करणारे जीवन क्षेत्र — शास्त्रीय स्त्रोतांमधून विभागवार लिहिलेला.',
-    premium_banner_cta: 'माझा अहवाल तयार करा',
     section_tools_title: 'मोफत ज्योतिष साधने',
     section_tools_desc: 'विश्वासार्ह वैदिक ज्योतिष साधने — मोफत, अचूक आणि नेहमी उपलब्ध.',
     section_panchang_title: 'आजचे पंचांग',
@@ -2199,7 +2191,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'नक्षत्र शोधक',
     tools_nakshatra_desc: 'तुमचे जन्म नक्षत्र आणि त्याचा स्वामी ग्रह जाणून घ्या.',
     tools_sade_sati_title: 'साडेसाती',
+    tools_sade_sati_cta: 'साडेसाती जाणून घ्या →',
     tools_numerology_title: 'अंकशास्त्र',
+    tools_numerology_cta: 'अंकशास्त्र जाणून घ्या →',
     tools_numerology_desc: 'जीवन मार्ग क्रमांक अंदाज.',
 
     btn_add_to_cart: 'आता खरेदी करा',
@@ -2690,10 +2684,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
 
     section_reports_title: 'জ্যোতিষের সাথে গভীরে যান',
     section_reports_desc: 'বিস্তারিত কোষ্ঠী বিচার যা আপনার গ্রহের অবস্থানকে জীবনের সঠিক দিশায় রূপান্তর করে।',
-    premium_banner_eyebrow: 'নতুন · প্রিমিয়াম',
-    premium_banner_title: 'আপনার সম্পূর্ণ জন্ম-কোষ্ঠী বিচার',
-    premium_banner_text: 'একটি সম্পূর্ণ, ব্যক্তিগতকৃত রিপোর্ট — আপনার লগ্ন, চন্দ্র, প্রতিটি গ্রহ, আপনার দশা এবং যে জীবন ক্ষেত্রগুলি তারা প্রভাবিত করে — ধ্রুপদী উৎস থেকে অংশ অনুযায়ী লেখা।',
-    premium_banner_cta: 'আমার রিপোর্ট তৈরি করুন',
     section_tools_title: 'ফ্রি জ্যোতিষ সরঞ্জাম',
     section_tools_desc: 'নির্ভরযোগ্য বৈদিক জ্যোতিষ সরঞ্জাম — সম্পূর্ণ ফ্রি ও নির্ভুল।',
     section_panchang_title: 'আজকের পঞ্জিকা',
@@ -2874,7 +2864,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'নক্ষত্র সন্ধানকারী',
     tools_nakshatra_desc: 'আপনার জন্ম নক্ষত্র এবং এর অধিপতি গ্রহ আবিষ্কার করুন।',
     tools_sade_sati_title: 'সাড়ে সাতী',
+    tools_sade_sati_cta: 'সাড়ে সাতী অন্বেষণ করুন →',
     tools_numerology_title: 'সংখ্যাতত্ত্ব',
+    tools_numerology_cta: 'সংখ্যাতত্ত্ব অন্বেষণ করুন →',
     tools_numerology_desc: 'জীবন পথ সংখ্যা পূর্বাভাস।',
 
     btn_add_to_cart: 'এখনই কিনুন',
@@ -2965,10 +2957,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
 
     section_reports_title: 'ஜோதிடத்தின் ஆழம் அறியுங்கள்',
     section_reports_desc: 'உங்கள் கிரக அமைப்புகளை வாழ்வின் நேரடி வழிகாட்டியாக மாற்றும் விரிவான ஜாதக வாசிப்பு.',
-    premium_banner_eyebrow: 'புதியது · பிரீமியம்',
-    premium_banner_title: 'உங்கள் முழுமையான ஜாதக வாசிப்பு',
-    premium_banner_text: 'ஒரு முழுமையான, தனிப்பயன் அறிக்கை — உங்கள் லக்னம், சந்திரன், ஒவ்வொரு கிரகமும், உங்கள் தசைகள் மற்றும் அவை பாதிக்கும் வாழ்க்கைத் துறைகள் — பாரம்பரிய ஆதாரங்களிலிருந்து பிரிவு வாரியாக எழுதப்பட்டது.',
-    premium_banner_cta: 'எனது அறிக்கையை உருவாக்கு',
     section_tools_title: 'இலவச ஜோதிட கருவிகள்',
     section_tools_desc: 'நம்பகமான வேத ஜோதிட கருவிகள் — இலவசம், துல்லியமானது, எப்போதும் கிடைக்கும்.',
     section_panchang_title: 'இன்றைய பஞ்சாங்கம்',
@@ -3149,7 +3137,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'நட்சத்திரம் கண்டறிதல்',
     tools_nakshatra_desc: 'உங்கள் பிறப்பு நட்சத்திரத்தையும் அதன் ஆளும் கிரகத்தையும் கண்டறியவும்.',
     tools_sade_sati_title: 'சாடே சாதி',
+    tools_sade_sati_cta: 'சாடே சாதியை ஆராயுங்கள் →',
     tools_numerology_title: 'எண் ஜோதிடம்',
+    tools_numerology_cta: 'எண் ஜோதிடத்தை ஆராயுங்கள் →',
     tools_numerology_desc: 'வாழ்க்கைப் பாதை எண் முன்னறிவிப்பு.',
 
     btn_add_to_cart: 'இப்போது வாங்குங்கள்',
@@ -3240,10 +3230,6 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
 
     section_reports_title: 'జ్యోతిష్యం తో లోతుగా తెలుసుకోండి',
     section_reports_desc: 'గ్రహాల గమనాన్ని జీవిత మార్గదర్శకంగా మార్చే వివరణాత్మక జాతక నివేదిక.',
-    premium_banner_eyebrow: 'కొత్తది · ప్రీమియం',
-    premium_banner_title: 'మీ పూర్తి జన్మ-కుండలి పఠనం',
-    premium_banner_text: 'ఒక సంపూర్ణ, వ్యక్తిగతీకరించిన నివేదిక — మీ లగ్నం, చంద్రుడు, ప్రతి గ్రహం, మీ దశలు మరియు అవి ప్రభావితం చేసే జీవిత రంగాలు — సాంప్రదాయ మూలాల నుండి విభాగాల వారీగా రాయబడింది.',
-    premium_banner_cta: 'నా నివేదికను సృష్టించండి',
     section_tools_title: 'ఉచిత జ్యోతిష్య సాధనాలు',
     section_tools_desc: 'ఖచ్చితమైన మరియు విశ్వసనీయమైన ఉచిత వైదిక జ్యోతిష్య సాధనాలు.',
     section_panchang_title: 'నేటి పంచాంగం',
@@ -3424,7 +3410,9 @@ export const TRANSLATIONS: Record<string, Record<string, string>> = {
     tools_nakshatra_title: 'నక్షత్ర శోధకం',
     tools_nakshatra_desc: 'మీ జన్మ నక్షత్రాన్ని మరియు దాని అధిపతి గ్రహాన్ని కనుగొనండి.',
     tools_sade_sati_title: 'సాడే సాతీ',
+    tools_sade_sati_cta: 'సాడే సాతీని అన్వేషించండి →',
     tools_numerology_title: 'అంకెల జ్యోతిష్యం',
+    tools_numerology_cta: 'అంకెల జ్యోతిష్యాన్ని అన్వేషించండి →',
     tools_numerology_desc: 'జీవిత మార్గం సంఖ్య అంచనా.',
 
     btn_add_to_cart: 'ఇప్పుడే కొనండి',

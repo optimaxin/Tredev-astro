@@ -12,7 +12,8 @@
 }
 
 .card {
-  background: var(--surface);
+  /* --art-dark and --art are each card's picture, set in SeekGuidance.tsx. */
+  background: var(--art-dark) right bottom / 58% auto no-repeat, var(--surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-xl);
   padding: var(--space-6);
@@ -56,12 +57,23 @@
 }
 
 .icon {
-  width: 56px;
-  height: 56px;
-  color: var(--gold-primary);
-  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
   transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
+
+.iconRing {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  flex-shrink: 0;
+  border: 1px solid rgba(232, 162, 60, 0.6);
+  border-radius: 50%;
+  color: #e8a23c;
+}
+
+.divider { display: none; }
 
 .card:hover .icon {
   transform: scale(1.12);
@@ -92,6 +104,8 @@
   color: var(--text-secondary);
   line-height: 1.5;
   margin: var(--space-4) 0;
+  max-width: 60%;
+  position: relative;
   z-index: 10;
 }
 
@@ -121,46 +135,30 @@
 
 .large {
   grid-column: span 6;
-  min-height: 180px;
-  flex-direction: row;
-  align-items: center;
-  gap: var(--space-8);
+  min-height: 190px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: 'icon title' 'icon desc' 'cta cta';
+  align-content: center;
+  column-gap: var(--space-5);
+  background: var(--art-dark) right center / auto 100% no-repeat, var(--surface);
 }
 
-.large .cardHeader {
-  /* Was flex: 1 — grew this box (icon + short title) wider than its content
-     needed, leaving a dead gap before the description started. The
-     description is the only part with genuinely variable length, so it
-     should be the one absorbing the row's extra width, not this one. */
-  flex: 0 0 auto;
-}
-
-.large .cardDesc {
-  flex: 1;
-  margin: 0;
-}
-
-.large .cardCta {
-  flex: 0 0 auto;
-  text-align: right;
-  align-self: center;
-}
+.large .cardHeader { display: contents; }
+.large .cardHeader > div { grid-area: title; align-self: end; }
+.large .iconRing { grid-area: icon; align-self: center; width: 76px; height: 76px; }
+.large .icon { width: 44px; height: 44px; }
+.large .cardDesc { grid-area: desc; max-width: 290px; margin: var(--space-2) 0 0; }
+.large .cardCta { grid-area: cta; justify-self: start; margin-top: var(--space-4); }
 
 @media (max-width: 1024px) {
   .medium, .small {
     grid-column: span 3;
   }
+  /* The picture moves to a strip along the foot so it never sits behind the text. */
   .large {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-  }
-  .large .cardDesc {
-    margin: var(--space-4) 0;
-  }
-  .large .cardCta {
-    align-self: flex-start;
-    text-align: left;
+    background: var(--art-dark) center bottom / 100% auto no-repeat, var(--surface);
+    padding-bottom: calc(var(--space-6) + 19%);
   }
 }
 
@@ -186,10 +184,6 @@
   .large {
     min-height: 0;
   }
-  .icon {
-    width: 44px;
-    height: 44px;
-  }
   .cardDesc {
     margin: 0;
   }
@@ -199,17 +193,53 @@
 html[lang='hi'] .sanskritLabel, html[lang='mr'] .sanskritLabel { font-size: var(--text-xs); }
 html[lang='hi'] .cardCta, html[lang='mr'] .cardCta { font-size: var(--text-sm); }
 
-/* Card icon motion — plain CSS (was framer-motion infinite loops, which
-   rewrote inline SVG styles from JS every frame and forced a page layout
-   60 times a second, even while the section sat off-screen). */
-.spinCw, .spinCcw, .breathe { transform-box: fill-box; transform-origin: center; }
-.spinCw { animation: seekSpin 15s linear infinite; }
-.spinCcw { animation: seekSpin 15s linear infinite reverse; }
-.breathe { animation: seekBreathe 4s ease-in-out infinite; }
-.glowPulse { animation: seekGlow 5s ease-in-out infinite; }
-@keyframes seekSpin { to { transform: rotate(360deg); } }
-@keyframes seekBreathe { 50% { transform: scale(1.08); } }
-@keyframes seekGlow { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) {
-  .spinCw, .spinCcw, .breathe, .glowPulse { animation: none; }
+/* Light theme: the illustrated design. */
+:global([data-theme='light']) .card {
+  background: var(--art) right bottom / 58% auto no-repeat, #fdf3e6;
+  border-color: #dcb86a;
+}
+:global([data-theme='light']) .cardBgPattern { display: none; }
+:global([data-theme='light']) .cardTitle { color: #0e1130; font-weight: 700; }
+:global([data-theme='light']) .cardDesc { color: #1d2038; font-weight: 400; margin-top: var(--space-2); }
+:global([data-theme='light']) .iconRing {
+  background: #fdeecd;
+  border-color: #e6b866;
+  color: #7a3f0a;
+}
+:global([data-theme='light']) .divider {
+  display: block;
+  position: relative;
+  width: 104px;
+  height: 9px;
+  margin-top: 4px;
+}
+:global([data-theme='light']) .divider::before {
+  content: '';
+  position: absolute;
+  inset: 4px 0 auto;
+  height: 1px;
+  background: #d6a44c;
+}
+:global([data-theme='light']) .divider::after {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  background: #c28a2c;
+  transform: rotate(45deg);
+}
+:global([data-theme='light']) .cardCta {
+  position: relative;
+  padding: 6px 14px;
+  background: #fcecca;
+  border: 1px solid #c8913a;
+  border-radius: 999px;
+  color: #8a4b0b;
+}
+:global([data-theme='light']) .large { background: var(--art) right center / auto 100% no-repeat, #fdf3e6; }
+
+@media (max-width: 1024px) {
+  :global([data-theme='light']) .large { background: var(--art) center bottom / 100% auto no-repeat, #fdf3e6; }
 }

@@ -36,6 +36,12 @@
   box-shadow: 0 14px 42px rgba(24, 16, 12, 0.18);
 }
 
+/* A page with a dark picture banner under the menu bar (Reports): the see-through
+   light bar turns grey over it, so make it solid there. */
+:global([data-theme='light']:has([data-dark-banner])) .nav {
+  background: rgba(245, 240, 232, 0.94);
+}
+
 :global([data-theme='dark']) .nav {
   /* Higher alpha than the light theme's pill — dark theme's bright cream
      section titles stayed legible (ghosting through) at the old 0.4 alpha

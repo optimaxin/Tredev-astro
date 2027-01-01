@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { FREE_TOOLS_CATEGORIES } from '../../data/mockData';
 import { useAppContext } from '../../context/AppContext';
-import { RashiChakraIcon, MarriageIcon, HeartIcon, ConstellationIcon, AcharyaIcon, CareerIcon, SunIcon, MoonIcon, DoshaShieldIcon, NumerologyGridIcon, VastuIcon } from '../../components/Icons/Icons';
+import { RashiChakraIcon, MarriageIcon, HeartIcon, ConstellationIcon, SunIcon, MoonIcon, DoshaShieldIcon, NumerologyGridIcon, VastuIcon } from '../../components/Icons/Icons';
 import type { IconProps } from '../../components/Icons/Icons';
 import CelestialOrnament from '../../components/CelestialOrnament/CelestialOrnament';
 import CelestialBackdrop from '../../components/CelestialBackdrop/CelestialBackdrop';
@@ -151,7 +151,7 @@ export default function FreeTools({ featured = false }: FreeToolsProps) {
 
             {/* MEDIUM: Nakshatra Finder */}
             <motion.div
-              className={`${styles.featuredCard} ${styles.cardMedium}`}
+              className={`${styles.featuredCard} ${styles.cardMedium} ${styles.nakshatraCard}`}
               onClick={() => handleToolClick('Nakshatra')}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -171,7 +171,7 @@ export default function FreeTools({ featured = false }: FreeToolsProps) {
 
             {/* SMALL: Sade Sati */}
             <motion.div
-              className={`${styles.featuredCard} ${styles.cardSmall}`}
+              className={`${styles.featuredCard} ${styles.cardSmall} ${styles.artSmall} ${styles.sadeSatiCard}`}
               onClick={() => handleToolClick('Sade Sati')}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -179,14 +179,17 @@ export default function FreeTools({ featured = false }: FreeToolsProps) {
               transition={{ delay: 0.32, duration: 0.55 }}
             >
               <CelestialOrnament type="chandra" className={styles.cardOrnamentSmall} />
-              <AcharyaIcon size={38} className={styles.cardIconSmall} />
+              {/* Saturn, the planet behind Sade Sati. The dark theme uses a cut-out copy. */}
+              <img src="/images/tool-cards/sade-sati-saturn-dark.png" alt="" width={72} height={72} className={styles.darkOnly} />
+              <img src="/images/tool-cards/sade-sati-saturn.png" alt="" width={72} height={72} className={styles.lightOnly} />
               <h3 className={styles.cardTitleSmall}>{t('tools_sade_sati_title')}</h3>
               <p className={styles.cardDescSmall}>{t('seek_card_spirituality_desc')}</p>
+              <span className={`${styles.arrowLink} ${styles.lightOnly}`}>{t('tools_sade_sati_cta')}</span>
             </motion.div>
 
             {/* SMALL: Numerology */}
             <motion.div
-              className={`${styles.featuredCard} ${styles.cardSmall}`}
+              className={`${styles.featuredCard} ${styles.cardSmall} ${styles.artSmall} ${styles.numerologyCard}`}
               onClick={() => handleToolClick('Numerology')}
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -194,9 +197,11 @@ export default function FreeTools({ featured = false }: FreeToolsProps) {
               transition={{ delay: 0.4, duration: 0.55 }}
             >
               <CelestialOrnament type="mandala" className={styles.cardOrnamentSmall} />
-              <CareerIcon size={38} className={styles.cardIconSmall} />
+              <img src="/images/tool-cards/numerology-emblem-dark.png" alt="" width={72} height={72} className={styles.darkOnly} />
+              <img src="/images/tool-cards/numerology-emblem.png" alt="" width={72} height={72} className={styles.lightOnly} />
               <h3 className={styles.cardTitleSmall}>{t('tools_numerology_title')}</h3>
               <p className={styles.cardDescSmall}>{t('tools_numerology_desc')}</p>
+              <span className={`${styles.arrowLink} ${styles.lightOnly}`}>{t('tools_numerology_cta')}</span>
             </motion.div>
           </div>
         </div>
