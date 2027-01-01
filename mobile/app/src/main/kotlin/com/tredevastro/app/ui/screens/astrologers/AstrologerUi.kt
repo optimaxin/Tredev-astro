@@ -57,7 +57,7 @@ internal val Playfair = FontFamily(playfair(FontWeight.SemiBold), playfair(FontW
 
 internal const val SITE = "https://tredevaastro.com"
 
-/** Chat, call, payment and reminders run on the website; the app has no live consultation yet. */
+/** Scheduled bookings and reminders run on the website. */
 internal fun openSite(context: Context, path: String) {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("$SITE/$path")))
 }

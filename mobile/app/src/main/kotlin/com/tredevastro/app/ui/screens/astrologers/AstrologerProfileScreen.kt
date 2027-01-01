@@ -92,7 +92,7 @@ internal fun WithAstrologer(id: Int, content: @Composable (Astrologer) -> Unit) 
 }
 
 @Composable
-fun AstrologerProfileScreen(id: Int, onBack: () -> Unit) {
+fun AstrologerProfileScreen(id: Int, onBack: () -> Unit, onChat: (Int) -> Unit, onCall: (Int) -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().background(Color(0xFFFCF1DF)).verticalScroll(rememberScrollState()).padding(horizontal = 13.dp, vertical = 8.dp)) {
         ScreenHeader(onBack) {
@@ -101,7 +101,7 @@ fun AstrologerProfileScreen(id: Int, onBack: () -> Unit) {
                 context.startActivity(Intent.createChooser(send, null))
             }
         }
-        WithAstrologer(id) { a -> ProfileBody(a) { openSite(context, "astrologers/$id") } }
+        WithAstrologer(id) { a -> ProfileBody(a, onCall = { onCall(id) }, onChat = { onChat(id) }) }
     }
 }
 
@@ -112,7 +112,7 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable BoxScope.(
 }
 
 @Composable
-private fun ProfileBody(a: Astrologer, onConsult: () -> Unit) {
+private fun ProfileBody(a: Astrologer, onCall: () -> Unit, onChat: () -> Unit) {
     // Skip a title such as "Acharya" or "Dr." to reach the name.
     val words = a.name.split(' ').filter { it.isNotBlank() }
     val first = words.firstOrNull { it.trimEnd('.').lowercase() !in setOf("acharya", "dr", "pandit", "pt", "shri", "astro", "guru") } ?: a.name
@@ -140,8 +140,8 @@ private fun ProfileBody(a: Astrologer, onConsult: () -> Unit) {
         }
     }
     Row(Modifier.padding(top = 18.dp, start = 5.dp, end = 3.dp), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        ConsultButton(Icons.Filled.Phone, "Audio Call", a.callPrice, false, Modifier.weight(1f), onConsult)
-        ConsultButton(Icons.AutoMirrored.Filled.Chat, "Chat", a.pricePerMinute, true, Modifier.weight(1f), onConsult)
+        ConsultButton(Icons.Filled.Phone, "Audio Call", a.callPrice, false, Modifier.weight(1f), onCall)
+        ConsultButton(Icons.AutoMirrored.Filled.Chat, "Chat", a.pricePerMinute, true, Modifier.weight(1f), onChat)
     }
     if (a.bio.isNotBlank()) {
         var expanded by remember { mutableStateOf(false) }
@@ -179,7 +179,7 @@ private fun ProfileBody(a: Astrologer, onConsult: () -> Unit) {
                 Text("${a.offerPercent}% OFF", color = Ink, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                 Text(tr("on your consultation"), color = Muted, fontSize = 9.5.sp)
             }
-            PillButton("Claim Offer  →", false, Modifier.width(96.dp), onClick = onConsult)
+            PillButton("Claim Offer  →", false, Modifier.width(96.dp), onClick = onChat)
         }
     }
 }

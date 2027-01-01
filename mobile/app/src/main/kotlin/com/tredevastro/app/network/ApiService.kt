@@ -232,4 +232,26 @@ interface ApiService {
 
     @GET("api/payments/orders/{id}/status")
     suspend fun getPaymentStatus(@Path("id") id: String): ApiEnvelope<PaymentStatusDto>
+
+    @GET("api/turn/credentials")
+    suspend fun getTurnCredentials(): okhttp3.ResponseBody
+
+    // Live chat and calls. The first four answer with bare JSON, not the envelope.
+    @GET("api/users/sync")
+    suspend fun getUserSync(): com.tredevastro.app.network.dto.UserSyncDto
+
+    @POST("api/consultations/request")
+    suspend fun requestConsultation(@Body body: com.tredevastro.app.network.dto.ConsultationRequestBody): com.tredevastro.app.network.dto.ConsultationRequestDto
+
+    @POST("api/consultations/{id}/{action}")
+    suspend fun closeConsultation(@Path("id") id: String, @Path("action") action: String): okhttp3.ResponseBody
+
+    @POST("api/queue/{id}/cancel")
+    suspend fun leaveQueue(@Path("id") id: String): okhttp3.ResponseBody
+
+    @GET("api/consultations/{id}/messages")
+    suspend fun getChatMessages(@Path("id") id: String): ApiEnvelope<List<com.tredevastro.app.network.dto.ChatMessageDto>>
+
+    @POST("api/consultations/{id}/messages")
+    suspend fun sendChatMessage(@Path("id") id: String, @Body body: com.tredevastro.app.network.dto.ChatSendBody): ApiEnvelope<com.tredevastro.app.network.dto.ChatMessageDto>
 }

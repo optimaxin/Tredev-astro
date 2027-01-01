@@ -55,6 +55,8 @@ fun AstrologersScreen(
     onBack: () -> Unit,
     onOpenProfile: (Int) -> Unit,
     onSchedule: (Int) -> Unit,
+    onChat: (Int) -> Unit,
+    onCall: (Int) -> Unit,
     onOpenWallet: () -> Unit,
     isHindi: Boolean,
     onToggleLanguage: (Boolean) -> Unit,
@@ -150,7 +152,7 @@ fun AstrologersScreen(
             if (rest.isNotEmpty()) {
                 item { Text(tr("All astrologers"), color = Night, fontFamily = Playfair, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, modifier = Modifier.padding(top = 8.dp)) }
                 items(rest, key = { it.id }) { a ->
-                    ListCard(a, onProfile = { onOpenProfile(a.id) }, onCall = { profile(a.id) }, onChat = { profile(a.id) }, onNotify = { profile(a.id) })
+                    ListCard(a, onProfile = { onOpenProfile(a.id) }, onCall = { onCall(a.id) }, onChat = { onChat(a.id) }, onNotify = { profile(a.id) })
                 }
             } else if (featured == null && errorMessage == null) {
                 item { Text(tr("No astrologers match this filter right now."), color = Muted, fontSize = 12.sp) }

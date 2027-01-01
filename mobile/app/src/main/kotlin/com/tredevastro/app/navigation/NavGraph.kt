@@ -27,6 +27,7 @@ import com.tredevastro.app.ui.components.BottomNavBar
 import com.tredevastro.app.ui.screens.alltools.AllToolsScreen
 import com.tredevastro.app.ui.screens.astrologers.AstrologerProfileScreen
 import com.tredevastro.app.ui.screens.astrologers.AstrologersScreen
+import com.tredevastro.app.ui.screens.astrologers.ConsultScreen
 import com.tredevastro.app.ui.screens.astrologers.ScheduleScreen
 import com.tredevastro.app.ui.screens.auth.LoginScreen
 import com.tredevastro.app.ui.screens.gemstone.GemstoneScreen
@@ -50,6 +51,8 @@ import com.tredevastro.app.ui.screens.muhurat.AbhijitMuhuratScreen
 import com.tredevastro.app.ui.screens.muhurat.ChoghadiyaScreen
 import com.tredevastro.app.ui.screens.muhurat.MuhuratFinderScreen
 import com.tredevastro.app.i18n.LocalHindi
+import com.tredevastro.app.consult.ConsultationService
+import com.tredevastro.app.consult.LiveSession
 import com.tredevastro.app.network.BirthProfileStore
 import com.tredevastro.app.ui.screens.onboarding.OnboardingScreen
 import com.tredevastro.app.ui.screens.panchang.PanchangScreen
@@ -95,6 +98,26 @@ fun TredevaAstroNavHost(
 
     LaunchedEffect(currentRoute) {
         WalletStore.refresh()
+        LiveSession.clearIfSignedOut()
+    }
+
+    // A session left running (the app was closed) gets its notification back on the next launch.
+    val context = LocalContext.current
+    val pastSplash = currentRoute != null && currentRoute != Routes.SPLASH
+    LaunchedEffect(pastSplash) {
+        if (!pastSplash || LiveSession.serviceRunning || !com.tredevastro.app.network.TokenStore.isSignedIn) return@LaunchedEffect
+        LiveSession.refresh()
+        // Calls are joined from their screen, which can ask for the microphone first.
+        val live = LiveSession.live
+        if (live?.type == "voice") navController.navigate(Routes.call(live.astrologerId))
+        else if (LiveSession.busy) ConsultationService.start(context, voice = LiveSession.sync?.queueEntry?.type == "voice")
+    }
+    val opened = LiveSession.openRequest
+    LaunchedEffect(opened, pastSplash) {
+        if (opened == null || !pastSplash) return@LaunchedEffect
+        LiveSession.openRequest = null
+        val route = if (LiveSession.live?.type == "voice") Routes.call(opened) else Routes.chat(opened)
+        navController.navigate(route) { launchSingleTop = true }
     }
 
     CompositionLocalProvider(LocalHindi provides isHindi) {
@@ -202,6 +225,8 @@ fun TredevaAstroNavHost(
                     onBack = { navController.popBackStack() },
                     onOpenProfile = { navController.navigate(Routes.astrologer(it)) },
                     onSchedule = { navController.navigate(Routes.schedule(it)) },
+                    onChat = { navController.navigate(Routes.chat(it)) },
+                    onCall = { navController.navigate(Routes.call(it)) },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
                     isHindi = isHindi,
                     onToggleLanguage = { isHindi = it },
@@ -212,7 +237,21 @@ fun TredevaAstroNavHost(
                 AstrologerProfileScreen(
                     id = entry.arguments?.getString("id")?.toIntOrNull() ?: -1,
                     onBack = { navController.popBackStack() },
+                    onChat = { navController.navigate(Routes.chat(it)) },
+                    onCall = { navController.navigate(Routes.call(it)) },
                 )
+            }
+
+            listOf(Routes.CHAT to "chat", Routes.CALL to "voice").forEach { (route, type) ->
+                composable(route) { entry ->
+                    ConsultScreen(
+                        id = entry.arguments?.getString("id")?.toIntOrNull() ?: -1,
+                        type = type,
+                        onBack = { navController.popBackStack() },
+                        onRecharge = { navController.navigate(Routes.WALLET) },
+                        onSignIn = { navController.navigate(Routes.LOGIN) { popUpTo(Routes.HOME) { inclusive = true } } },
+                    )
+                }
             }
 
             composable(Routes.SCHEDULE) { entry ->

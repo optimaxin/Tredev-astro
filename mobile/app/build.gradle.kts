@@ -59,6 +59,10 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("androidx.work:work-runtime-ktx:2.10.0")
 
+    // Voice calls with an astrologer: WebRTC, signalled over the backend's Socket.IO.
+    implementation("io.getstream:stream-webrtc-android:1.3.8")
+    implementation("io.socket:socket.io-client:2.1.1") { exclude(group = "org.json", module = "json") }
+
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.android.gms:play-services-auth:21.3.0")

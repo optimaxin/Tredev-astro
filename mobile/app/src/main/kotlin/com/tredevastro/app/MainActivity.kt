@@ -1,6 +1,9 @@
 package com.tredevastro.app
 
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import com.tredevastro.app.consult.EXTRA_OPEN_ASTROLOGER
+import com.tredevastro.app.consult.LiveSession
 import com.tredevastro.app.network.ApiClient
 import android.Manifest
 import android.content.pm.PackageManager
@@ -30,12 +33,33 @@ class MainActivity : ComponentActivity() {
         startNotifications()
         ApiClient.debugBuild = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         enableEdgeToEdge()
+        openFrom(intent)
         setContent {
             // The designs are light only, so there is one theme.
             TredevaAstroTheme(themeMode = ThemeMode.Light) {
                 TredevaAstroNavHost()
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openFrom(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        LiveSession.appVisible = true
+    }
+
+    override fun onStop() {
+        LiveSession.appVisible = false
+        super.onStop()
+    }
+
+    private fun openFrom(intent: Intent) {
+        val id = intent.getIntExtra(EXTRA_OPEN_ASTROLOGER, 0)
+        if (id > 0) LiveSession.openRequest = id
     }
 
     private fun startNotifications() {
